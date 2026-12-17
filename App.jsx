@@ -2031,6 +2031,28 @@ export default function App() {
     );
   }, [exerciseSearch]);
 
+  const handleOnboardingComplete = ({ profile, equipment }) => {
+    setState(prev => ({
+      ...prev,
+      onboardingCompleted: true,
+      profile: {
+        ...prev.profile,
+        ...profile
+      },
+      equipment
+    }));
+  };
+
+  if (!state.onboardingCompleted) {
+    return (
+      <OnboardingFlow
+        initialProfile={state.profile}
+        initialEquipment={state.equipment}
+        onComplete={handleOnboardingComplete}
+      />
+    );
+}
+      
   // ============================================================================
   // RENDER
   // ============================================================================
