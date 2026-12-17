@@ -1,5 +1,6 @@
 
 
+
 name: Build REP CULTURE APK
 
 on:
@@ -19,6 +20,33 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Verify project files
+        run: |
+          echo "Current directory:"
+          pwd
+
+          echo "Repository files:"
+          ls -la
+
+          if [ ! -f package.json ]; then
+            echo "ERROR: package.json is missing from repository root."
+            exit 1
+          fi
+
+          if [ ! -f main.jsx ]; then
+            echo "ERROR: main.jsx is missing."
+            exit 1
+          fi
+
+          if [ ! -f App.jsx ]; then
+            echo "ERROR: App.jsx is missing."
+            exit 1
+          fi
+
+          echo "Project files verified."
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
@@ -41,8 +69,7 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install Android SDK packages
-        run: |
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Create Android project if missing
         run: |
@@ -57,7 +84,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v6
@@ -65,4 +92,3 @@ jobs:
           name: REP-CULTURE-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-
