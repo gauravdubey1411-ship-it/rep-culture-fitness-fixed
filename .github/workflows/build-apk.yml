@@ -1,6 +1,7 @@
 
 
 
+
 name: Build REP CULTURE APK
 
 on:
@@ -30,19 +31,31 @@ jobs:
 
           echo "Repository files:"
           ls -la
+          echo "Source folder:"
+          ls -la src
 
           if [ ! -f package.json ]; then
-            echo "ERROR: package.json is missing from repository root."
+            echo "ERROR: package.json is missing."
             exit 1
           fi
 
-          if [ ! -f main.jsx ]; then
-            echo "ERROR: main.jsx is missing."
+          if [ ! -f src/main.jsx ]; then
+            echo "ERROR: src/main.jsx is missing."
             exit 1
           fi
 
           if [ ! -f App.jsx ]; then
             echo "ERROR: App.jsx is missing."
+            exit 1
+          fi
+
+          if [ ! -f index.css ]; then
+            echo "ERROR: index.css is missing."
+            exit 1
+          fi
+
+          if [ ! -f design.css ]; then
+            echo "ERROR: design.css is missing."
             exit 1
           fi
 
