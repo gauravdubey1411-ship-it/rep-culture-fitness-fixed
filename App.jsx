@@ -147,6 +147,56 @@ const SPLIT_PRESETS = {
       { id: 'd6', name: 'Legs B', focus: 'Glutes · Quads · Hamstrings', exercises: ['bb_squat', 'hip_thrust', 'leg_curl', 'db_calf_raise', 'hanging_leg_raise'] }
     ]
   },
+
+  arnold3: {
+    id: 'arnold3',
+    name: 'Arnold Split',
+    subtitle: 'Chest & Back · Arms · Legs',
+    daysPerWeek: 3,
+    days: [
+      {
+        id: 'a1',
+        name: 'Chest & Back',
+        focus: 'Chest Thickness · Back Width',
+        exercises: [
+          'flat_bb_bench',
+          'incline_db_press',
+          'cable_fly',
+          'lat_pulldown',
+          'seated_cable_row',
+          'chest_supported_row'
+        ]
+      },
+      {
+        id: 'a2',
+        name: 'Arms',
+        focus: 'Biceps · Triceps',
+        exercises: [
+          'bb_curl',
+          'incline_db_curl',
+          'hammer_curl',
+          'tricep_pushdown',
+          'overhead_tri_ext',
+          'dips'
+        ]
+      },
+      {
+        id: 'a3',
+        name: 'Legs',
+        focus: 'Quads · Hamstrings · Calves · Abs',
+        exercises: [
+          'bb_squat',
+          'leg_press',
+          'rdl',
+          'leg_extension',
+          'leg_curl',
+          'standing_calf_raise',
+          'cable_crunch'
+        ]
+      }
+    ]
+  },
+
   ppl6: {
     id: 'ppl6',
     name: '6-Day PPL',
