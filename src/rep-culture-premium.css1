@@ -1,0 +1,394 @@
+
+/* =====================================================
+   REP CULTURE — PREMIUM OBSIDIAN LIQUID GLASS UI
+   Version 1.0
+===================================================== */
+
+:root {
+  color-scheme: dark;
+
+  --rc-bg: #08090b;
+  --rc-bg-secondary: #101114;
+  --rc-surface: rgba(255, 255, 255, 0.045);
+  --rc-surface-hover: rgba(255, 255, 255, 0.075);
+  --rc-glass: rgba(24, 25, 29, 0.72);
+  --rc-glass-strong: rgba(19, 20, 24, 0.92);
+
+  --rc-border: rgba(255, 255, 255, 0.09);
+  --rc-border-light: rgba(255, 255, 255, 0.14);
+
+  --rc-text: #f5f5f7;
+  --rc-muted: #92949b;
+  --rc-subtle: #62646c;
+
+  --rc-accent: #e8e8e8;
+  --rc-accent-soft: rgba(255, 255, 255, 0.12);
+
+  --rc-radius-sm: 12px;
+  --rc-radius-md: 18px;
+  --rc-radius-lg: 24px;
+  --rc-radius-xl: 30px;
+
+  --rc-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.28);
+
+  --rc-glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 12px 35px rgba(0, 0, 0, 0.2);
+
+  --rc-transition:
+    220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ================= BASE ================= */
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  background: var(--rc-bg);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(
+      ellipse at 50% -15%,
+      rgba(255, 255, 255, 0.055),
+      transparent 45%
+    ),
+    var(--rc-bg);
+  color: var(--rc-text);
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    "SF Pro Display",
+    "Segoe UI",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.55);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+}
+
+/* ================= SCROLLBARS ================= */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 20px;
+}
+
+/* ================= GLASS SURFACES ================= */
+
+.glass,
+.glass-card,
+.glass-panel,
+.glass-dock,
+.card-glass {
+  background: var(--rc-glass);
+  border: 1px solid var(--rc-border);
+  box-shadow: var(--rc-glass-shadow);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+}
+
+.glass-card,
+.glass-panel,
+.card-glass {
+  border-radius: var(--rc-radius-lg);
+}
+
+.glass-dock {
+  border-radius: var(--rc-radius-xl);
+}
+
+/* ================= CARDS ================= */
+
+.card,
+[class*="card"] {
+  transition:
+    background var(--rc-transition),
+    border-color var(--rc-transition),
+    transform var(--rc-transition);
+}
+
+.card {
+  background: var(--rc-surface);
+  border: 1px solid var(--rc-border);
+  border-radius: var(--rc-radius-lg);
+}
+
+.card:hover {
+  border-color: var(--rc-border-light);
+}
+
+/* ================= TYPOGRAPHY ================= */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--rc-text);
+  letter-spacing: -0.035em;
+  font-weight: 650;
+}
+
+h1 {
+  letter-spacing: -0.055em;
+}
+
+p {
+  line-height: 1.55;
+}
+
+small,
+.text-muted,
+.muted {
+  color: var(--rc-muted);
+}
+
+.text-subtle {
+  color: var(--rc-subtle);
+}
+
+/* ================= BUTTONS ================= */
+
+button {
+  transition:
+    transform var(--rc-transition),
+    background var(--rc-transition),
+    border-color var(--rc-transition),
+    opacity var(--rc-transition);
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+
+/* ================= INPUTS ================= */
+
+input,
+textarea,
+select {
+  color: var(--rc-text);
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--rc-border);
+  border-radius: var(--rc-radius-md);
+  transition:
+    border-color var(--rc-transition),
+    background var(--rc-transition);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--rc-subtle);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.3);
+  outline: none;
+}
+
+/* ================= NAVIGATION ================= */
+
+nav {
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+
+nav button {
+  transition: all var(--rc-transition);
+}
+
+nav button:active {
+  transform: scale(0.93);
+}
+
+/* ================= IMAGES ================= */
+
+img {
+  max-width: 100%;
+}
+
+img,
+video {
+  border-radius: inherit;
+}
+
+/* ================= PROGRESS BARS ================= */
+
+progress {
+  accent-color: #e8e8e8;
+}
+
+[role="progressbar"] {
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+[role="progressbar"] > div {
+  border-radius: inherit;
+  transition: width 500ms ease;
+}
+
+/* ================= MODALS & OVERLAYS ================= */
+
+.fixed.inset-0 {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+[role="dialog"] {
+  background: var(--rc-glass-strong);
+  border: 1px solid var(--rc-border);
+  box-shadow: 0 25px 90px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+}
+
+/* ================= FLOATING DOCK ================= */
+
+.glass-dock {
+  background: rgba(22, 23, 27, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 14px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* ================= ANIMATIONS ================= */
+
+@keyframes rc-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rc-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes rc-glow {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+.animate-fade-in {
+  animation: rc-fade-in 350ms ease both;
+}
+
+.animate-scale-in {
+  animation: rc-scale-in 250ms ease both;
+}
+
+/* ================= SELECTION & TOUCH ================= */
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+/* ================= MOBILE ================= */
+
+@media (max-width: 640px) {
+  body {
+    overflow-x: hidden;
+  }
+
+  .glass,
+  .glass-card,
+  .glass-panel,
+  .card-glass {
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+  }
+
+  button {
+    min-height: 36px;
+  }
+}
+
+/* ================= REDUCED MOTION ================= */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
