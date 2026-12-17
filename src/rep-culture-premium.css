@@ -1,0 +1,153 @@
+/* REP CULTURE — PREMIUM INTERFACE LAYER
+   Additive visual override. App logic and component structure remain untouched. */
+
+:root {
+  --rc-ease: cubic-bezier(.2,.8,.2,1);
+  --rc-card-radius: 25px;
+  --rc-control-radius: 15px;
+}
+
+html { scroll-behavior: smooth; }
+body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; -webkit-touch-callout: none; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.rc-shell {
+  isolation: isolate;
+  position: relative;
+  overflow-x: clip;
+  background-image:
+    radial-gradient(ellipse 95% 42% at 50% -12%, rgba(222,226,235,.105), transparent 68%),
+    radial-gradient(ellipse 65% 38% at 100% 28%, rgba(150,160,178,.075), transparent 72%),
+    radial-gradient(ellipse 75% 45% at 0% 78%, rgba(180,185,196,.045), transparent 70%);
+}
+.rc-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .18;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+}
+
+.rc-shell > div { width: 100%; max-width: 492px; }
+.rc-shell main { padding-bottom: 12px; }
+.rc-shell main > section,
+.rc-shell main > .glass-panel,
+.rc-shell main > .glass-panel-strong {
+  border-radius: var(--rc-card-radius);
+  transition: border-color .24s ease, background .24s ease, box-shadow .24s ease;
+}
+
+.glass-panel,
+.glass-panel-strong {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--rc-card-radius);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.13),
+              inset 0 -1px 0 rgba(255,255,255,.025),
+              0 14px 38px rgba(0,0,0,.20);
+  transition: transform .24s var(--rc-ease), border-color .24s ease, box-shadow .24s ease;
+}
+.glass-panel::after,
+.glass-panel-strong::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent);
+}
+.glass-panel-strong { box-shadow: inset 0 1px 0 rgba(255,255,255,.19), 0 20px 54px rgba(0,0,0,.28); }
+.glass-soft {
+  border-radius: var(--rc-control-radius);
+  transition: background .2s ease, border-color .2s ease, transform .2s var(--rc-ease);
+}
+.glass-dock {
+  background: color-mix(in srgb, var(--dock-bg) 88%, transparent);
+  border-color: color-mix(in srgb, var(--border-strong) 88%, white 12%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.19), 0 18px 48px rgba(0,0,0,.42);
+}
+.btn-accent {
+  border: 1px solid color-mix(in srgb, var(--accent) 72%, white 28%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.34), 0 7px 22px rgba(0,0,0,.22);
+  font-weight: 700;
+  transition: transform .2s var(--rc-ease), filter .2s ease, box-shadow .2s ease;
+}
+.btn-accent:active { transform: scale(.975); filter: brightness(.94); }
+
+/* Header identity and section hierarchy */
+.rc-shell h1, .rc-shell h2, .rc-shell h3, .rc-shell h4 { letter-spacing: -.025em; }
+.rc-shell h1 { letter-spacing: -.045em; }
+.rc-shell main > section h2,
+.rc-shell main > section h3 { text-wrap: balance; }
+.rc-shell p { text-wrap: pretty; }
+
+/* Inputs: tactile, consistent and readable */
+.rc-shell input:not([type="file"]),
+.rc-shell select,
+.rc-shell textarea {
+  color: var(--text-primary);
+  border-color: var(--border);
+  border-radius: 13px;
+  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+.rc-shell input::placeholder, .rc-shell textarea::placeholder { color: var(--text-muted); opacity: .9; }
+.rc-shell input:focus, .rc-shell select:focus, .rc-shell textarea:focus {
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.rc-shell select option { background: #17191e; color: #f5f2eb; }
+
+/* Buttons retain their existing sizing and actions */
+.rc-shell button:not(.btn-accent) { transition: background .2s ease, border-color .2s ease, transform .2s var(--rc-ease), opacity .2s ease; }
+.rc-shell button:active { transform: scale(.975); }
+.rc-shell button:disabled { cursor: not-allowed; opacity: .45; }
+
+/* Workout logging: clearer table rhythm without changing grid geometry */
+.rc-shell main section .grid { min-width: 0; }
+.rc-shell main section .grid > * { min-width: 0; }
+.rc-shell main section [class*="grid-cols-[26px"] { gap: 6px; }
+.rc-shell main section [class*="grid-cols-[26px"] input,
+.rc-shell main section [class*="grid-cols-[26px"] select { min-width: 0; padding-inline: 3px; }
+
+/* Floating timer and five-tab dock */
+.rc-shell nav.fixed { padding: 0 0 env(safe-area-inset-bottom); }
+.rc-shell nav.fixed .glass-dock { padding: 6px; border-radius: 27px; }
+.rc-shell nav.fixed button { min-height: 49px; border-radius: 20px; }
+.rc-shell nav.fixed button.btn-accent { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 5px 18px rgba(0,0,0,.2); }
+.rc-shell nav.fixed button svg { transition: transform .22s var(--rc-ease); }
+.rc-shell nav.fixed button.btn-accent svg { transform: translateY(-1px); }
+.rc-shell .fixed.bottom-24 .glass-dock { border-radius: 20px; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 14px 38px rgba(0,0,0,.36); }
+
+/* Bottom sheets and dialogs */
+.fixed.inset-0 { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.animate-sheet { transform-origin: bottom center; }
+
+/* Motion: restrained, quick and respectful */
+@keyframes rcSoftIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-enter { animation: rcSoftIn .34s var(--rc-ease) both; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* Compact phones */
+@media (max-width: 380px) {
+  .rc-shell > div { padding-left: 12px; padding-right: 12px; }
+  .rc-shell nav.fixed { width: calc(100% - 16px); }
+  .rc-shell nav.fixed button { min-height: 46px; }
+  .rc-shell nav.fixed button span { font-size: 9px; }
+  .glass-panel, .glass-panel-strong { border-radius: 21px; }
+}
+@media (min-width: 600px) {
+  .rc-shell > div { max-width: 500px; }
+}
