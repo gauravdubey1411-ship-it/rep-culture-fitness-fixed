@@ -1,0 +1,3259 @@
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import {
+  Home,
+  Dumbbell,
+  Sparkles,
+  TrendingUp,
+  User,
+  Play,
+  Pause,
+  Check,
+  Plus,
+  Minus,
+  Trash2,
+  Clock,
+  Flame,
+  Zap,
+  RefreshCw,
+  Sliders,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  X,
+  Search,
+  Trophy,
+  Award,
+  Target,
+  Download,
+  Upload,
+  Share2,
+  Layers,
+  Utensils,
+  Camera,
+  Calculator,
+  Palette,
+  ShieldCheck,
+  WifiOff,
+  Send,
+  CheckCircle2,
+  Timer,
+  Info,
+  Edit3,
+  Save,
+  ArrowRight,
+  AlertTriangle
+} from 'lucide-react';
+
+// ============================================================================
+// CONSTANTS & EXERCISE DATABASE
+// ============================================================================
+
+const STORAGE_KEY = 'rep_culture_os_v4_state';
+
+const MUSCLES = [
+  'Chest',
+  'Back',
+  'Shoulders',
+  'Biceps',
+  'Triceps',
+  'Quads',
+  'Hamstrings',
+  'Glutes',
+  'Calves',
+  'Abs'
+];
+
+const EQUIPMENT_LIST = [
+  'Barbell',
+  'Dumbbells',
+  'Cables',
+  'Machines',
+  'Smith',
+  'Bodyweight'
+];
+
+const EXERCISE_DB = [
+  // CHEST
+  { id: 'incline_db_press', name: 'Incline Dumbbell Press', primary: 'Chest', secondary: ['Shoulders', 'Triceps'], equipment: 'Dumbbells', tier: 'compound', defaultSets: 3, repRange: '8–12', restSec: 120, swapGroup: 'incline_press', cue: '30° bench, soft elbow tuck, controlled 2s lower.' },
+  { id: 'flat_bb_bench', name: 'Flat Barbell Bench Press', primary: 'Chest', secondary: ['Shoulders', 'Triceps'], equipment: 'Barbell', tier: 'compound', defaultSets: 3, repRange: '6–10', restSec: 150, swapGroup: 'flat_press', cue: 'Pin blades down, steady leg drive, touch mid-chest.' },
+  { id: 'flat_db_press', name: 'Flat Dumbbell Press', primary: 'Chest', secondary: ['Shoulders', 'Triceps'], equipment: 'Dumbbells', tier: 'compound', defaultSets: 3, repRange: '8–12', restSec: 120, swapGroup: 'flat_press', cue: 'Full stretch at bottom, press slight arc upward.' },
+  { id: 'smith_incline_press', name: 'Smith Incline Press', primary: 'Chest', secondary: ['Shoulders', 'Triceps'], equipment: 'Smith', tier: 'compound', defaultSets: 3, repRange: '8–12', restSec: 120, swapGroup: 'incline_press', cue: 'Upper chest line, slow eccentric to clavicle.' },
+  { id: 'machine_chest_press', name: 'Machine Chest Press', primary: 'Chest', secondary: ['Shoulders', 'Triceps'], equipment: 'Machines', tier: 'compound', defaultSets: 3, repRange: '10–12', restSec: 90, swapGroup: 'flat_press', cue: 'Seat height at mid-chest, pause briefly at stretch.' },
+  { id: 'cable_fly', name: 'Cable Chest Fly', primary: 'Chest', secondary: ['Shoulders'], equipment: 'Cables', tier: 'isolation', defaultSets: 3, repRange: '12–15', restSec: 75, swapGroup: 'chest_fly', cue: 'Soft elbow lock, squeeze sternum at peak.' },
+  { id: 'pec_deck', name: 'Pec Deck Fly', primary: 'Chest', secondary: ['Shoulders'], equipment: 'Machines', tier: 'isolation', defaultSets: 3, repRange: '12–15', restSec: 75, swapGroup: 'chest_fly', cue: 'Open wide without shoulder roll, drive elbows together.' },
+  { id: 'pushups', name: 'Weighted / Deficit Push-Ups', primary: 'Chest', secondary: ['Shoulders', 'Triceps', 'Abs'], equipment: 'Bodyweight', tier: 'compound', defaultSets: 3, repRange: '12–20', restSec: 75, swapGroup: 'flat_press', cue: 'Rigid torso, chest just off floor each rep.' },
+
+  // BACK
+  { id: 'lat_pulldown', name: 'Lat Pulldown', primary: 'Back', secondary: ['Biceps'], equipment: 'Cables', tier: 'compound', defaultSets: 3, repRange: '8–12', restSec: 105, swapGroup: 'vert_pull', cue: 'Drive elbows toward hips, pause at upper chest.' },
+  { id: 'pullups', name: 'Pull-Ups', primary: 'Back', secondary: ['Biceps', 'Abs'], equipment: 'Bodyweight', tier: 'compound', defaultSets: 3, repRange: '6–12', restSec: 120, swapGroup: 'vert_pull', cue: 'Full dead hang, chest tall toward bar.' },
+  { id: 'seated_cable_row', name: 'Seated Cable Row', primary: 'Back', secondary: ['Biceps', 'Shoulders'], equipment: 'Cables', tier: 'compound', defaultSets: 3, repRange: '10–12', restSec: 105, swapGroup: 'horiz_row', cue: 'Neutral spine, pull handle to navel, squeeze lats.' },
+  { id: 'chest_supported_row', name: 'Chest-Supported DB Row', primary: 'Back', secondary: ['Biceps', 'Shoulders'], equipment: 'Dumbbells', tier: 'compound', defaultSets: 3, repRange: '10–12', restSec: 105, swapGroup: 'horiz_row', cue: 'No momentum, drive elbows back past ribs.' },
+  { id: 'bb_row', name: 'Barbell Bent-Over Row', primary: 'Back', secondary: ['Biceps', 'Hamstrings', 'Glutes'], equipment: 'Barbell', tier: 'compound', defaultSets: 3, repRange: '6–10', restSec: 135, swapGroup: 'horiz_row', cue: 'Brace core, 45° hinge, pull into lower ribs.' },
+  { id: 'machine_row', name: 'Plate-Loaded High Row', primary: 'Back', secondary: ['Biceps'], equipment: 'Machines', tier: 'compound', defaultSets: 3, repRange: '10–12', restSec: 90, swapGroup: 'horiz_row', cue: 'Protract at stretch, retract hard at top.' },
+  { id: 'straight_arm_pulldown', name: 'Straight-Arm Pulldown', primary: 'Back', secondary: ['Triceps'], equipment: 'Cables', tier: 'isolation', defaultSets: 2, repRange: '12–15', restSec: 60, swapGroup: 'lat_iso', cue: 'Sweep bar down in an arc using lats only.' },
+
+  // SHOULDERS
+  { id: 'db_shoulder_press', name: 'Seated DB Shoulder Press', primary: 'Shoulders', secondary: ['Triceps'], equipment: 'Dumbbells', tier: 'compound', defaultSets: 3, repRange: '8–12', restSec: 120, swapGroup: 'ohp', cue: 'Slight scapular plane, control down to ear level.' },
+  { id: 'machine_ohp', name: 'Machine Shoulder Press', primary: 'Shoulders', secondary: ['Triceps'], equipment: 'Machines', tier: 'compound', defaultSets: 3, repRange: '8–12', restSec: 105, swapGroup: 'ohp', cue: 'Press straight up, avoid flaring lower ribs.' },
+  { id: 'smith_ohp', name: 'Smith Overhead Press', primary: 'Shoulders', secondary: ['Triceps'], equipment: 'Smith', tier: 'compound', defaultSets: 3, repRange: '8–10', restSec: 120, swapGroup: 'ohp', cue: 'High bench, lower bar cleanly to chin height.' },
+  { id: 'db_lateral_raise', name: 'Dumbbell Lateral Raise', primary: 'Shoulders', secondary: [], equipment: 'Dumbbells', tier: 'isolation', defaultSets: 3, repRange: '12–20', restSec: 60, swapGroup: 'lat_raise', cue: 'Lead with pinkies slightly down, pause at shoulder line.' },
+  { id: 'cable_lateral_raise', name: 'Cable Lateral Raise', primary: 'Shoulders', secondary: [], equipment: 'Cables', tier: 'isolation', defaultSets: 3, repRange: '12–18', restSec: 60, swapGroup: 'lat_raise', cue: 'Wrist-height pulley for peak stretch tension.' },
+  { id: 'face_pull', name: 'Rope Face Pull', primary: 'Shoulders', secondary: ['Back'], equipment: 'Cables', tier: 'isolation', defaultSets: 3, repRange: '15–20', restSec: 60, swapGroup: 'rear_delt', cue: 'Pull rope toward forehead and externally rotate.' },
+  { id: 'rear_delt_fly', name: 'Rear Delt Dumbbell Fly', primary: 'Shoulders', secondary: ['Back'], equipment: 'Dumbbells', tier: 'isolation', defaultSets: 3, repRange: '15–20', restSec: 60, swapGroup: 'rear_delt', cue: 'Hinge flat, sweep dumbbells wide without shrugging.' },
+
+  // BICEPS
+  { id: 'db_curl', name: 'Alternating DB Curl', primary: 'Biceps', secondary: [], equipment: 'Dumbbells', tier: 'isolation', defaultSets: 3, repRange: '10–12', restSec: 75, swapGroup: 'curl', cue: 'Elbows pinned, supinate wrist smoothly.' },
+  { id: 'incline_db_curl', name: 'Incline DB Curl', primary: 'Biceps', secondary: [], equipment: 'Dumbbells', tier: 'isolation', defaultSets: 3, repRange: '10–12', restSec: 75, swapGroup: 'curl', cue: '45° bench for long-head stretch, zero torso swing.' },
+  { id: 'cable_curl', name: 'EZ-Bar Cable Curl', primary: 'Biceps', secondary: [], equipment: 'Cables', tier: 'isolation', defaultSets: 3, repRange: '10–15', restSec: 60, swapGroup: 'curl', cue: 'Constant tension from bottom to full flex.' },
+  { id: 'hammer_curl', name: 'Hammer Curl', primary: 'Biceps', secondary: [], equipment: 'Dumbbells', tier: 'isolation', defaultSets: 2, repRange: '10–12', restSec: 60, swapGroup: 'curl', cue: 'Neutral grip targeting brachialis and forearm.' },
+  { id: 'bb_curl', name: 'Barbell Curl', primary: 'Biceps', secondary: [], equipment: 'Barbell', tier: 'isolation', defaultSets: 3, repRange: '8–12', restSec: 75, swapGroup: 'curl', cue: 'Shoulder-width grip, smooth tempo both ways.' },
+
+  // TRICEPS
+  { id: 'tricep_pushdown', name: 'Cable Triceps Pushdown', primary: 'Triceps', secondary: [], equipment: 'Cables', tier: 'isolation', defaultSets: 3, repRange: '10–15', restSec: 60, swapGroup: 'tri_push', cue: 'Keep elbows tucked, lock wrists straight.' },
+  { id: 'overhead_tri_ext', name: 'Overhead Cable Extension', primary: 'Triceps', secondary: [], equipment: 'Cables', tier: 'isolation', defaultSets: 3, repRange: '10–15', restSec: 75, swapGroup: 'tri_oh', cue: 'Full stretch behind head, flare lightly at peak.' },
+  { id: 'db_overhead_ext', name: 'DB Overhead Triceps Ext', primary: 'Triceps', secondary: [], equipment: 'Dumbbells', tier: 'isolation', defaultSets: 3, repRange: '10–12', restSec: 75, swapGroup: 'tri_oh', cue: 'Elbows narrow, smooth stretch on long head.' },
+  { id: 'dips', name: 'Parallel Bar Dips', primary: 'Triceps', secondary: ['Chest', 'Shoulders'], equipment: 'Bodyweight', tier: 'compound', defaultSets: 3, repRange: '8–12', restSec: 90, swapGroup: 'tri_push', cue: 'Upright torso for triceps bias, steady control.' },
+
+  // LEGS / GLUTES / CALVES / ABS
+  { id: 'bb_squat', name: 'Barbell Back Squat', primary: 'Quads', secondary: ['Glutes', 'Hamstrings', 'Abs'], equipment: 'Barbell', tier: 'compound', defaultSets: 3, repRange: '6–10', restSec: 180, swapGroup: 'squat', cue: 'Deep brace, track knees over toes, break parallel.' },
+  { id: 'leg_press', name: '45° Leg Press', primary: 'Quads', secondary: ['Glutes'], equipment: 'Machines', tier: 'compound', defaultSets: 3, repRange: '10–12', restSec: 120, swapGroup: 'squat', cue: 'Feet mid-low, lower without rounding tailbone.' },
+  { id: 'smith_squat', name: 'Smith Squat', primary: 'Quads', secondary: ['Glutes'], equipment: 'Smith', tier: 'compound', defaultSets: 3, repRange: '8–12', restSec: 120, swapGroup: 'squat', cue: 'Feet slightly forward for quad tension.' },
+  { id: 'bulgarian_split_squat', name: 'DB Bulgarian Split Squat', primary: 'Quads', secondary: ['Glutes', 'Hamstrings'], equipment: 'Dumbbells', tier: 'compound', defaultSets: 3, repRange: '8–12', restSec: 105, swapGroup: 'squat', cue: 'Control descent, drive through full front foot.' },
+  { id: 'leg_extension', name: 'Leg Extension', primary: 'Quads', secondary: [], equipment: 'Machines', tier: 'isolation', defaultSets: 3, repRange: '12–15', restSec: 75, swapGroup: 'quad_iso', cue: 'Pause 1s at top, lower smoothly over 2s.' },
+  { id: 'rdl', name: 'Romanian Deadlift', primary: 'Hamstrings', secondary: ['Glutes', 'Back'], equipment: 'Barbell', tier: 'compound', defaultSets: 3, repRange: '8–10', restSec: 150, swapGroup: 'hinge', cue: 'Push hips back, bar skims thighs, feel hamstring stretch.' },
+  { id: 'db_rdl', name: 'Dumbbell RDL', primary: 'Hamstrings', secondary: ['Glutes', 'Back'], equipment: 'Dumbbells', tier: 'compound', defaultSets: 3, repRange: '10–12', restSec: 105, swapGroup: 'hinge', cue: 'Soft knee bend, flat spine throughout.' },
+  { id: 'leg_curl', name: 'Seated / Lying Leg Curl', primary: 'Hamstrings', secondary: [], equipment: 'Machines', tier: 'isolation', defaultSets: 3, repRange: '10–15', restSec: 75, swapGroup: 'ham_iso', cue: 'Lock hips down, full squeeze at end range.' },
+  { id: 'hip_thrust', name: 'Hip Thrust / Glute Bridge', primary: 'Glutes', secondary: ['Hamstrings'], equipment: 'Barbell', tier: 'compound', defaultSets: 3, repRange: '8–12', restSec: 120, swapGroup: 'glute', cue: 'Tuck chin, hold 1s lockout with posterior pelvic tilt.' },
+  { id: 'standing_calf_raise', name: 'Standing Calf Raise', primary: 'Calves', secondary: [], equipment: 'Machines', tier: 'isolation', defaultSets: 3, repRange: '12–20', restSec: 60, swapGroup: 'calf', cue: '2s pause at full bottom stretch every rep.' },
+  { id: 'db_calf_raise', name: 'Single-Leg DB Calf Raise', primary: 'Calves', secondary: [], equipment: 'Dumbbells', tier: 'isolation', defaultSets: 3, repRange: '12–18', restSec: 60, swapGroup: 'calf', cue: 'Full range off a step edge, no bouncing.' },
+  { id: 'cable_crunch', name: 'Cable Rope Crunch', primary: 'Abs', secondary: [], equipment: 'Cables', tier: 'isolation', defaultSets: 3, repRange: '12–15', restSec: 60, swapGroup: 'abs', cue: 'Flex ribcage toward pelvis, keep hips stationary.' },
+  { id: 'hanging_leg_raise', name: 'Hanging Knee / Leg Raise', primary: 'Abs', secondary: [], equipment: 'Bodyweight', tier: 'isolation', defaultSets: 3, repRange: '10–15', restSec: 60, swapGroup: 'abs', cue: 'Curl tailbone up at top, avoid swinging.' }
+];
+
+const EXERCISE_MAP = Object.fromEntries(EXERCISE_DB.map((ex) => [ex.id, ex]));
+
+const SPLIT_PRESETS = {
+  hybrid6: {
+    id: 'hybrid6',
+    name: '6-Day Hybrid',
+    subtitle: 'Push · Pull · Legs · Arms/Delts · Chest/Back · Legs',
+    daysPerWeek: 6,
+    days: [
+      { id: 'd1', name: 'Push', focus: 'Chest · Shoulders · Triceps', exercises: ['incline_db_press', 'flat_db_press', 'cable_fly', 'db_lateral_raise', 'tricep_pushdown'] },
+      { id: 'd2', name: 'Pull', focus: 'Back · Rear Delts · Biceps', exercises: ['lat_pulldown', 'seated_cable_row', 'chest_supported_row', 'face_pull', 'incline_db_curl'] },
+      { id: 'd3', name: 'Legs A', focus: 'Quads · Hamstrings · Calves', exercises: ['leg_press', 'rdl', 'leg_extension', 'leg_curl', 'standing_calf_raise'] },
+      { id: 'd4', name: 'Arms & Shoulders', focus: 'Delts · Biceps · Triceps', exercises: ['db_shoulder_press', 'cable_lateral_raise', 'db_curl', 'overhead_tri_ext', 'hammer_curl'] },
+      { id: 'd5', name: 'Chest & Back', focus: 'Upper Torso Volume', exercises: ['flat_bb_bench', 'pullups', 'pec_deck', 'machine_row', 'cable_crunch'] },
+      { id: 'd6', name: 'Legs B', focus: 'Glutes · Quads · Hamstrings', exercises: ['bb_squat', 'hip_thrust', 'leg_curl', 'db_calf_raise', 'hanging_leg_raise'] }
+    ]
+  },
+  ppl6: {
+    id: 'ppl6',
+    name: '6-Day PPL',
+    subtitle: 'Push · Pull · Legs × 2',
+    daysPerWeek: 6,
+    days: [
+      { id: 'p1', name: 'Push A', focus: 'Chest Heavy · Triceps', exercises: ['flat_bb_bench', 'incline_db_press', 'db_lateral_raise', 'tricep_pushdown'] },
+      { id: 'p2', name: 'Pull A', focus: 'Back Width · Biceps', exercises: ['lat_pulldown', 'bb_row', 'face_pull', 'db_curl'] },
+      { id: 'p3', name: 'Legs A', focus: 'Quad Dominant', exercises: ['bb_squat', 'leg_press', 'leg_curl', 'standing_calf_raise'] },
+      { id: 'p4', name: 'Push B', focus: 'Upper Chest · Delts', exercises: ['incline_db_press', 'cable_fly', 'db_shoulder_press', 'overhead_tri_ext'] },
+      { id: 'p5', name: 'Pull B', focus: 'Back Density · Biceps', exercises: ['seated_cable_row', 'pullups', 'rear_delt_fly', 'incline_db_curl'] },
+      { id: 'p6', name: 'Legs B', focus: 'Posterior Chain', exercises: ['rdl', 'bulgarian_split_squat', 'leg_extension', 'cable_crunch'] }
+    ]
+  },
+  ul5: {
+    id: 'ul5',
+    name: '5-Day UL + Arms',
+    subtitle: 'Upper · Lower · Upper · Lower · Arms',
+    daysPerWeek: 5,
+    days: [
+      { id: 'u1', name: 'Upper A', focus: 'Horizontal Focus', exercises: ['flat_bb_bench', 'seated_cable_row', 'incline_db_press', 'lat_pulldown', 'db_lateral_raise'] },
+      { id: 'u2', name: 'Lower A', focus: 'Quad + Abs', exercises: ['leg_press', 'rdl', 'leg_extension', 'standing_calf_raise', 'cable_crunch'] },
+      { id: 'u3', name: 'Upper B', focus: 'Vertical Focus', exercises: ['db_shoulder_press', 'pullups', 'cable_fly', 'chest_supported_row', 'face_pull'] },
+      { id: 'u4', name: 'Lower B', focus: 'Hinge + Glutes', exercises: ['bb_squat', 'hip_thrust', 'leg_curl', 'db_calf_raise'] },
+      { id: 'u5', name: 'Arms & Delts', focus: 'Hypertrophy Finisher', exercises: ['cable_lateral_raise', 'incline_db_curl', 'overhead_tri_ext', 'hammer_curl', 'tricep_pushdown'] }
+    ]
+  },
+  ul4: {
+    id: 'ul4',
+    name: '4-Day Upper/Lower',
+    subtitle: 'Balanced Strength & Size',
+    daysPerWeek: 4,
+    days: [
+      { id: 'f1', name: 'Upper A', focus: 'Bench · Row · Delts', exercises: ['flat_bb_bench', 'seated_cable_row', 'db_shoulder_press', 'db_lateral_raise', 'tricep_pushdown'] },
+      { id: 'f2', name: 'Lower A', focus: 'Squat · Hamstrings', exercises: ['bb_squat', 'rdl', 'leg_extension', 'standing_calf_raise', 'cable_crunch'] },
+      { id: 'f3', name: 'Upper B', focus: 'Incline · Pulldown · Arms', exercises: ['incline_db_press', 'lat_pulldown', 'pec_deck', 'chest_supported_row', 'db_curl'] },
+      { id: 'f4', name: 'Lower B', focus: 'Press · Glutes · Abs', exercises: ['leg_press', 'hip_thrust', 'leg_curl', 'db_calf_raise', 'hanging_leg_raise'] }
+    ]
+  },
+  fb3: {
+    id: 'fb3',
+    name: '3-Day Full Body',
+    subtitle: 'High-Efficiency Frequency',
+    daysPerWeek: 3,
+    days: [
+      { id: 'b1', name: 'Full Body A', focus: 'Squat · Bench · Row', exercises: ['bb_squat', 'flat_bb_bench', 'seated_cable_row', 'db_lateral_raise', 'cable_crunch'] },
+      { id: 'b2', name: 'Full Body B', focus: 'Hinge · Incline · Pull', exercises: ['rdl', 'incline_db_press', 'lat_pulldown', 'db_curl', 'tricep_pushdown'] },
+      { id: 'b3', name: 'Full Body C', focus: 'Press · Delts · Legs', exercises: ['leg_press', 'db_shoulder_press', 'chest_supported_row', 'leg_curl', 'standing_calf_raise'] }
+    ]
+  }
+};
+
+const MEAL_PRESETS = [
+  { id: 'mp1', name: 'Protein Oats & Banana', calories: 460, protein: 28, carbs: 64, fat: 10 },
+  { id: 'mp2', name: '4 Whole Eggs & Toast', calories: 430, protein: 27, carbs: 28, fat: 22 },
+  { id: 'mp3', name: 'Whey Shake (Milk)', calories: 270, protein: 30, carbs: 16, fat: 8 },
+  { id: 'mp4', name: 'Rice, Dal & Curd Bowl', calories: 580, protein: 20, carbs: 86, fat: 14 },
+  { id: 'mp5', name: 'Chicken & Rice Bowl', calories: 610, protein: 46, carbs: 68, fat: 14 },
+  { id: 'mp6', name: 'Peanut Butter Banana Shake', calories: 520, protein: 16, carbs: 66, fat: 22 }
+];
+
+// ============================================================================
+// UTILITY FUNCTIONS
+// ============================================================================
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+const todayISO = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const formatDateShort = (iso) => {
+  try {
+    const d = new Date(iso);
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  } catch {
+    return iso;
+  }
+};
+
+const kgToDisplay = (kg, unit) => {
+  if (unit === 'lb') return Math.round(kg * 2.20462 * 2) / 2;
+  return Math.round(kg * 2) / 2;
+};
+
+const displayToKg = (val, unit) => {
+  const num = Number(val);
+  if (!Number.isFinite(num) || num < 0) return 0;
+  return unit === 'lb' ? num / 2.20462 : num;
+};
+
+const formatWeight = (kg, unit) => `${kgToDisplay(kg, unit)} ${unit}`;
+
+const epley1RM = (weightKg, reps) => {
+  const w = Number(weightKg) || 0;
+  const r = Number(reps) || 0;
+  if (w <= 0 || r <= 0) return 0;
+  if (r === 1) return w;
+  return w * (1 + r / 30);
+};
+
+function recommendTrainingSplit(daysAvailable, goal, priority, experience = 'Intermediate', flexibility = 'Flexible', sessionLength = '60', preferredSplit = 'Auto') {
+  const days = Math.min(6, Math.max(3, Number(daysAvailable) || 4));
+  let presetId = days <= 3 ? 'fb3' : days === 4 ? 'ul4' : days === 5 ? 'ul5' : 'ppl6';
+  if (days === 6 && (goal === 'Aesthetic physique' || priority === 'Arms' || priority === 'Chest' || priority === 'Shoulders')) presetId = 'hybrid6';
+  if (preferredSplit !== 'Auto') {
+    const requested = { 'Push / Pull / Legs': days === 3 ? 'fb3' : 'ppl6', 'Upper / Lower': days === 4 ? 'ul4' : 'ul5', 'Arnold-style': 'hybrid6', 'Full Body': 'fb3' }[preferredSplit];
+    if (requested) presetId = requested;
+  }
+  if (experience === 'Beginner' && days >= 5 && preferredSplit === 'Auto') presetId = days >= 6 ? 'ul5' : 'ul4';
+  const reasons = {
+    fb3: 'Three full-body sessions provide frequent practice while leaving recovery days between sessions.',
+    ul4: 'Upper/Lower gives each major region two weekly exposures with four manageable sessions.',
+    ul5: 'Upper/Lower plus an arms and delts day adds focused accessory work without making every day long.',
+    ppl6: 'Push/Pull/Legs repeated twice gives a clear six-day structure with each movement pattern trained twice.',
+    hybrid6: 'The hybrid structure adds dedicated arms and torso work while retaining two lower-body sessions.'
+  };
+  const split = buildSplitFromPreset(presetId);
+  if (priority && priority !== 'Balanced') {
+    const candidates = {
+      Chest: ['incline_db_press', 'cable_fly'],
+      Back: ['lat_pulldown', 'chest_supported_row'],
+      Shoulders: ['rear_delt_fly', 'db_lateral_raise'],
+      Arms: ['incline_db_curl', 'overhead_tri_ext'],
+      Legs: ['leg_press', 'rdl']
+    }[priority] || [];
+    if (candidates.length) {
+      const day = split.days.find((d) => d.items.some((item) => EXERCISE_MAP[item.exerciseId]?.primary === priority)) || split.days[0];
+      candidates.forEach((exerciseId) => {
+        if (!day.items.some((item) => item.exerciseId === exerciseId)) {
+          const ex = EXERCISE_MAP[exerciseId];
+          day.items.push({ id: `${day.id}_${exerciseId}_focus`, exerciseId, sets: 2, repRange: ex.repRange, restSec: ex.restSec });
+        }
+      });
+    }
+  }
+  const sessionCap = Number(sessionLength) || 60;
+  const maxExercises = sessionCap <= 30 ? 4 : sessionCap <= 45 ? 5 : 7;
+  split.days = split.days.map((day) => ({ ...day, items: day.items.slice(0, maxExercises) }));
+  const flexibilityNote = flexibility === 'Unpredictable' ? 'Use a rolling workout order: complete the next session when you can, rather than tying sessions to weekdays.' : flexibility === 'Fixed' ? 'Keep these sessions on consistent weekdays and protect the planned rest days.' : 'Move sessions within the week as needed while avoiding hard training for the same muscles on consecutive days.';
+  const experienceNote = experience === 'Beginner' ? 'Start conservatively and focus on technique; leave about 2–3 reps in reserve.' : experience === 'Advanced' ? 'Use logged performance to manage volume and progression; avoid adding sets automatically.' : 'Start with controlled volume and progress when reps and technique are consistent.';
+  return { ...split, recommendationReason: `${reasons[presetId]} ${flexibilityNote} ${experienceNote} Session target: ${sessionCap} minutes.`, priority, flexibility, experience, sessionLength: sessionCap, rirTarget: experience === 'Beginner' ? '2–3 RIR' : '1–3 RIR' };
+}
+
+function buildSplitFromPreset(presetId, defaultSetsOverride = null) {
+  const preset = SPLIT_PRESETS[presetId] || SPLIT_PRESETS.hybrid6;
+  return {
+    id: preset.id,
+    name: preset.name,
+    days: preset.days.map((d) => ({
+      id: d.id,
+      name: d.name,
+      focus: d.focus,
+      items: d.exercises
+        .filter((exId) => EXERCISE_MAP[exId])
+        .map((exId) => ({
+          id: `${d.id}_${exId}`,
+          exerciseId: exId,
+          sets: defaultSetsOverride || EXERCISE_MAP[exId].defaultSets,
+          repRange: EXERCISE_MAP[exId].repRange,
+          restSec: EXERCISE_MAP[exId].restSec
+        }))
+    }))
+  };
+}
+
+function calcFractionalVolume(splitDays) {
+  const tally = {};
+  MUSCLES.forEach((m) => {
+    tally[m] = { direct: 0, secondary: 0, total: 0 };
+  });
+  (splitDays || []).forEach((day) => {
+    (day.items || []).forEach((item) => {
+      const ex = EXERCISE_MAP[item.exerciseId];
+      if (!ex) return;
+      const sets = Number(item.sets) || 0;
+      if (tally[ex.primary]) {
+        tally[ex.primary].direct += sets;
+        tally[ex.primary].total += sets;
+      }
+      (ex.secondary || []).forEach((sec) => {
+        if (tally[sec]) {
+          tally[sec].secondary += sets * 0.5;
+          tally[sec].total += sets * 0.5;
+        }
+      });
+    });
+  });
+  return tally;
+}
+
+function compressSessionItems(items, modeMinutes) {
+  const raw = items.map((it, idx) => ({
+    ...it,
+    meta: EXERCISE_MAP[it.exerciseId],
+    originalIndex: idx,
+    supersetGroup: null
+  })).filter((x) => x.meta);
+
+  if (modeMinutes === 'full') {
+    const sets = raw.reduce((s, x) => s + x.sets, 0);
+    const est = Math.round(sets * 2.5 + raw.length * 2.5);
+    return { items: raw, totalSets: sets, estMinutes: est, droppedCount: 0, supersetCount: 0 };
+  }
+
+  const compounds = raw.filter((x) => x.meta.tier === 'compound');
+  const isolations = raw.filter((x) => x.meta.tier === 'isolation');
+
+  let kept = [];
+  let droppedCount = 0;
+  let supersetCount = 0;
+
+  if (modeMinutes === 60) {
+    kept = raw.map((x) => ({
+      ...x,
+      sets: x.meta.tier === 'isolation' ? Math.min(x.sets, 3) : x.sets,
+      restSec: Math.min(x.restSec, 120)
+    }));
+  } else if (modeMinutes === 45) {
+    const keepIso = isolations.slice(0, 2);
+    droppedCount = Math.max(0, isolations.length - keepIso.length);
+    kept = [
+      ...compounds.map((x) => ({ ...x, sets: Math.min(x.sets, 3), restSec: Math.min(x.restSec, 105) })),
+      ...keepIso.map((x, i) => ({
+        ...x,
+        sets: 2,
+        restSec: 60,
+        supersetGroup: keepIso.length === 2 ? 'A' : null
+      }))
+    ];
+    if (keepIso.length === 2) supersetCount = 1;
+  } else {
+    // 30-minute rapid session
+    const keepComp = compounds.slice(0, 3);
+    const keepIso = isolations.slice(0, 2);
+    droppedCount = Math.max(0, raw.length - (keepComp.length + keepIso.length));
+    kept = [
+      ...keepComp.map((x) => ({ ...x, sets: Math.min(x.sets, 2), restSec: 75 })),
+      ...keepIso.map((x) => ({
+        ...x,
+        sets: 2,
+        restSec: 45,
+        supersetGroup: keepIso.length === 2 ? 'A' : null
+      }))
+    ];
+    if (keepIso.length === 2) supersetCount = 1;
+  }
+
+  kept.sort((a, b) => a.originalIndex - b.originalIndex);
+  const totalSets = kept.reduce((s, x) => s + x.sets, 0);
+  const estBase = kept.reduce((s, x) => s + x.sets * (modeMinutes === 30 ? 1.55 : modeMinutes === 45 ? 1.85 : 2.2), 0);
+  const estMinutes = Math.max(18, Math.round(estBase + (supersetCount ? -4 : 0) + 4));
+
+  return { items: kept, totalSets, estMinutes, droppedCount, supersetCount };
+}
+
+function getPackedSwaps(exerciseId, availableEquipment) {
+  const base = EXERCISE_MAP[exerciseId];
+  if (!base) return [];
+  return EXERCISE_DB
+    .filter((cand) => cand.id !== base.id)
+    .filter((cand) => cand.swapGroup === base.swapGroup || cand.primary === base.primary)
+    .map((cand) => {
+      const sameGroup = cand.swapGroup === base.swapGroup;
+      const inEquip = availableEquipment.includes(cand.equipment);
+      const sameTier = cand.tier === base.tier;
+      let score = 74;
+      if (sameGroup) score += 16;
+      if (sameTier) score += 6;
+      if (inEquip) score += 2;
+      return { ...cand, match: Math.min(99, score), inEquip, sameGroup };
+    })
+    .sort((a, b) => {
+      if (a.inEquip !== b.inEquip) return a.inEquip ? -1 : 1;
+      if (a.sameGroup !== b.sameGroup) return a.sameGroup ? -1 : 1;
+      return b.match - a.match;
+    })
+    .slice(0, 6);
+}
+
+function calcPlatesPerSide(targetDisplay, barDisplay, unit) {
+  const denoms = unit === 'lb' ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25];
+  const target = Number(targetDisplay) || 0;
+  const bar = Number(barDisplay) || 0;
+  if (target <= bar) {
+    return { plates: [], perSide: 0, achieved: bar, remainder: Math.max(0, target - bar), exact: true };
+  }
+  const perSide = (target - bar) / 2;
+  let rem = perSide;
+  const plates = [];
+  for (const p of denoms) {
+    while (rem + 0.001 >= p) {
+      plates.push(p);
+      rem = Math.round((rem - p) * 1000) / 1000;
+    }
+  }
+  const usedSide = plates.reduce((s, x) => s + x, 0);
+  const achieved = Math.round((bar + usedSide * 2) * 100) / 100;
+  return {
+    plates,
+    perSide: Math.round(perSide * 100) / 100,
+    achieved,
+    remainder: Math.round(rem * 100) / 100,
+    exact: rem < 0.01
+  };
+}
+
+function playTimerChime() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.vibrate) {
+      navigator.vibrate([90, 60, 90]);
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(660, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.36);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.38);
+  } catch {
+    // Silent fallback when WebView blocks audio before gesture
+  }
+}
+
+function autoCapSplit(split, cap) {
+  const cloned = JSON.parse(JSON.stringify(split));
+  let guard = 0;
+  while (guard < 40) {
+    guard += 1;
+    const vol = calcFractionalVolume(cloned.days);
+    const overMuscles = MUSCLES.filter((m) => vol[m].total > cap + 0.01)
+      .sort((a, b) => vol[b].total - vol[a].total);
+    if (overMuscles.length === 0) break;
+    const target = overMuscles[0];
+    let trimmed = false;
+    // Prefer trimming isolation sets before compounds
+    for (const tier of ['isolation', 'compound']) {
+      for (const day of cloned.days) {
+        for (let i = day.items.length - 1; i >= 0; i -= 1) {
+          const item = day.items[i];
+          const ex = EXERCISE_MAP[item.exerciseId];
+          if (ex && ex.primary === target && ex.tier === tier && item.sets > 2) {
+            item.sets -= 1;
+            trimmed = true;
+            break;
+          }
+        }
+        if (trimmed) break;
+      }
+      if (trimmed) break;
+    }
+    if (!trimmed) break;
+  }
+  return cloned;
+}
+
+function estimateMealMacrosFromText(text) {
+  const q = (text || '').toLowerCase();
+  let cals = 0;
+  let pro = 0;
+  let carbs = 0;
+  let fat = 0;
+  const matched = [];
+  const rules = [
+    { k: ['egg'], c: 72, p: 6.3, cb: 0.4, f: 4.8, multDefault: 2, label: 'eggs' },
+    { k: ['banana'], c: 105, p: 1.3, cb: 27, f: 0.4, multDefault: 1, label: 'banana' },
+    { k: ['oats'], c: 190, p: 7, cb: 33, f: 3.5, multDefault: 1, label: 'oats (50g)' },
+    { k: ['whey', 'protein shake', 'scoop'], c: 120, p: 24, cb: 3, f: 1.5, multDefault: 1, label: 'protein scoop' },
+    { k: ['milk'], c: 150, p: 8, cb: 12, f: 8, multDefault: 1, label: 'milk (250ml)' },
+    { k: ['rice'], c: 240, p: 4.5, cb: 53, f: 0.5, multDefault: 1, label: 'cooked rice bowl' },
+    { k: ['dal', 'lentil', 'sambar'], c: 180, p: 10, cb: 28, f: 3, multDefault: 1, label: 'dal bowl' },
+    { k: ['chicken'], c: 220, p: 36, cb: 0, f: 7, multDefault: 1, label: 'chicken (120g)' },
+    { k: ['paneer'], c: 265, p: 18, cb: 4, f: 20, multDefault: 1, label: 'paneer (100g)' },
+    { k: ['peanut butter', 'pb'], c: 190, p: 7, cb: 7, f: 16, multDefault: 1, label: 'peanut butter (2 tbsp)' },
+    { k: ['curd', 'yogurt'], c: 110, p: 7, cb: 8, f: 5, multDefault: 1, label: 'curd/yogurt' },
+    { k: ['toast', 'bread', 'roti', 'chapati'], c: 110, p: 3.5, cb: 21, f: 1.5, multDefault: 2, label: 'bread/roti' },
+    { k: ['sattu'], c: 160, p: 8.5, cb: 25, f: 2.5, multDefault: 1, label: 'sattu scoop' }
+  ];
+  rules.forEach((r) => {
+    const hit = r.k.find((kw) => q.includes(kw));
+    if (hit) {
+      const re = new RegExp(`(\\d+)\\s*(?:whole\\s+|scoops?\\s+|x\\s+)?${hit}`);
+      const m = q.match(re);
+      const mult = m ? Math.min(8, Math.max(1, parseInt(m[1], 10))) : r.multDefault;
+      cals += r.c * mult;
+      pro += r.p * mult;
+      carbs += r.cb * mult;
+      fat += r.f * mult;
+      matched.push(`${mult}× ${r.label}`);
+    }
+  });
+  if (matched.length === 0) {
+    return { calories: 350, protein: 20, carbs: 40, fat: 12, note: 'Generic balanced meal fallback — adjust before saving.' };
+  }
+  return {
+    calories: Math.round(cals),
+    protein: Math.round(pro),
+    carbs: Math.round(carbs),
+    fat: Math.round(fat),
+    note: `Matched: ${matched.join(', ')}`
+  };
+}
+
+function getLastExerciseLog(history, exerciseId) {
+  for (const h of history) {
+    const found = (h.exercises || []).find((e) => e.exerciseId === exerciseId && e.sets.some((s) => s.done));
+    if (found) return found;
+  }
+  return null;
+}
+
+function getExercisePR(history, exerciseId) {
+  let best1RM = 0;
+  let bestWeight = 0;
+  let bestReps = 0;
+  history.forEach((h) => {
+    const ex = (h.exercises || []).find((e) => e.exerciseId === exerciseId);
+    if (!ex) return;
+    ex.sets.forEach((s) => {
+      if (!s.done) return;
+      const est = epley1RM(s.weightKg, s.reps);
+      if (est > best1RM) {
+        best1RM = est;
+        bestWeight = s.weightKg;
+        bestReps = s.reps;
+      }
+    });
+  });
+  return { best1RM, bestWeight, bestReps };
+}
+
+function generateCoachReply(prompt, state) {
+  const q = (prompt || '').toLowerCase();
+  const vol = calcFractionalVolume(state.split.days);
+  const cap = state.volumeCap || 16;
+  const over = MUSCLES.filter((m) => vol[m].total > cap + 0.01);
+  const under = MUSCLES.filter((m) => vol[m].total < 6);
+  const todayMeals = state.meals.filter((m) => m.date === todayISO());
+  const eatenCals = todayMeals.reduce((s, m) => s + m.calories, 0);
+  const eatenPro = todayMeals.reduce((s, m) => s + m.protein, 0);
+  const proGap = Math.max(0, state.profile.proteinTarget - eatenPro);
+  const calGap = Math.max(0, state.profile.calorieTarget - eatenCals);
+  const lastW = state.history[0];
+
+  if (q.includes('volume') || q.includes('cap') || q.includes('split') || q.includes('balance')) {
+    const top = MUSCLES.slice()
+      .sort((a, b) => vol[b].total - vol[a].total)
+      .slice(0, 4)
+      .map((m) => `${m}: ${vol[m].total.toFixed(1)}`)
+      .join(' · ');
+    return {
+      title: 'Weekly Fractional Volume Audit',
+      body:
+        `Using direct = 1.0 and secondary = 0.5 against your ${cap}-set cap:\n` +
+        `• Highest load: ${top}\n` +
+        `• Over cap: ${over.length ? over.join(', ') : 'None — well balanced.'}\n` +
+        `• Under 6 sets: ${under.length ? under.join(', ') : 'None — every group is stimulated.'}\n\n` +
+        `Switch to "Build My Split" and tap Auto-Cap to trim excess sets automatically.`
+    };
+  }
+
+  if (q.includes('protein') || q.includes('calorie') || q.includes('macro') || q.includes('meal') || q.includes('eat')) {
+    return {
+      title: 'Today’s Fuel Check',
+      body:
+        `Logged so far: ${eatenCals} / ${state.profile.calorieTarget} kcal and ${eatenPro} / ${state.profile.proteinTarget} g protein.\n` +
+        `• Remaining protein: ${proGap} g\n` +
+        `• Remaining calories: ${calGap} kcal\n\n` +
+        (proGap > 20
+          ? `A whey scoop + milk or 3 eggs + rice bowl closes a big chunk of that ${proGap} g gap.`
+          : `Solid protein pacing today — keep hydration steady and prioritize carbs before lifting.`)
+    };
+  }
+
+  if (q.includes('packed') || q.includes('busy') || q.includes('swap') || q.includes('push') || q.includes('machine')) {
+    const day = state.split.days[state.activeDayIndex] || state.split.days[0];
+    const lines = day.items.slice(0, 3).map((it) => {
+      const swaps = getPackedSwaps(it.exerciseId, state.equipment);
+      const ex = EXERCISE_MAP[it.exerciseId];
+      const topSwap = swaps[0];
+      return `• ${ex?.name} → ${topSwap ? `${topSwap.name} (${topSwap.match}% match)` : 'No swap found'}`;
+    });
+    return {
+      title: `Gym Is Packed — ${day.name} Backup`,
+      body:
+        `Quick swaps filtered to your active equipment profile:\n${lines.join('\n')}\n\n` +
+        `Tap the swap icon directly inside the Workout tab to replace any occupied station live.`
+    };
+  }
+
+  if (q.includes('30') || q.includes('time') || q.includes('crunch') || q.includes('short') || q.includes('quick')) {
+    const day = state.split.days[state.activeDayIndex] || state.split.days[0];
+    const comp = compressSessionItems(day.items, 30);
+    return {
+      title: `30-Min Time Crunch Preview (${day.name})`,
+      body:
+        `Compressed from ${day.items.length} moves down to ${comp.items.length} (${comp.totalSets} sets, ~${comp.estMinutes} min).\n` +
+        `• Keeps: ${comp.items.map((x) => x.meta.name).join(', ')}\n` +
+        `• Trimmed: ${comp.droppedCount} lower-priority isolation(s).\n` +
+        `Open the Workout tab and tap "Time Crunch" to apply this live.`
+    };
+  }
+
+  if (q.includes('weight') || q.includes('overload') || q.includes('progress') || q.includes('pr') || q.includes('ready')) {
+    const hint = lastW
+      ? `Your latest session (${lastW.dayName}) logged ${lastW.totalSets} sets at ${formatWeight(lastW.volumeKg, state.profile.unit)} total volume.`
+      : `Log your first session to unlock personalized progression targets.`;
+    return {
+      title: 'Progressive Overload Rule',
+      body:
+        `${hint}\n\n` +
+        `Double-progression cue:\n` +
+        `1. Hit the top of your rep range on every set with RIR 1–2.\n` +
+        `2. Add +${state.profile.unit === 'lb' ? '5 lb' : '2.5 kg'} next session on compounds (+1–2 reps on isolations).\n` +
+        `3. Drop back only if reps fall 2+ below the target floor.`
+    };
+  }
+
+  return {
+    title: 'REP OS Coach Snapshot',
+    body:
+      `Active split: ${state.split.name} (${state.split.days.length} days/wk) · Streak: ${state.streak} days · Level ${Math.floor(state.xp / 250) + 1}.\n` +
+      `• Nutrition today: ${eatenCals} kcal, ${eatenPro} g protein logged.\n` +
+      `• Over-cap muscles: ${over.length ? over.join(', ') : 'None'}.\n\n` +
+      `Ask me about your weekly volume, protein gap, packed-gym swaps, 30-minute crunch plan, or when to increase weight.`
+  };
+}
+
+function getDefaultState() {
+  const daysAgo = (n) => {
+    const d = new Date();
+    d.setDate(d.getDate() - n);
+    return d.toISOString();
+  };
+
+  return {
+    profile: {
+      name: 'Athlete',
+      goal: 'Hypertrophy & V-Taper',
+      unit: 'kg',
+      bodyWeightKg: 55,
+      heightCm: 170,
+      barWeightKg: 20,
+      calorieTarget: 2600,
+      proteinTarget: 120,
+      carbTarget: 320,
+      fatTarget: 80
+    },
+    theme: 'obsidian',
+    blurLevel: 'standard',
+    equipment: ['Barbell', 'Dumbbells', 'Cables', 'Machines', 'Bodyweight'],
+    volumeCap: 16,
+    xp: 640,
+    streak: 4,
+    activeDayIndex: 0,
+    split: buildSplitFromPreset('hybrid6'),
+    activeSessionDraft: null,
+    sampleSeeded: true,
+    history: [
+      {
+        id: 'seed_4',
+        date: daysAgo(1),
+        dayName: 'Chest & Back',
+        durationMin: 56,
+        totalSets: 14,
+        volumeKg: 4980,
+        prs: 1,
+        exercises: [
+          {
+            exerciseId: 'flat_bb_bench',
+            sets: [
+              { weightKg: 45, reps: 10, rir: '2', done: true },
+              { weightKg: 47.5, reps: 8, rir: '1', done: true },
+              { weightKg: 47.5, reps: 8, rir: '1', done: true }
+            ]
+          },
+          {
+            exerciseId: 'seated_cable_row',
+            sets: [
+              { weightKg: 40, reps: 12, rir: '2', done: true },
+              { weightKg: 45, reps: 10, rir: '1', done: true },
+              { weightKg: 45, reps: 10, rir: '1', done: true }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'seed_3',
+        date: daysAgo(3),
+        dayName: 'Legs A',
+        durationMin: 52,
+        totalSets: 13,
+        volumeKg: 6420,
+        prs: 1,
+        exercises: [
+          {
+            exerciseId: 'leg_press',
+            sets: [
+              { weightKg: 80, reps: 12, rir: '2', done: true },
+              { weightKg: 90, reps: 10, rir: '1', done: true },
+              { weightKg: 90, reps: 10, rir: '1', done: true }
+            ]
+          },
+          {
+            exerciseId: 'rdl',
+            sets: [
+              { weightKg: 50, reps: 10, rir: '2', done: true },
+              { weightKg: 55, reps: 8, rir: '2', done: true }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'seed_2',
+        date: daysAgo(5),
+        dayName: 'Pull',
+        durationMin: 49,
+        totalSets: 14,
+        volumeKg: 4310,
+        prs: 0,
+        exercises: [
+          {
+            exerciseId: 'lat_pulldown',
+            sets: [
+              { weightKg: 40, reps: 12, rir: '2', done: true },
+              { weightKg: 45, reps: 10, rir: '1', done: true },
+              { weightKg: 45, reps: 9, rir: '1', done: true }
+            ]
+          },
+          {
+            exerciseId: 'incline_db_curl',
+            sets: [
+              { weightKg: 7.5, reps: 12, rir: '1', done: true },
+              { weightKg: 7.5, reps: 11, rir: '1', done: true }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'seed_1',
+        date: daysAgo(7),
+        dayName: 'Push',
+        durationMin: 54,
+        totalSets: 15,
+        volumeKg: 3890,
+        prs: 1,
+        exercises: [
+          {
+            exerciseId: 'incline_db_press',
+            sets: [
+              { weightKg: 17.5, reps: 10, rir: '2', done: true },
+              { weightKg: 20, reps: 8, rir: '1', done: true },
+              { weightKg: 20, reps: 8, rir: '1', done: true }
+            ]
+          },
+          {
+            exerciseId: 'tricep_pushdown',
+            sets: [
+              { weightKg: 25, reps: 12, rir: '1', done: true },
+              { weightKg: 27.5, reps: 11, rir: '1', done: true }
+            ]
+          }
+        ]
+      }
+    ],
+    meals: [
+      { id: 'm1', date: todayISO(), name: 'Protein Oats & Banana', calories: 460, protein: 28, carbs: 64, fat: 10, time: '08:15' },
+      { id: 'm2', date: todayISO(), name: 'Rice, Dal & Curd Bowl', calories: 580, protein: 20, carbs: 86, fat: 14, time: '13:30' }
+    ],
+    chat: [
+      {
+        id: 'c1',
+        role: 'ai',
+        title: 'REP CULTURE OS 4.2 Ready',
+        body: 'Running 100% offline with local storage persistence. Tap any quick chip below or ask about your weekly fractional volume, packed-gym swaps, time crunch scaling, or protein target.'
+      }
+    ]
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return getDefaultState();
+    const parsed = JSON.parse(raw);
+    const def = getDefaultState();
+    return {
+      ...def,
+      ...parsed,
+      profile: { ...def.profile, ...(parsed.profile || {}) },
+      split: parsed.split && Array.isArray(parsed.split.days) && parsed.split.days.length ? parsed.split : def.split,
+      equipment: Array.isArray(parsed.equipment) && parsed.equipment.length ? parsed.equipment : def.equipment,
+      history: Array.isArray(parsed.history) ? parsed.history : def.history,
+      meals: Array.isArray(parsed.meals) ? parsed.meals : def.meals,
+      chat: Array.isArray(parsed.chat) && parsed.chat.length ? parsed.chat : def.chat
+    };
+  } catch {
+    return getDefaultState();
+  }
+}
+
+// ============================================================================
+// REUSABLE UI COMPONENTS
+// ============================================================================
+
+function BottomSheet({ open, title, subtitle, onClose, children }) {
+  if (!open) return null;
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="glass-panel-strong animate-sheet w-full max-w-[460px] max-h-[86dvh] overflow-y-auto no-scrollbar rounded-[28px] p-5 pb-7"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25" />
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
+            {subtitle && (
+              <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                {subtitle}
+              </p>
+            )}
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close modal"
+            className="glass-soft h-9 w-9 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Toast({ message }) {
+  if (!message) return null;
+  return (
+    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] max-w-[92vw]">
+      <div className="glass-panel-strong rounded-full px-4 py-2 text-xs font-medium flex items-center gap-2 shadow-2xl animate-enter">
+        <CheckCircle2 className="w-4 h-4 shrink-0" />
+        <span>{message}</span>
+      </div>
+    </div>
+  );
+}
+
+function ProgressBar({ value, max, tone = 'accent' }) {
+  const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
+  let barColor = 'var(--accent)';
+  if (tone === 'warn') barColor = '#f59e0b';
+  if (tone === 'danger') barColor = '#ef4444';
+  if (tone === 'ok') barColor = '#22c55e';
+  if (tone === 'silver') barColor = 'var(--silver)';
+  return (
+    <div className="h-2 w-full rounded-full overflow-hidden" style={{ background: 'var(--surface-soft)' }}>
+      <div
+        className="h-full rounded-full transition-all duration-500 ease-out"
+        style={{ width: `${pct}%`, background: barColor }}
+      />
+    </div>
+  );
+}
+
+function VolumeLineChart({ history, unit }) {
+  const data = useMemo(() => {
+    const items = history.slice(0, 8).reverse();
+    return items.map((h) => ({
+      id: h.id,
+      label: formatDateShort(h.date),
+      value: Math.round(kgToDisplay(h.volumeKg || 0, unit)),
+      dayName: h.dayName
+    }));
+  }, [history, unit]);
+
+  if (data.length < 2) {
+    return (
+      <div className="h-36 flex items-center justify-center text-xs" style={{ color: 'var(--text-muted)' }}>
+        Complete at least 2 workouts to chart volume trend.
+      </div>
+    );
+  }
+
+  const w = 320;
+  const h = 132;
+  const padX = 16;
+  const padY = 18;
+  const maxVal = Math.max(...data.map((d) => d.value), 100);
+  const minVal = Math.max(0, Math.min(...data.map((d) => d.value)) * 0.8);
+  const span = Math.max(maxVal - minVal, 1);
+
+  const pts = data.map((d, i) => ({
+    ...d,
+    x: padX + (i / (data.length - 1)) * (w - padX * 2),
+    y: h - padY - ((d.value - minVal) / span) * (h - padY * 2)
+  }));
+
+  const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+  const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${h - padY} L ${pts[0].x.toFixed(1)} ${h - padY} Z`;
+
+  return (
+    <div>
+      <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-36 overflow-visible">
+        <defs>
+          <linearGradient id="rcVolFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="currentColor" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="currentColor" stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
+        <path d={areaPath} fill="url(#rcVolFill)" />
+        <path d={linePath} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        {pts.map((p) => (
+          <g key={p.id}>
+            <circle cx={p.x} cy={p.y} r="4" fill="var(--bg-base)" stroke="currentColor" strokeWidth="2" />
+          </g>
+        ))}
+      </svg>
+      <div className="flex justify-between text-[10px] tabular-nums mt-1 px-1" style={{ color: 'var(--text-muted)' }}>
+        <span>{pts[0].label}</span>
+        <span>Peak: {maxVal.toLocaleString()} {unit}</span>
+        <span>{pts[pts.length - 1].label}</span>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// MAIN APP
+// ============================================================================
+
+export default function App() {
+  const [state, setState] = useState(() => loadState());
+  const [tab, setTab] = useState('home');
+  const [aiSubTab, setAiSubTab] = useState('coach');
+  const [recommendDays, setRecommendDays] = useState('4');
+  const [recommendGoal, setRecommendGoal] = useState('Muscle gain');
+  const [recommendPriority, setRecommendPriority] = useState('Balanced');
+  const [recommendExperience, setRecommendExperience] = useState('Intermediate');
+  const [recommendFlexibility, setRecommendFlexibility] = useState('Flexible');
+  const [recommendSessionLength, setRecommendSessionLength] = useState('60');
+  const [recommendPreferredSplit, setRecommendPreferredSplit] = useState('Auto');
+  const [recommendation, setRecommendation] = useState(null);
+  const [toast, setToast] = useState('');
+
+  // Workout runtime state
+  const [sessionActive, setSessionActive] = useState(false);
+  const [sessionStartMs, setSessionStartMs] = useState(null);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [timeCrunchMode, setTimeCrunchMode] = useState('full');
+  const [sessionRows, setSessionRows] = useState([]);
+
+  // Rest timer
+  const [restRemaining, setRestRemaining] = useState(0);
+  const [restTotal, setRestTotal] = useState(90);
+  const [restRunning, setRestRunning] = useState(false);
+
+  // Modals / drawers
+  const [showCrunchModal, setShowCrunchModal] = useState(false);
+  const [swapTargetRowId, setSwapTargetRowId] = useState(null);
+  const [showPlateModal, setShowPlateModal] = useState(false);
+  const [plateWeightInput, setPlateWeightInput] = useState('60');
+  const [showAddExerciseModal, setShowAddExerciseModal] = useState(false);
+  const [exerciseSearch, setExerciseSearch] = useState('');
+  const [showMealModal, setShowMealModal] = useState(false);
+  const [mealText, setMealText] = useState('');
+  const [mealPhotoName, setMealPhotoName] = useState('');
+  const [mealPhotoUrl, setMealPhotoUrl] = useState('');
+  const [mealDraft, setMealDraft] = useState({ name: '', calories: '', protein: '', carbs: '', fat: '', note: '' });
+  const [finishSummary, setFinishSummary] = useState(null);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [resetConfirm, setResetConfirm] = useState(false);
+
+  // AI chat input
+  const [chatInput, setChatInput] = useState('');
+  const chatEndRef = useRef(null);
+  const fileImportRef = useRef(null);
+  const photoInputRef = useRef(null);
+  const shareCanvasRef = useRef(null);
+
+  // Progress selections
+  const [selectedExId, setSelectedExId] = useState('incline_db_press');
+  const [expandedHistoryId, setExpandedHistoryId] = useState(null);
+
+  // Profile edit state
+  const [profileForm, setProfileForm] = useState(state.profile);
+
+  // Sync theme attributes to <html>
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', state.theme || 'obsidian');
+    document.documentElement.setAttribute('data-blur', state.blurLevel || 'standard');
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', state.theme === 'ivory' ? '#f0ede6' : state.theme === 'graphite' ? '#111318' : '#070709');
+    }
+  }, [state.theme, state.blurLevel]);
+
+  // Persist offline state
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore storage quota exceptions gracefully
+    }
+  }, [state]);
+
+  // Keep profile form synced when imported/reset
+  useEffect(() => {
+    setProfileForm(state.profile);
+  }, [state.profile.name, state.profile.unit, state.profile.calorieTarget, state.profile.proteinTarget]);
+
+  // Build session rows when switching active split day (unless mid-session)
+  const activeDay = state.split.days[state.activeDayIndex] || state.split.days[0];
+
+  const buildRowsForDay = (day, crunchMode) => {
+    if (!day) return [];
+    const comp = compressSessionItems(day.items, crunchMode);
+    return comp.items.map((item) => {
+      const prev = getLastExerciseLog(state.history, item.exerciseId);
+      const prevDoneSets = prev ? prev.sets.filter((s) => s.done) : [];
+      const fallbackKg = item.meta.tier === 'compound' ? 30 : 12.5;
+      return {
+        rowId: `${item.id}_${uid()}`,
+        exerciseId: item.exerciseId,
+        repRange: item.repRange,
+        restSec: item.restSec,
+        supersetGroup: item.supersetGroup || null,
+        sets: Array.from({ length: item.sets }).map((_, idx) => {
+          const prevSet = prevDoneSets[idx] || prevDoneSets[prevDoneSets.length - 1];
+          const wKg = prevSet ? prevSet.weightKg : fallbackKg;
+          const rVal = prevSet ? prevSet.reps : 10;
+          return {
+            id: uid(),
+            weightDisplay: String(kgToDisplay(wKg, state.profile.unit)),
+            reps: String(rVal),
+            rir: '2',
+            done: false,
+            prevLabel: prevSet ? `${kgToDisplay(prevSet.weightKg, state.profile.unit)}×${prevSet.reps}` : '—'
+          };
+        })
+      };
+    });
+  };
+
+  useEffect(() => {
+    if (!sessionActive) {
+      setSessionRows(buildRowsForDay(activeDay, timeCrunchMode));
+    }
+  }, [state.activeDayIndex, state.split.id, state.profile.unit, timeCrunchMode]);
+
+  // Session stopwatch
+  useEffect(() => {
+    if (!sessionActive || !sessionStartMs) return;
+    const t = setInterval(() => {
+      setElapsedSec(Math.max(0, Math.floor((Date.now() - sessionStartMs) / 1000)));
+    }, 1000);
+    return () => clearInterval(t);
+  }, [sessionActive, sessionStartMs]);
+
+  // Rest timer countdown
+  useEffect(() => {
+    if (!restRunning) return;
+    const t = setInterval(() => {
+      setRestRemaining((prev) => {
+        if (prev <= 1) {
+          setRestRunning(false);
+          playTimerChime();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, [restRunning]);
+
+  // Scroll chat to end
+  useEffect(() => {
+    if (tab === 'ai' && aiSubTab === 'coach') {
+      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [state.chat.length, tab, aiSubTab]);
+
+  // Show subtle toast helper
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => {
+      setToast((cur) => (cur === msg ? '' : cur));
+    }, 2400);
+  };
+
+  // Derived metrics
+  const fractionalVol = useMemo(() => calcFractionalVolume(state.split.days), [state.split.days]);
+  const todayMeals = useMemo(() => state.meals.filter((m) => m.date === todayISO()), [state.meals]);
+  const macroTotals = useMemo(() => todayMeals.reduce((acc, m) => ({
+    calories: acc.calories + (Number(m.calories) || 0),
+    protein: acc.protein + (Number(m.protein) || 0),
+    carbs: acc.carbs + (Number(m.carbs) || 0),
+    fat: acc.fat + (Number(m.fat) || 0)
+  }), { calories: 0, protein: 0, carbs: 0, fat: 0 }), [todayMeals]);
+
+  const level = Math.floor(state.xp / 250) + 1;
+  const xpInLevel = state.xp % 250;
+  const totalHistoryVolumeKg = useMemo(
+    () => state.history.reduce((sum, h) => sum + (h.volumeKg || 0), 0),
+    [state.history]
+  );
+  const totalPRs = useMemo(
+    () => state.history.reduce((sum, h) => sum + (h.prs || 0), 0),
+    [state.history]
+  );
+
+  const crunchMeta = useMemo(
+    () => compressSessionItems(activeDay?.items || [], timeCrunchMode),
+    [activeDay, timeCrunchMode]
+  );
+
+  const formatTimer = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  // Start workout
+  const handleStartWorkout = () => {
+    if (!sessionActive) {
+      setSessionActive(true);
+      setSessionStartMs(Date.now());
+      setElapsedSec(0);
+      if (sessionRows.length === 0) {
+        setSessionRows(buildRowsForDay(activeDay, timeCrunchMode));
+      }
+      showToast(`${activeDay.name} started`);
+    }
+    setTab('workout');
+  };
+
+  // Update a set cell
+  const updateSetField = (rowId, setId, field, value) => {
+    setSessionRows((prev) =>
+      prev.map((row) => {
+        if (row.rowId !== rowId) return row;
+        return {
+          ...row,
+          sets: row.sets.map((s) => (s.id === setId ? { ...s, [field]: value } : s))
+        };
+      })
+    );
+  };
+
+  // Toggle set done + launch rest timer
+  const toggleSetDone = (rowId, setId) => {
+    let triggeredRest = 0;
+    let newlyCompleted = false;
+    setSessionRows((prev) =>
+      prev.map((row) => {
+        if (row.rowId !== rowId) return row;
+        return {
+          ...row,
+          sets: row.sets.map((s) => {
+            if (s.id !== setId) return s;
+            const nextDone = !s.done;
+            if (nextDone) {
+              newlyCompleted = true;
+              triggeredRest = row.restSec || 90;
+            }
+            return { ...s, done: nextDone };
+          })
+        };
+      })
+    );
+    if (!sessionActive && newlyCompleted) {
+      setSessionActive(true);
+      setSessionStartMs(Date.now());
+    }
+    if (newlyCompleted && triggeredRest > 0) {
+      setRestTotal(triggeredRest);
+      setRestRemaining(triggeredRest);
+      setRestRunning(true);
+    }
+  };
+
+  const addSetToRow = (rowId) => {
+    setSessionRows((prev) =>
+      prev.map((row) => {
+        if (row.rowId !== rowId) return row;
+        const last = row.sets[row.sets.length - 1];
+        return {
+          ...row,
+          sets: [
+            ...row.sets,
+            {
+              id: uid(),
+              weightDisplay: last ? last.weightDisplay : '20',
+              reps: last ? last.reps : '10',
+              rir: '2',
+              done: false,
+              prevLabel: last ? last.prevLabel : '—'
+            }
+          ]
+        };
+      })
+    );
+  };
+
+  const removeSetFromRow = (rowId, setId) => {
+    setSessionRows((prev) =>
+      prev.map((row) => {
+        if (row.rowId !== rowId || row.sets.length <= 1) return row;
+        return { ...row, sets: row.sets.filter((s) => s.id !== setId) };
+      })
+    );
+  };
+
+  const handleSwapExercise = (rowId, newExerciseId) => {
+    const meta = EXERCISE_MAP[newExerciseId];
+    if (!meta) return;
+    const prev = getLastExerciseLog(state.history, newExerciseId);
+    const prevDone = prev ? prev.sets.filter((s) => s.done) : [];
+    setSessionRows((rows) =>
+      rows.map((r) => {
+        if (r.rowId !== rowId) return r;
+        return {
+          ...r,
+          exerciseId: newExerciseId,
+          repRange: meta.repRange,
+          restSec: meta.restSec,
+          sets: r.sets.map((s, idx) => {
+            const ps = prevDone[idx] || prevDone[prevDone.length - 1];
+            return {
+              ...s,
+              prevLabel: ps ? `${kgToDisplay(ps.weightKg, state.profile.unit)}×${ps.reps}` : '—',
+              done: false
+            };
+          })
+        };
+      })
+    );
+    setSwapTargetRowId(null);
+    showToast(`Swapped to ${meta.name}`);
+  };
+
+  const handleAddExerciseToSession = (exId) => {
+    const meta = EXERCISE_MAP[exId];
+    if (!meta) return;
+    const prev = getLastExerciseLog(state.history, exId);
+    const prevDone = prev ? prev.sets.filter((s) => s.done) : [];
+    const newRow = {
+      rowId: `custom_${uid()}`,
+      exerciseId: exId,
+      repRange: meta.repRange,
+      restSec: meta.restSec,
+      supersetGroup: null,
+      sets: Array.from({ length: 3 }).map((_, idx) => {
+        const ps = prevDone[idx];
+        return {
+          id: uid(),
+          weightDisplay: ps ? String(kgToDisplay(ps.weightKg, state.profile.unit)) : '20',
+          reps: ps ? String(ps.reps) : '10',
+          rir: '2',
+          done: false,
+          prevLabel: ps ? `${kgToDisplay(ps.weightKg, state.profile.unit)}×${ps.reps}` : '—'
+        };
+      })
+    };
+    setSessionRows((rows) => [...rows, newRow]);
+    setShowAddExerciseModal(false);
+    setExerciseSearch('');
+    showToast(`Added ${meta.name}`);
+  };
+
+  const handleFinishWorkout = () => {
+    const completedExercises = [];
+    let totalSets = 0;
+    let volumeKg = 0;
+    let prs = 0;
+
+    sessionRows.forEach((row) => {
+      const doneSets = row.sets.filter((s) => s.done);
+      if (doneSets.length === 0) return;
+      const bestPrior = getExercisePR(state.history, row.exerciseId).best1RM;
+      let hitPr = false;
+      const mapped = doneSets.map((s) => {
+        const wKg = displayToKg(s.weightDisplay, state.profile.unit);
+        const r = Math.max(1, parseInt(s.reps, 10) || 1);
+        volumeKg += wKg * r;
+        totalSets += 1;
+        if (bestPrior > 0 && epley1RM(wKg, r) > bestPrior + 0.5) hitPr = true;
+        return { weightKg: wKg, reps: r, rir: s.rir, done: true };
+      });
+      if (hitPr) prs += 1;
+      completedExercises.push({ exerciseId: row.exerciseId, sets: mapped });
+    });
+
+    if (totalSets === 0) {
+      showToast('Check off at least 1 set before finishing');
+      return;
+    }
+
+    const durationMin = Math.max(5, Math.round(elapsedSec / 60) || crunchMeta.estMinutes);
+    const xpEarned = totalSets * 10 + prs * 45 + 30;
+    const entry = {
+      id: `w_${uid()}`,
+      date: new Date().toISOString(),
+      dayName: activeDay.name,
+      durationMin,
+      totalSets,
+      volumeKg: Math.round(volumeKg),
+      prs,
+      exercises: completedExercises
+    };
+
+    const nextDayIdx = (state.activeDayIndex + 1) % state.split.days.length;
+    setState((prev) => ({
+      ...prev,
+      history: [entry, ...prev.history],
+      xp: prev.xp + xpEarned,
+      streak: prev.streak + 1,
+      activeDayIndex: nextDayIdx
+    }));
+
+    setSessionActive(false);
+    setSessionStartMs(null);
+    setElapsedSec(0);
+    setRestRunning(false);
+    setRestRemaining(0);
+    setTimeCrunchMode('full');
+    setFinishSummary({ ...entry, xpEarned });
+  };
+
+  // Coach send
+  const sendCoachPrompt = (overrideText = null) => {
+    const text = (overrideText ?? chatInput).trim();
+    if (!text) return;
+    const reply = generateCoachReply(text, state);
+    setState((prev) => ({
+      ...prev,
+      chat: [
+        ...prev.chat,
+        { id: uid(), role: 'user', body: text },
+        { id: uid(), role: 'ai', title: reply.title, body: reply.body }
+      ]
+    }));
+    setChatInput('');
+  };
+
+  // Meal helpers
+  const quickAddMealPreset = (preset) => {
+    const now = new Date();
+    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    setState((prev) => ({
+      ...prev,
+      xp: prev.xp + 10,
+      meals: [
+        { id: uid(), date: todayISO(), ...preset, time: timeStr },
+        ...prev.meals
+      ]
+    }));
+    showToast(`Logged ${preset.name} (+10 XP)`);
+  };
+
+  const handleEstimateMeal = () => {
+    const est = estimateMealMacrosFromText(mealText || mealPhotoName);
+    setMealDraft({
+      name: mealText.trim() || (mealPhotoName ? mealPhotoName.replace(/\.[^.]+$/, '') : 'Estimated Meal'),
+      calories: String(est.calories),
+      protein: String(est.protein),
+      carbs: String(est.carbs),
+      fat: String(est.fat),
+      note: est.note
+    });
+  };
+
+  const handleSaveCustomMeal = () => {
+    const cals = Math.max(0, parseInt(mealDraft.calories, 10) || 0);
+    const pro = Math.max(0, parseInt(mealDraft.protein, 10) || 0);
+    if (!mealDraft.name.trim() && cals === 0) {
+      showToast('Enter a meal name or calories');
+      return;
+    }
+    const now = new Date();
+    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    setState((prev) => ({
+      ...prev,
+      xp: prev.xp + 15,
+      meals: [
+        {
+          id: uid(),
+          date: todayISO(),
+          name: mealDraft.name.trim() || 'Logged Meal',
+          calories: cals,
+          protein: pro,
+          carbs: Math.max(0, parseInt(mealDraft.carbs, 10) || 0),
+          fat: Math.max(0, parseInt(mealDraft.fat, 10) || 0),
+          time: timeStr
+        },
+        ...prev.meals
+      ]
+    }));
+    setMealText('');
+    setMealPhotoName('');
+    setMealPhotoUrl('');
+    setMealDraft({ name: '', calories: '', protein: '', carbs: '', fat: '', note: '' });
+    setShowMealModal(false);
+    showToast('Meal saved (+15 XP)');
+  };
+
+  const handleMealPhotoPick = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setMealPhotoName(file.name);
+    if (mealPhotoUrl) URL.revokeObjectURL(mealPhotoUrl);
+    setMealPhotoUrl(URL.createObjectURL(file));
+    showToast('Photo loaded locally — describe portion to estimate');
+  };
+
+  // Share Card Canvas rendering
+  const drawShareCard = () => {
+    const canvas = shareCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = 720;
+    const H = 900;
+    canvas.width = W;
+    canvas.height = H;
+
+    // Background obsidian gradient
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#171920');
+    bg.addColorStop(0.5, '#090a0d');
+    bg.addColorStop(1, '#040406');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle light orbs
+    const g1 = ctx.createRadialGradient(140, 120, 10, 140, 120, 320);
+    g1.addColorStop(0, 'rgba(200,205,214,0.22)');
+    g1.addColorStop(1, 'rgba(200,205,214,0)');
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, W, H);
+
+    const g2 = ctx.createRadialGradient(580, 740, 10, 580, 740, 340);
+    g2.addColorStop(0, 'rgba(245,242,235,0.14)');
+    g2.addColorStop(1, 'rgba(245,242,235,0)');
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, W, H);
+
+    // Glass card border
+    const drawRoundRect = (x, y, w, h, r) => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    };
+
+    drawRoundRect(56, 66, W - 112, H - 132, 44);
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(245,242,235,0.22)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Header
+    ctx.fillStyle = '#c8cdd6';
+    ctx.font = '600 22px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText('REP CULTURE · FITNESS OS 4.0', 102, 146);
+
+    ctx.fillStyle = '#f5f2eb';
+    ctx.font = '700 54px -apple-system, BlinkMacSystemFont, sans-serif';
+    const latest = state.history[0];
+    ctx.fillText(latest ? latest.dayName : state.split.name, 102, 232);
+
+    ctx.fillStyle = 'rgba(200,205,214,0.75)';
+    ctx.font = '500 24px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText(`${state.profile.name}  ·  ${latest ? formatDateShort(latest.date) : todayISO()}`, 102, 276);
+
+    // 2x2 stat grid
+    const stats = [
+      { label: 'STREAK', value: `${state.streak} DAYS` },
+      { label: 'LEVEL', value: `LVL ${level}` },
+      { label: 'LATEST VOL', value: latest ? `${Math.round(kgToDisplay(latest.volumeKg, state.profile.unit))} ${state.profile.unit}` : '0' },
+      { label: 'TOTAL PRs', value: `${totalPRs}` }
+    ];
+    stats.forEach((st, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const sx = 102 + col * 268;
+      const sy = 342 + row * 158;
+      drawRoundRect(sx, sy, 248, 134, 24);
+      ctx.fillStyle = 'rgba(255,255,255,0.065)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(200,205,214,0.68)';
+      ctx.font = '600 18px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(st.label, sx + 26, sy + 48);
+
+      ctx.fillStyle = '#f5f2eb';
+      ctx.font = '700 38px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(st.value, sx + 26, sy + 100);
+    });
+
+    // XP progress bar
+    ctx.fillStyle = 'rgba(200,205,214,0.7)';
+    ctx.font = '600 20px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText(`XP PROGRESS · ${xpInLevel} / 250`, 102, 704);
+
+    drawRoundRect(102, 722, 516, 16, 8);
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    ctx.fill();
+
+    drawRoundRect(102, 722, Math.max(24, (xpInLevel / 250) * 516), 16, 8);
+    ctx.fillStyle = '#f5f2eb';
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(200,205,214,0.55)';
+    ctx.font = '500 18px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText('Disciplined · Offline-First · Zero Noise', 102, 788);
+  };
+
+  useEffect(() => {
+    if (showShareModal) {
+      setTimeout(drawShareCard, 60);
+    }
+  }, [showShareModal, state.streak, state.xp, state.history.length, state.profile.unit]);
+
+  const downloadShareCard = async () => {
+    const canvas = shareCanvasRef.current;
+    if (!canvas) return;
+    canvas.toBlob(async (blob) => {
+      if (!blob) return;
+      const file = new File([blob], 'rep-culture-card.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ title: 'REP CULTURE', files: [file] });
+          return;
+        } catch {
+          // Fallback to download
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'rep-culture-card.png';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Share card saved as PNG');
+    }, 'image/png');
+  };
+
+  // Backup export / import
+  const exportBackupJSON = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `rep-culture-backup-${todayISO()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Backup exported');
+  };
+
+  const importBackupJSON = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!parsed.split || !parsed.profile) throw new Error('Invalid');
+        setState((prev) => ({ ...prev, ...parsed }));
+        showToast('Backup restored');
+      } catch {
+        showToast('Invalid JSON backup file');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  // Progress exercise stats
+  const selectedExHistory = useMemo(() => {
+    const entries = [];
+    state.history
+      .slice()
+      .reverse()
+      .forEach((h) => {
+        const found = (h.exercises || []).find((e) => e.exerciseId === selectedExId);
+        if (!found) return;
+        let maxEst = 0;
+        let bestW = 0;
+        let bestR = 0;
+        found.sets.forEach((s) => {
+          if (!s.done) return;
+          const est = epley1RM(s.weightKg, s.reps);
+          if (est > maxEst) {
+            maxEst = est;
+            bestW = s.weightKg;
+            bestR = s.reps;
+          }
+        });
+        if (maxEst > 0) {
+          entries.push({ date: formatDateShort(h.date), est1RM: maxEst, bestW, bestR });
+        }
+      });
+    return entries;
+  }, [state.history, selectedExId]);
+
+  const plateCalcResult = useMemo(() => {
+    const barDisplay = kgToDisplay(state.profile.barWeightKg || 20, state.profile.unit);
+    return calcPlatesPerSide(plateWeightInput, barDisplay, state.profile.unit);
+  }, [plateWeightInput, state.profile.barWeightKg, state.profile.unit]);
+
+  const swapSourceRow = sessionRows.find((r) => r.rowId === swapTargetRowId);
+  const swapCandidates = swapSourceRow ? getPackedSwaps(swapSourceRow.exerciseId, state.equipment) : [];
+
+  const filteredExercises = useMemo(() => {
+    const q = exerciseSearch.trim().toLowerCase();
+    if (!q) return EXERCISE_DB;
+    return EXERCISE_DB.filter(
+      (ex) =>
+        ex.name.toLowerCase().includes(q) ||
+        ex.primary.toLowerCase().includes(q) ||
+        ex.equipment.toLowerCase().includes(q)
+    );
+  }, [exerciseSearch]);
+
+  // ============================================================================
+  // RENDER
+  // ============================================================================
+
+  return (
+    <div className="rc-shell flex justify-center">
+      <Toast message={toast} />
+
+      <div className="w-full max-w-[460px] min-h-[100dvh] relative px-4 pt-3 pb-36">
+        {/* Top Bar */}
+        <header className="flex items-center justify-between gap-2 mb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="glass-soft h-10 w-10 rounded-2xl flex items-center justify-center shrink-0">
+              <Dumbbell className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h1 className="text-[15px] font-bold tracking-[0.06em]">REP CULTURE</h1>
+                <span className="glass-soft rounded-full px-1.5 py-0.5 text-[10px] font-semibold tracking-wider">
+                  4.0
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                <WifiOff className="w-3 h-3" />
+                <span>Offline Ready</span>
+                <span>·</span>
+                <span className="tabular-nums">Lvl {level}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowPlateModal(true)}
+              className="glass-soft h-9 px-2.5 rounded-full flex items-center gap-1 text-[11px] font-medium active:scale-95 transition"
+              title="Plate Math"
+            >
+              <Calculator className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Plates</span>
+            </button>
+            <div className="glass-soft h-9 px-3 rounded-full flex items-center gap-1.5 text-[11px] font-semibold tabular-nums">
+              <Flame className="w-3.5 h-3.5 text-amber-400" />
+              <span>{state.streak}d</span>
+            </div>
+          </div>
+        </header>
+
+        {/* ===================== TAB 1: HOME ===================== */}
+        {tab === 'home' && (
+          <main className="space-y-4 animate-enter">
+            {/* Hero Next Workout Glass Card */}
+            <section className="glass-panel rounded-[28px] p-5">
+              <div className="flex items-center justify-between text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                <span className="uppercase tracking-[0.12em]">Up Next · {state.split.name}</span>
+                <span className="tabular-nums">
+                  Day {state.activeDayIndex + 1}/{state.split.days.length}
+                </span>
+              </div>
+
+              <h2 className="text-[28px] font-bold tracking-tight leading-tight">
+                {activeDay.name}
+              </h2>
+              <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
+                {activeDay.focus}
+              </p>
+
+              <div className="grid grid-cols-3 gap-2 my-4">
+                <div className="glass-soft rounded-2xl p-2.5 text-center">
+                  <div className="text-sm font-semibold tabular-nums">{crunchMeta.items.length}</div>
+                  <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Exercises</div>
+                </div>
+                <div className="glass-soft rounded-2xl p-2.5 text-center">
+                  <div className="text-sm font-semibold tabular-nums">{crunchMeta.totalSets}</div>
+                  <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Sets</div>
+                </div>
+                <div className="glass-soft rounded-2xl p-2.5 text-center">
+                  <div className="text-sm font-semibold tabular-nums">~{crunchMeta.estMinutes}m</div>
+                  <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Est. Time</div>
+                </div>
+              </div>
+
+              <button
+                onClick={handleStartWorkout}
+                className="btn-accent w-full h-12 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2"
+              >
+                <Play className="w-4 h-4 fill-current" />
+                <span>{sessionActive ? 'Resume Live Session' : `Start ${activeDay.name}`}</span>
+              </button>
+
+              <div className="grid grid-cols-2 gap-2 mt-2.5">
+                <button
+                  onClick={() => {
+                    setTab('workout');
+                    setShowCrunchModal(true);
+                  }}
+                  className="glass-soft h-10 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 active:scale-95 transition"
+                >
+                  <Timer className="w-3.5 h-3.5" />
+                  <span>Time Crunch</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setTab('workout');
+                    if (sessionRows[0]) setSwapTargetRowId(sessionRows[0].rowId);
+                  }}
+                  className="glass-soft h-10 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 active:scale-95 transition"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Gym Is Packed</span>
+                </button>
+              </div>
+            </section>
+
+            {/* XP & Gamification Strip */}
+            <section className="glass-panel rounded-[24px] p-4">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <Award className="w-4 h-4" />
+                  <span className="text-xs font-semibold">Level {level} · Discipline Tier</span>
+                </div>
+                <span className="text-[11px] tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                  {xpInLevel} / 250 XP
+                </span>
+              </div>
+              <ProgressBar value={xpInLevel} max={250} />
+              <div className="flex items-center justify-between mt-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                <span>{state.history.length} logged sessions</span>
+                <span>{totalPRs} PRs earned</span>
+              </div>
+            </section>
+
+            {/* Quick Nutrition Glass Card */}
+            <section className="glass-panel rounded-[24px] p-4">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <Utensils className="w-4 h-4" />
+                  <h3 className="text-sm font-semibold">Today’s Fuel</h3>
+                </div>
+                <button
+                  onClick={() => setShowMealModal(true)}
+                  className="glass-soft rounded-full px-3 py-1 text-[11px] font-medium flex items-center gap-1 active:scale-95 transition"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Log Meal</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 mb-3">
+                <div>
+                  <div className="flex justify-between text-[11px] mb-1 tabular-nums">
+                    <span style={{ color: 'var(--text-secondary)' }}>Calories</span>
+                    <span className="font-semibold">{macroTotals.calories} / {state.profile.calorieTarget}</span>
+                  </div>
+                  <ProgressBar value={macroTotals.calories} max={state.profile.calorieTarget} />
+                </div>
+                <div>
+                  <div className="flex justify-between text-[11px] mb-1 tabular-nums">
+                    <span style={{ color: 'var(--text-secondary)' }}>Protein</span>
+                    <span className="font-semibold">{macroTotals.protein}g / {state.profile.proteinTarget}g</span>
+                  </div>
+                  <ProgressBar value={macroTotals.protein} max={state.profile.proteinTarget} tone="ok" />
+                </div>
+              </div>
+
+              <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                {MEAL_PRESETS.slice(0, 4).map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => quickAddMealPreset(p)}
+                    className="glass-soft shrink-0 rounded-xl px-3 py-2 text-left active:scale-95 transition"
+                  >
+                    <div className="text-[11px] font-medium whitespace-nowrap">{p.name}</div>
+                    <div className="text-[10px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                      {p.calories} kcal · {p.protein}g P
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Weekly Fractional Volume Snapshot */}
+            <section className="glass-panel rounded-[24px] p-4">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <Layers className="w-4 h-4" />
+                  <h3 className="text-sm font-semibold">Fractional Volume</h3>
+                </div>
+                <button
+                  onClick={() => {
+                    setTab('ai');
+                    setAiSubTab('split');
+                  }}
+                  className="text-[11px] flex items-center gap-0.5"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  <span>Cap: {state.volumeCap}</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="space-y-2.5">
+                {['Chest', 'Back', 'Shoulders', 'Quads', 'Hamstrings', 'Biceps', 'Triceps'].map((m) => {
+                  const total = fractionalVol[m]?.total || 0;
+                  const tone = total > state.volumeCap + 0.01 ? 'danger' : total >= 10 ? 'ok' : 'silver';
+                  return (
+                    <div key={m}>
+                      <div className="flex justify-between text-[11px] mb-1 tabular-nums">
+                        <span>{m}</span>
+                        <span style={{ color: 'var(--text-secondary)' }}>
+                          {total.toFixed(1)} / {state.volumeCap} sets
+                        </span>
+                      </div>
+                      <ProgressBar value={total} max={state.volumeCap} tone={tone} />
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </main>
+        )}
+
+        {/* ===================== TAB 2: WORKOUT ===================== */}
+        {tab === 'workout' && (
+          <main className="space-y-3.5 animate-enter">
+            {/* Day selector pills */}
+            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+              {state.split.days.map((d, idx) => {
+                const active = idx === state.activeDayIndex;
+                return (
+                  <button
+                    key={d.id}
+                    onClick={() => {
+                      if (sessionActive) {
+                        showToast('Finish current session before switching days');
+                        return;
+                      }
+                      setState((prev) => ({ ...prev, activeDayIndex: idx }));
+                    }}
+                    className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-medium transition ${
+                      active ? 'btn-accent' : 'glass-soft'
+                    }`}
+                  >
+                    {d.name}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Session status & action controls */}
+            <section className="glass-panel rounded-[24px] p-4">
+              <div className="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h2 className="text-xl font-bold tracking-tight">{activeDay.name}</h2>
+                  <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                    {activeDay.focus} · ~{crunchMeta.estMinutes} min
+                    {timeCrunchMode !== 'full' && ` · ${timeCrunchMode}m Crunch`}
+                  </p>
+                </div>
+                {sessionActive && (
+                  <div className="glass-soft rounded-full px-3 py-1 text-xs font-semibold tabular-nums flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>{formatTimer(elapsedSec)}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {!sessionActive ? (
+                  <button
+                    onClick={handleStartWorkout}
+                    className="btn-accent flex-1 h-10 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <span>Start Timer</span>
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleFinishWorkout}
+                    className="btn-accent flex-1 h-10 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Finish & Save</span>
+                  </button>
+                )}
+
+                <button
+                  onClick={() => setShowCrunchModal(true)}
+                  className={`glass-soft h-10 px-3 rounded-xl text-xs font-medium flex items-center gap-1.5 ${
+                    timeCrunchMode !== 'full' ? 'ring-1 ring-amber-400/60' : ''
+                  }`}
+                >
+                  <Timer className="w-3.5 h-3.5" />
+                  <span>{timeCrunchMode === 'full' ? 'Crunch' : `${timeCrunchMode}m`}</span>
+                </button>
+
+                <button
+                  onClick={() => setShowPlateModal(true)}
+                  className="glass-soft h-10 px-3 rounded-xl text-xs font-medium flex items-center gap-1.5"
+                >
+                  <Calculator className="w-3.5 h-3.5" />
+                  <span>Plates</span>
+                </button>
+              </div>
+            </section>
+
+            {/* Exercise logging cards */}
+            {sessionRows.map((row) => {
+              const ex = EXERCISE_MAP[row.exerciseId];
+              if (!ex) return null;
+              return (
+                <section key={row.rowId} className="glass-panel rounded-[24px] p-4">
+                  <div className="flex items-start justify-between gap-2 mb-1">
+                    <div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <h3 className="text-[15px] font-semibold leading-snug">{ex.name}</h3>
+                        {row.supersetGroup && (
+                          <span className="glass-soft rounded-full px-2 py-0.5 text-[10px] font-semibold">
+                            Superset {row.supersetGroup}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                        {ex.primary} · {ex.equipment} · {row.repRange} reps · {row.restSec}s rest
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setSwapTargetRowId(row.rowId)}
+                      className="glass-soft rounded-full px-2.5 py-1.5 text-[11px] font-medium flex items-center gap-1 shrink-0 active:scale-95 transition"
+                      title="Gym Is Packed — swap movement"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      <span>Swap</span>
+                    </button>
+                  </div>
+
+                  <p className="text-[11px] mb-3" style={{ color: 'var(--text-muted)' }}>
+                    {ex.cue}
+                  </p>
+
+                  {/* Table Header */}
+                  <div
+                    className="grid grid-cols-[26px_1fr_62px_50px_48px_36px] gap-1.5 text-[10px] uppercase tracking-wider px-1 mb-1.5"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    <span>#</span>
+                    <span>Prev</span>
+                    <span className="text-center">{state.profile.unit}</span>
+                    <span className="text-center">Reps</span>
+                    <span className="text-center">RIR</span>
+                    <span className="text-center">OK</span>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    {row.sets.map((s, idx) => (
+                      <div
+                        key={s.id}
+                        className={`grid grid-cols-[26px_1fr_62px_50px_48px_36px] gap-1.5 items-center rounded-xl p-1 transition ${
+                          s.done ? 'bg-emerald-500/15 ring-1 ring-emerald-400/35' : ''
+                        }`}
+                      >
+                        <button
+                          onClick={() => removeSetFromRow(row.rowId, s.id)}
+                          className="text-[11px] font-semibold tabular-nums text-center opacity-75 hover:opacity-100"
+                          title="Tap to remove set"
+                        >
+                          {idx + 1}
+                        </button>
+                        <span className="text-[11px] tabular-nums truncate" style={{ color: 'var(--text-muted)' }}>
+                          {s.prevLabel}
+                        </span>
+                        <input
+                          type="number"
+                          step="0.5"
+                          inputMode="decimal"
+                          value={s.weightDisplay}
+                          onChange={(e) => updateSetField(row.rowId, s.id, 'weightDisplay', e.target.value)}
+                          className="glass-soft h-9 w-full rounded-lg text-center text-xs font-semibold tabular-nums bg-transparent outline-none focus:ring-1 focus:ring-white/40"
+                        />
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          value={s.reps}
+                          onChange={(e) => updateSetField(row.rowId, s.id, 'reps', e.target.value)}
+                          className="glass-soft h-9 w-full rounded-lg text-center text-xs font-semibold tabular-nums bg-transparent outline-none focus:ring-1 focus:ring-white/40"
+                        />
+                        <select
+                          value={s.rir}
+                          onChange={(e) => updateSetField(row.rowId, s.id, 'rir', e.target.value)}
+                          className="glass-soft h-9 w-full rounded-lg text-center text-[11px] font-medium bg-transparent outline-none"
+                        >
+                          <option value="0" className="text-black">0</option>
+                          <option value="1" className="text-black">1</option>
+                          <option value="2" className="text-black">2</option>
+                          <option value="3+" className="text-black">3+</option>
+                        </select>
+                        <button
+                          onClick={() => toggleSetDone(row.rowId, s.id)}
+                          className={`h-9 w-9 rounded-lg flex items-center justify-center transition active:scale-90 ${
+                            s.done ? 'bg-emerald-400 text-black' : 'glass-soft'
+                          }`}
+                          aria-label="Complete set"
+                        >
+                          <Check className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex justify-between items-center mt-2.5">
+                    <button
+                      onClick={() => addSetToRow(row.rowId)}
+                      className="text-[11px] font-medium flex items-center gap-1 opacity-80 hover:opacity-100"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Set</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        const w = row.sets[0]?.weightDisplay || '60';
+                        setPlateWeightInput(w);
+                        setShowPlateModal(true);
+                      }}
+                      className="text-[11px] flex items-center gap-1"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      <Calculator className="w-3 h-3" />
+                      <span>Plate math</span>
+                    </button>
+                  </div>
+                </section>
+              );
+            })}
+
+            <button
+              onClick={() => setShowAddExerciseModal(true)}
+              className="glass-soft w-full h-11 rounded-2xl text-xs font-medium flex items-center justify-center gap-1.5 active:scale-95 transition"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Exercise to Session</span>
+            </button>
+          </main>
+        )}
+
+        {/* ===================== TAB 3: REP AI ===================== */}
+        {tab === 'ai' && (
+          <main className="space-y-3.5 animate-enter">
+            {/* Segmented switch */}
+            <div className="glass-panel rounded-full p-1 grid grid-cols-2 gap-1">
+              <button
+                onClick={() => setAiSubTab('coach')}
+                className={`h-9 rounded-full text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
+                  aiSubTab === 'coach' ? 'btn-accent' : ''
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>REP AI Coach</span>
+              </button>
+              <button
+                onClick={() => setAiSubTab('split')}
+                className={`h-9 rounded-full text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
+                  aiSubTab === 'split' ? 'btn-accent' : ''
+                }`}
+              >
+                <Sliders className="w-3.5 h-3.5" />
+                <span>Build My Split</span>
+              </button>
+            </div>
+
+            {aiSubTab === 'coach' ? (
+              <section className="space-y-3">
+                <div className="glass-soft rounded-2xl px-3.5 py-2 flex items-center gap-2 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                  <span>Offline Local Engine — reads your real logged split, PRs & meals with zero cloud calls.</span>
+                </div>
+
+                {/* Quick Chips */}
+                <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                  {[
+                    'Check my weekly volume',
+                    'How is my protein today?',
+                    'Gym is packed swaps',
+                    '30 min crunch plan',
+                    'When should I add weight?'
+                  ].map((chip) => (
+                    <button
+                      key={chip}
+                      onClick={() => sendCoachPrompt(chip)}
+                      className="glass-soft shrink-0 rounded-full px-3 py-1.5 text-[11px] font-medium active:scale-95 transition"
+                    >
+                      {chip}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Messages */}
+                <div className="space-y-2.5 max-h-[52dvh] overflow-y-auto no-scrollbar pr-0.5">
+                  {state.chat.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                    >
+                      <div
+                        className={`max-w-[88%] rounded-[20px] px-4 py-3 text-xs leading-relaxed whitespace-pre-line ${
+                          msg.role === 'user' ? 'btn-accent font-medium' : 'glass-panel'
+                        }`}
+                      >
+                        {msg.title && (
+                          <div className="font-semibold mb-1 flex items-center gap-1.5">
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>{msg.title}</span>
+                          </div>
+                        )}
+                        {msg.body}
+                      </div>
+                    </div>
+                  ))}
+                  <div ref={chatEndRef} />
+                </div>
+
+                {/* Input bar */}
+                <div className="glass-panel rounded-full p-1.5 pl-4 flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && sendCoachPrompt()}
+                    placeholder="Ask about volume, swaps, protein..."
+                    className="flex-1 bg-transparent text-xs outline-none"
+                  />
+                  <button
+                    onClick={() => sendCoachPrompt()}
+                    className="btn-accent h-9 w-9 rounded-full flex items-center justify-center shrink-0"
+                    aria-label="Send message"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </section>
+            ) : (
+              <section className="space-y-3.5">
+                {/* Adaptive split recommender */}
+                <div className="glass-panel rounded-[24px] p-4 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <div className="h-9 w-9 rounded-xl btn-accent flex items-center justify-center"><Sparkles className="w-4 h-4" /></div>
+                    <div>
+                      <h3 className="text-sm font-semibold">AI Split Recommendation</h3>
+                      <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Offline logic · personalized to your availability</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="text-[10px] space-y-1" style={{ color: 'var(--text-secondary)' }}>Days available
+                      <select value={recommendDays} onChange={(e) => setRecommendDays(e.target.value)} className="input w-full h-10 rounded-xl px-2 text-xs">
+                        {[3,4,5,6].map((n) => <option key={n} value={n}>{n} days / week</option>)}
+                      </select>
+                    </label>
+                    <label className="text-[10px] space-y-1" style={{ color: 'var(--text-secondary)' }}>Main goal
+                      <select value={recommendGoal} onChange={(e) => setRecommendGoal(e.target.value)} className="input w-full h-10 rounded-xl px-2 text-xs">
+                        {['Muscle gain','Strength','Aesthetic physique','General fitness'].map((v) => <option key={v}>{v}</option>)}
+                      </select>
+                    </label>
+                    <label className="text-[10px] space-y-1 col-span-2" style={{ color: 'var(--text-secondary)' }}>Priority muscle group
+                      <select value={recommendPriority} onChange={(e) => setRecommendPriority(e.target.value)} className="input w-full h-10 rounded-xl px-2 text-xs">
+                        {['Balanced','Chest','Back','Shoulders','Arms','Legs'].map((v) => <option key={v}>{v}</option>)}
+                      </select>
+                    </label>
+                    <label className="text-[10px] space-y-1" style={{ color: 'var(--text-secondary)' }}>Experience
+                      <select value={recommendExperience} onChange={(e) => setRecommendExperience(e.target.value)} className="input w-full h-10 rounded-xl px-2 text-xs">
+                        {['Beginner','Intermediate','Advanced'].map((v) => <option key={v}>{v}</option>)}
+                      </select>
+                    </label>
+                    <label className="text-[10px] space-y-1" style={{ color: 'var(--text-secondary)' }}>Schedule flexibility
+                      <select value={recommendFlexibility} onChange={(e) => setRecommendFlexibility(e.target.value)} className="input w-full h-10 rounded-xl px-2 text-xs">
+                        {['Fixed','Flexible','Unpredictable'].map((v) => <option key={v}>{v}</option>)}
+                      </select>
+                    </label>
+                    <label className="text-[10px] space-y-1" style={{ color: 'var(--text-secondary)' }}>Session duration
+                      <select value={recommendSessionLength} onChange={(e) => setRecommendSessionLength(e.target.value)} className="input w-full h-10 rounded-xl px-2 text-xs">
+                        {['30','45','60','75'].map((v) => <option key={v} value={v}>{v} minutes</option>)}
+                      </select>
+                    </label>
+                    <label className="text-[10px] space-y-1" style={{ color: 'var(--text-secondary)' }}>Preferred split
+                      <select value={recommendPreferredSplit} onChange={(e) => setRecommendPreferredSplit(e.target.value)} className="input w-full h-10 rounded-xl px-2 text-xs">
+                        {['Auto','Push / Pull / Legs','Upper / Lower','Arnold-style','Full Body'].map((v) => <option key={v}>{v}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  <button onClick={() => setRecommendation(recommendTrainingSplit(recommendDays, recommendGoal, recommendPriority, recommendExperience, recommendFlexibility, recommendSessionLength, recommendPreferredSplit))} className="btn-accent w-full h-10 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+                    <Sparkles className="w-3.5 h-3.5" /> Generate my split
+                  </button>
+                  {recommendation && <div className="glass-soft rounded-2xl p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2"><div><p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>YOUR RECOMMENDED SPLIT</p><p className="text-sm font-bold">{recommendation.name}</p></div><span className="text-[10px] rounded-full px-2 py-1" style={{ background: 'var(--accent-soft)' }}>{recommendation.days.length} days/week</span></div>
+                    <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{recommendation.recommendationReason} Goal: {recommendGoal}. Priority: {recommendPriority}. Target effort: {recommendation.rirTarget}.</p>
+                    <div className="glass-soft rounded-xl p-2 text-[10px]" style={{ color: 'var(--text-secondary)' }}>Workout guidance: use controlled technique, stop sets with the target reps in reserve, and add reps before load. If the session runs short, use Time Crunch rather than rushing rest periods.</div>
+                    <div className="space-y-1">{recommendation.days.map((day, i) => <div key={day.id} className="flex justify-between text-[10px]"><span>{i+1}. {day.name}</span><span style={{ color: 'var(--text-muted)' }}>{day.items.length} exercises</span></div>)}</div>
+                    <button onClick={() => { setState((prev) => ({ ...prev, activeDayIndex: 0, split: { id: recommendation.id, name: recommendation.name, days: recommendation.days } })); setRecommendation(null); showToast(`Applied ${recommendation.name}`); }} className="btn-accent w-full h-9 rounded-xl text-xs font-semibold">Apply this split</button>
+                  </div>}
+                </div>
+
+                {/* Split Presets */}
+                <div className="glass-panel rounded-[24px] p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-semibold">Split Templates</h3>
+                    <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                      Active: {state.split.name}
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    {Object.values(SPLIT_PRESETS).map((preset) => {
+                      const active = state.split.id === preset.id;
+                      return (
+                        <button
+                          key={preset.id}
+                          onClick={() => {
+                            setState((prev) => ({
+                              ...prev,
+                              activeDayIndex: 0,
+                              split: buildSplitFromPreset(preset.id)
+                            }));
+                            showToast(`Applied ${preset.name}`);
+                          }}
+                          className={`w-full rounded-2xl p-3 text-left flex items-center justify-between transition ${
+                            active ? 'btn-accent' : 'glass-soft'
+                          }`}
+                        >
+                          <div>
+                            <div className="text-xs font-semibold">{preset.name}</div>
+                            <div className="text-[10px] opacity-75 mt-0.5">{preset.subtitle}</div>
+                          </div>
+                          <span className="text-[11px] font-semibold tabular-nums">{preset.daysPerWeek}d/wk</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Fractional Volume Cap Engine */}
+                <div className="glass-panel rounded-[24px] p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <div>
+                      <h3 className="text-sm font-semibold">Fractional Volume Cap</h3>
+                      <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        Direct = 1.0 set · Secondary = 0.5 set
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => setState((p) => ({ ...p, volumeCap: Math.max(8, p.volumeCap - 2) }))}
+                        className="glass-soft h-8 w-8 rounded-full flex items-center justify-center"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="text-sm font-bold tabular-nums w-8 text-center">{state.volumeCap}</span>
+                      <button
+                        onClick={() => setState((p) => ({ ...p, volumeCap: Math.min(24, p.volumeCap + 2) }))}
+                        className="glass-soft h-8 w-8 rounded-full flex items-center justify-center"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      setState((prev) => ({
+                        ...prev,
+                        split: autoCapSplit(prev.split, prev.volumeCap)
+                      }));
+                      showToast(`Trimmed excess volume to ≤${state.volumeCap} sets`);
+                    }}
+                    className="btn-accent w-full h-10 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 my-3"
+                  >
+                    <Zap className="w-3.5 h-3.5" />
+                    <span>Auto-Cap Overloaded Muscles</span>
+                  </button>
+
+                  <div className="space-y-2.5">
+                    {MUSCLES.map((m) => {
+                      const entry = fractionalVol[m];
+                      const over = entry.total > state.volumeCap + 0.01;
+                      const optimal = !over && entry.total >= 10;
+                      return (
+                        <div key={m}>
+                          <div className="flex items-center justify-between text-[11px] mb-1 tabular-nums">
+                            <span className="font-medium flex items-center gap-1.5">
+                              {m}
+                              {over && <AlertTriangle className="w-3 h-3 text-red-400" />}
+                            </span>
+                            <span style={{ color: 'var(--text-secondary)' }}>
+                              {entry.direct}d + {entry.secondary.toFixed(1)}s = <strong>{entry.total.toFixed(1)}</strong>
+                            </span>
+                          </div>
+                          <ProgressBar
+                            value={entry.total}
+                            max={state.volumeCap}
+                            tone={over ? 'danger' : optimal ? 'ok' : 'silver'}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </section>
+            )}
+          </main>
+        )}
+
+        {/* ===================== TAB 4: PROGRESS ===================== */}
+        {tab === 'progress' && (
+          <main className="space-y-4 animate-enter">
+            {/* KPI cards */}
+            <section className="grid grid-cols-2 gap-2.5">
+              <div className="glass-panel rounded-[22px] p-4">
+                <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Workouts</div>
+                <div className="text-2xl font-bold tabular-nums mt-1">{state.history.length}</div>
+              </div>
+              <div className="glass-panel rounded-[22px] p-4">
+                <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Total PRs</div>
+                <div className="text-2xl font-bold tabular-nums mt-1">{totalPRs}</div>
+              </div>
+              <div className="glass-panel rounded-[22px] p-4">
+                <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Total Volume</div>
+                <div className="text-xl font-bold tabular-nums mt-1">
+                  {Math.round(kgToDisplay(totalHistoryVolumeKg, state.profile.unit)).toLocaleString()} {state.profile.unit}
+                </div>
+              </div>
+              <div className="glass-panel rounded-[22px] p-4 flex flex-col justify-between">
+                <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Social Card</div>
+                <button
+                  onClick={() => setShowShareModal(true)}
+                  className="btn-accent h-8 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 mt-1"
+                >
+                  <Share2 className="w-3 h-3" />
+                  <span>Create Card</span>
+                </button>
+              </div>
+            </section>
+
+            {/* Volume trend SVG */}
+            <section className="glass-panel rounded-[24px] p-4">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4" />
+                  <h3 className="text-sm font-semibold">Session Volume Trend</h3>
+                </div>
+                <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Last 8 sessions</span>
+              </div>
+              <VolumeLineChart history={state.history} unit={state.profile.unit} />
+            </section>
+
+            {/* Exercise 1RM tracker */}
+            <section className="glass-panel rounded-[24px] p-4">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h3 className="text-sm font-semibold">Estimated 1RM</h3>
+                <select
+                  value={selectedExId}
+                  onChange={(e) => setSelectedExId(e.target.value)}
+                  className="glass-soft rounded-xl px-2.5 py-1.5 text-[11px] max-w-[190px] bg-transparent outline-none"
+                >
+                  {EXERCISE_DB.map((ex) => (
+                    <option key={ex.id} value={ex.id} className="text-black">
+                      {ex.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {selectedExHistory.length === 0 ? (
+                <p className="text-xs py-3" style={{ color: 'var(--text-muted)' }}>
+                  No logged sets for this movement yet.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {selectedExHistory.map((item, i) => {
+                    const max = Math.max(...selectedExHistory.map((x) => x.est1RM), 1);
+                    return (
+                      <div key={i} className="space-y-1">
+                        <div className="flex justify-between text-[11px] tabular-nums">
+                          <span style={{ color: 'var(--text-secondary)' }}>{item.date}</span>
+                          <span>
+                            {kgToDisplay(item.bestW, state.profile.unit)}×{item.bestR} · est.{' '}
+                            <strong>{kgToDisplay(item.est1RM, state.profile.unit)} {state.profile.unit}</strong>
+                          </span>
+                        </div>
+                        <ProgressBar value={item.est1RM} max={max} />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* Workout History Log */}
+            <section className="glass-panel rounded-[24px] p-4">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-semibold">Session History</h3>
+                {state.sampleSeeded && (
+                  <span className="glass-soft rounded-full px-2 py-0.5 text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                    Includes sample logs
+                  </span>
+                )}
+              </div>
+              <div className="space-y-2">
+                {state.history.length === 0 ? (
+                  <p className="text-xs py-2" style={{ color: 'var(--text-muted)' }}>No sessions yet.</p>
+                ) : (
+                  state.history.map((h) => {
+                    const open = expandedHistoryId === h.id;
+                    return (
+                      <div key={h.id} className="glass-soft rounded-2xl p-3">
+                        <button
+                          onClick={() => setExpandedHistoryId(open ? null : h.id)}
+                          className="w-full flex items-center justify-between text-left"
+                        >
+                          <div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs font-semibold">{h.dayName}</span>
+                              {h.prs > 0 && (
+                                <span className="rounded-full bg-amber-400/20 text-amber-300 px-1.5 py-0.5 text-[10px] font-semibold">
+                                  {h.prs} PR
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] tabular-nums mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                              {formatDateShort(h.date)} · {h.durationMin}m · {h.totalSets} sets · {Math.round(kgToDisplay(h.volumeKg, state.profile.unit))} {state.profile.unit}
+                            </div>
+                          </div>
+                          {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                        </button>
+                        {open && (
+                          <div className="mt-3 pt-2.5 border-t border-white/10 space-y-2">
+                            {(h.exercises || []).map((ex) => (
+                              <div key={ex.exerciseId} className="text-[11px] flex justify-between gap-2">
+                                <span className="font-medium">{EXERCISE_MAP[ex.exerciseId]?.name || ex.exerciseId}</span>
+                                <span className="tabular-nums text-right" style={{ color: 'var(--text-secondary)' }}>
+                                  {ex.sets.map((s) => `${kgToDisplay(s.weightKg, state.profile.unit)}×${s.reps}`).join(', ')}
+                                </span>
+                              </div>
+                            ))}
+                            <button
+                              onClick={() =>
+                                setState((prev) => ({
+                                  ...prev,
+                                  history: prev.history.filter((item) => item.id !== h.id)
+                                }))
+                              }
+                              className="text-[11px] text-red-400 flex items-center gap-1 pt-1"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Delete log</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </section>
+          </main>
+        )}
+
+        {/* ===================== TAB 5: PROFILE ===================== */}
+        {tab === 'profile' && (
+          <main className="space-y-4 animate-enter">
+            {/* Theme Studio */}
+            <section className="glass-panel rounded-[24px] p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <Palette className="w-4 h-4" />
+                <h3 className="text-sm font-semibold">Theme Studio</h3>
+              </div>
+              <div className="grid grid-cols-3 gap-2 mb-3">
+                {[
+                  { id: 'obsidian', label: 'Obsidian', swatch: 'linear-gradient(135deg,#070709,#262830)' },
+                  { id: 'graphite', label: 'Graphite', swatch: 'linear-gradient(135deg,#1d222c,#475569)' },
+                  { id: 'ivory', label: 'Ivory', swatch: 'linear-gradient(135deg,#f5f2eb,#cbd5e1)' }
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => setState((prev) => ({ ...prev, theme: t.id }))}
+                    className={`rounded-2xl p-2 text-center transition ${
+                      state.theme === t.id ? 'ring-2 ring-current' : 'glass-soft'
+                    }`}
+                  >
+                    <div className="h-8 rounded-xl mb-1.5 border border-white/20" style={{ background: t.swatch }} />
+                    <div className="text-[11px] font-medium">{t.label}</div>
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>Glass Blur Intensity</span>
+                <div className="flex gap-1">
+                  {['deep', 'standard', 'eco'].map((lvl) => (
+                    <button
+                      key={lvl}
+                      onClick={() => setState((prev) => ({ ...prev, blurLevel: lvl }))}
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-semibold capitalize ${
+                        state.blurLevel === lvl ? 'btn-accent' : 'glass-soft'
+                      }`}
+                    >
+                      {lvl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Athlete Settings */}
+            <section className="glass-panel rounded-[24px] p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Edit3 className="w-4 h-4" />
+                  <h3 className="text-sm font-semibold">Athlete Profile</h3>
+                </div>
+                <div className="flex gap-1">
+                  {['kg', 'lb'].map((u) => (
+                    <button
+                      key={u}
+                      onClick={() => setState((prev) => ({ ...prev, profile: { ...prev.profile, unit: u } }))}
+                      className={`px-3 py-1 rounded-full text-[11px] font-semibold uppercase ${
+                        state.profile.unit === u ? 'btn-accent' : 'glass-soft'
+                      }`}
+                    >
+                      {u}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <label className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                  Display Name
+                  <input
+                    value={profileForm.name}
+                    onChange={(e) => setProfileForm((f) => ({ ...f, name: e.target.value }))}
+                    className="glass-soft mt-1 w-full h-9 rounded-xl px-3 text-xs bg-transparent outline-none"
+                  />
+                </label>
+                <label className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                  Goal
+                  <input
+                    value={profileForm.goal}
+                    onChange={(e) => setProfileForm((f) => ({ ...f, goal: e.target.value }))}
+                    className="glass-soft mt-1 w-full h-9 rounded-xl px-3 text-xs bg-transparent outline-none"
+                  />
+                </label>
+                <label className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                  Daily Calories
+                  <input
+                    type="number"
+                    value={profileForm.calorieTarget}
+                    onChange={(e) => setProfileForm((f) => ({ ...f, calorieTarget: Number(e.target.value) || 0 }))}
+                    className="glass-soft mt-1 w-full h-9 rounded-xl px-3 text-xs tabular-nums bg-transparent outline-none"
+                  />
+                </label>
+                <label className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                  Protein Target (g)
+                  <input
+                    type="number"
+                    value={profileForm.proteinTarget}
+                    onChange={(e) => setProfileForm((f) => ({ ...f, proteinTarget: Number(e.target.value) || 0 }))}
+                    className="glass-soft mt-1 w-full h-9 rounded-xl px-3 text-xs tabular-nums bg-transparent outline-none"
+                  />
+                </label>
+              </div>
+
+              <button
+                onClick={() => {
+                  setState((prev) => ({
+                    ...prev,
+                    profile: { ...prev.profile, ...profileForm }
+                  }));
+                  showToast('Profile updated');
+                }}
+                className="btn-accent w-full h-10 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>Save Targets</span>
+              </button>
+            </section>
+
+            {/* Equipment Profile */}
+            <section className="glass-panel rounded-[24px] p-4">
+              <h3 className="text-sm font-semibold mb-1">Equipment Access</h3>
+              <p className="text-[11px] mb-3" style={{ color: 'var(--text-muted)' }}>
+                Prioritizes matching gear in Gym Is Packed live swaps.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {EQUIPMENT_LIST.map((eq) => {
+                  const active = state.equipment.includes(eq);
+                  return (
+                    <button
+                      key={eq}
+                      onClick={() => {
+                        setState((prev) => {
+                          const exists = prev.equipment.includes(eq);
+                          const next = exists
+                            ? prev.equipment.filter((x) => x !== eq)
+                            : [...prev.equipment, eq];
+                          return { ...prev, equipment: next.length ? next : prev.equipment };
+                        });
+                      }}
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${
+                        active ? 'btn-accent' : 'glass-soft'
+                      }`}
+                    >
+                      {eq}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Today's Meals Log */}
+            <section className="glass-panel rounded-[24px] p-4">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-semibold">Today’s Meals</h3>
+                <button
+                  onClick={() => setShowMealModal(true)}
+                  className="glass-soft rounded-full px-3 py-1 text-[11px] font-medium flex items-center gap-1"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Add</span>
+                </button>
+              </div>
+              {todayMeals.length === 0 ? (
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Nothing logged today yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {todayMeals.map((m) => (
+                    <div key={m.id} className="glass-soft rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-medium">{m.name}</div>
+                        <div className="text-[10px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                          {m.time} · {m.calories} kcal · {m.protein}g P · {m.carbs}g C · {m.fat}g F
+                        </div>
+                      </div>
+                      <button
+                        onClick={() =>
+                          setState((prev) => ({
+                            ...prev,
+                            meals: prev.meals.filter((x) => x.id !== m.id)
+                          }))
+                        }
+                        className="opacity-60 hover:opacity-100"
+                        aria-label="Delete meal"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Offline Backup & Reset */}
+            <section className="glass-panel rounded-[24px] p-4 space-y-2.5">
+              <h3 className="text-sm font-semibold">Offline Data & Backup</h3>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={exportBackupJSON}
+                  className="glass-soft h-10 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Export JSON</span>
+                </button>
+                <button
+                  onClick={() => fileImportRef.current?.click()}
+                  className="glass-soft h-10 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Import JSON</span>
+                </button>
+              </div>
+              <input
+                ref={fileImportRef}
+                type="file"
+                accept="application/json"
+                onChange={importBackupJSON}
+                className="hidden"
+              />
+              {!resetConfirm ? (
+                <button
+                  onClick={() => setResetConfirm(true)}
+                  className="w-full h-9 rounded-xl text-[11px] text-red-400 glass-soft"
+                >
+                  Clear Sample / Reset All Data
+                </button>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => {
+                      const clean = getDefaultState();
+                      clean.history = [];
+                      clean.meals = [];
+                      clean.xp = 0;
+                      clean.streak = 0;
+                      clean.sampleSeeded = false;
+                      setState(clean);
+                      setResetConfirm(false);
+                      showToast('Reset to clean empty state');
+                    }}
+                    className="h-9 rounded-xl text-[11px] font-semibold bg-red-500 text-white"
+                  >
+                    Confirm Wipe
+                  </button>
+                  <button
+                    onClick={() => setResetConfirm(false)}
+                    className="h-9 rounded-xl text-[11px] glass-soft"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </section>
+          </main>
+        )}
+
+        {/* ===================== FLOATING REST TIMER ===================== */}
+        {(restRemaining > 0 || restRunning) && (
+          <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-32px)] max-w-[428px]">
+            <div className="glass-dock rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <Clock className="w-4 h-4 shrink-0" />
+                <div>
+                  <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Rest Timer</div>
+                  <div className="text-sm font-bold tabular-nums leading-tight">{formatTimer(restRemaining)}</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => setRestRemaining((r) => Math.max(5, r - 15))}
+                  className="glass-soft h-8 px-2 rounded-lg text-[10px] font-semibold tabular-nums"
+                >
+                  −15s
+                </button>
+                <button
+                  onClick={() => setRestRemaining((r) => r + 15)}
+                  className="glass-soft h-8 px-2 rounded-lg text-[10px] font-semibold tabular-nums"
+                >
+                  +15s
+                </button>
+                <button
+                  onClick={() => setRestRunning((v) => !v)}
+                  className="btn-accent h-8 w-8 rounded-lg flex items-center justify-center"
+                >
+                  {restRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                </button>
+                <button
+                  onClick={() => {
+                    setRestRunning(false);
+                    setRestRemaining(0);
+                  }}
+                  className="glass-soft h-8 w-8 rounded-lg flex items-center justify-center"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ===================== LIQUID GLASS 5-TAB DOCK ===================== */}
+        <nav
+          className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[436px]"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        >
+          <div className="glass-dock rounded-[26px] p-1.5 grid grid-cols-5 gap-1">
+            {[
+              { id: 'home', label: 'Home', Icon: Home },
+              { id: 'workout', label: 'Workout', Icon: Dumbbell },
+              { id: 'ai', label: 'REP AI', Icon: Sparkles },
+              { id: 'progress', label: 'Progress', Icon: TrendingUp },
+              { id: 'profile', label: 'Profile', Icon: User }
+            ].map(({ id, label, Icon }) => {
+              const active = tab === id;
+              return (
+                <button
+                  key={id}
+                  onClick={() => setTab(id)}
+                  className={`h-12 rounded-[20px] flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${
+                    active ? 'btn-accent' : ''
+                  }`}
+                  style={!active ? { color: 'var(--text-secondary)' } : undefined}
+                >
+                  <Icon className="w-[18px] h-[18px]" />
+                  <span className="text-[10px] font-semibold tracking-tight">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      </div>
+
+      {/* ===================== MODALS / SHEETS ===================== */}
+
+      {/* Time Crunch Sheet */}
+      <BottomSheet
+        open={showCrunchModal}
+        title="Time Crunch Compressor"
+        subtitle="Dynamically trims low-priority isolations and pairs finishers into supersets."
+        onClose={() => setShowCrunchModal(false)}
+      >
+        <div className="space-y-2.5">
+          {['full', 60, 45, 30].map((mode) => {
+            const preview = compressSessionItems(activeDay?.items || [], mode);
+            const selected = timeCrunchMode === mode;
+            return (
+              <button
+                key={String(mode)}
+                onClick={() => {
+                  setTimeCrunchMode(mode);
+                  setSessionRows(buildRowsForDay(activeDay, mode));
+                  setShowCrunchModal(false);
+                  showToast(mode === 'full' ? 'Restored full session' : `Compressed to ~${preview.estMinutes} min`);
+                }}
+                className={`w-full rounded-2xl p-3.5 text-left flex items-center justify-between transition ${
+                  selected ? 'btn-accent' : 'glass-soft'
+                }`}
+              >
+                <div>
+                  <div className="text-sm font-semibold">
+                    {mode === 'full' ? 'Full Session' : `${mode}-Minute Target`}
+                  </div>
+                  <div className="text-[11px] opacity-80 mt-0.5 tabular-nums">
+                    {preview.items.length} moves · {preview.totalSets} sets · ~{preview.estMinutes} min
+                    {preview.droppedCount > 0 ? ` · −${preview.droppedCount} trimmed` : ''}
+                    {preview.supersetCount > 0 ? ' · Superset paired' : ''}
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </button>
+            );
+          })}
+        </div>
+      </BottomSheet>
+
+      {/* Gym Is Packed Live Swap Sheet */}
+      <BottomSheet
+        open={Boolean(swapTargetRowId)}
+        title="Gym Is Packed — Live Swap"
+        subtitle={
+          swapSourceRow
+            ? `Replacing ${EXERCISE_MAP[swapSourceRow.exerciseId]?.name} with same muscle stimulus`
+            : ''
+        }
+        onClose={() => setSwapTargetRowId(null)}
+      >
+        <div className="space-y-2">
+          {swapCandidates.map((cand) => (
+            <button
+              key={cand.id}
+              onClick={() => handleSwapExercise(swapTargetRowId, cand.id)}
+              className="glass-soft w-full rounded-2xl p-3 text-left flex items-center justify-between gap-2 active:scale-[0.98] transition"
+            >
+              <div>
+                <div className="text-xs font-semibold flex items-center gap-1.5">
+                  <span>{cand.name}</span>
+                  {!cand.inEquip && (
+                    <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300">
+                      Other gear
+                    </span>
+                  )}
+                </div>
+                <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                  {cand.equipment} · {cand.primary} · {cand.repRange} reps
+                </div>
+              </div>
+              <span className="btn-accent rounded-full px-2.5 py-1 text-[10px] font-bold tabular-nums shrink-0">
+                {cand.match}%
+              </span>
+            </button>
+          ))}
+        </div>
+      </BottomSheet>
+
+      {/* Plate Math Calculator Sheet */}
+      <BottomSheet
+        open={showPlateModal}
+        title="Plate Math Calculator"
+        subtitle={`Exact per-side plates for a ${kgToDisplay(state.profile.barWeightKg || 20, state.profile.unit)} ${state.profile.unit} barbell.`}
+        onClose={() => setShowPlateModal(false)}
+      >
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              step="2.5"
+              value={plateWeightInput}
+              onChange={(e) => setPlateWeightInput(e.target.value)}
+              className="glass-soft flex-1 h-12 rounded-2xl px-4 text-lg font-bold tabular-nums bg-transparent outline-none"
+              placeholder="Target total weight"
+            />
+            <span className="text-sm font-semibold uppercase">{state.profile.unit}</span>
+          </div>
+
+          <div className="flex gap-1.5 flex-wrap">
+            {(state.profile.unit === 'lb' ? [95, 135, 155, 185, 225] : [40, 50, 60, 80, 100]).map((w) => (
+              <button
+                key={w}
+                onClick={() => setPlateWeightInput(String(w))}
+                className="glass-soft rounded-full px-3 py-1.5 text-xs font-semibold tabular-nums"
+              >
+                {w}
+              </button>
+            ))}
+          </div>
+
+          <div className="glass-soft rounded-2xl p-4">
+            <div className="flex justify-between text-xs mb-3 tabular-nums">
+              <span style={{ color: 'var(--text-secondary)' }}>Per Side Load</span>
+              <span className="font-bold">{plateCalcResult.perSide} {state.profile.unit}</span>
+            </div>
+
+            {plateCalcResult.plates.length === 0 ? (
+              <div className="text-center text-xs py-4" style={{ color: 'var(--text-muted)' }}>
+                Empty bar ({kgToDisplay(state.profile.barWeightKg || 20, state.profile.unit)} {state.profile.unit})
+              </div>
+            ) : (
+              <div className="flex items-center justify-center gap-1.5 py-2 min-h-[78px]">
+                <div className="h-3 w-8 rounded-l-full bg-white/30" />
+                {plateCalcResult.plates.map((p, idx) => {
+                  const tall = p >= 20 ? 74 : p >= 10 ? 58 : p >= 5 ? 44 : 34;
+                  return (
+                    <div
+                      key={idx}
+                      className="rounded-md btn-accent flex items-center justify-center text-[10px] font-bold tabular-nums px-1.5"
+                      style={{ height: `${tall}px`, minWidth: '30px' }}
+                    >
+                      {p}
+                    </div>
+                  );
+                })}
+                <div className="h-3 w-5 rounded-r-full bg-white/30" />
+              </div>
+            )}
+
+            <div className="text-[11px] text-center mt-2 tabular-nums" style={{ color: 'var(--text-muted)' }}>
+              Total achieved: <strong>{plateCalcResult.achieved} {state.profile.unit}</strong>
+              {!plateCalcResult.exact && ` (remainder ${plateCalcResult.remainder}/side)`}
+            </div>
+          </div>
+        </div>
+      </BottomSheet>
+
+      {/* Add Exercise Sheet */}
+      <BottomSheet
+        open={showAddExerciseModal}
+        title="Add Exercise"
+        subtitle="Filter by name, muscle group, or equipment."
+        onClose={() => setShowAddExerciseModal(false)}
+      >
+        <div className="glass-soft rounded-xl px-3 h-10 flex items-center gap-2 mb-3">
+          <Search className="w-4 h-4 opacity-60" />
+          <input
+            value={exerciseSearch}
+            onChange={(e) => setExerciseSearch(e.target.value)}
+            placeholder="Search chest, cable, curl..."
+            className="flex-1 bg-transparent text-xs outline-none"
+          />
+        </div>
+        <div className="space-y-1.5 max-h-[50dvh] overflow-y-auto no-scrollbar">
+          {filteredExercises.map((ex) => (
+            <button
+              key={ex.id}
+              onClick={() => handleAddExerciseToSession(ex.id)}
+              className="glass-soft w-full rounded-xl p-3 text-left flex items-center justify-between active:scale-[0.98] transition"
+            >
+              <div>
+                <div className="text-xs font-semibold">{ex.name}</div>
+                <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                  {ex.primary} · {ex.equipment} · {ex.tier}
+                </div>
+              </div>
+              <Plus className="w-4 h-4 shrink-0" />
+            </button>
+          ))}
+        </div>
+      </BottomSheet>
+
+      {/* Nutrition Logger & Local Photo Estimator Sheet */}
+      <BottomSheet
+        open={showMealModal}
+        title="Log Meal & Macro Estimate"
+        subtitle="Runs 100% offline using keyword portion rules. Photos stay on your device."
+        onClose={() => setShowMealModal(false)}
+      >
+        <div className="space-y-3">
+          <div className="flex gap-2">
+            <input
+              value={mealText}
+              onChange={(e) => setMealText(e.target.value)}
+              placeholder="e.g. 3 eggs, 2 toast, 1 banana, milk"
+              className="glass-soft flex-1 h-10 rounded-xl px-3 text-xs bg-transparent outline-none"
+            />
+            <button
+              onClick={handleEstimateMeal}
+              className="btn-accent h-10 px-3 rounded-xl text-xs font-semibold shrink-0"
+            >
+              Estimate
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => photoInputRef.current?.click()}
+              className="glass-soft h-9 px-3 rounded-xl text-xs font-medium flex items-center gap-1.5"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              <span>Attach Meal Photo (Local)</span>
+            </button>
+            {mealPhotoName && (
+              <span className="text-[10px] truncate" style={{ color: 'var(--text-muted)' }}>
+                {mealPhotoName}
+              </span>
+            )}
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleMealPhotoPick}
+              className="hidden"
+            />
+          </div>
+
+          {mealPhotoUrl && (
+            <img
+              src={mealPhotoUrl}
+              alt="Meal preview"
+              className="w-full h-32 object-cover rounded-2xl border border-white/15"
+            />
+          )}
+
+          {mealDraft.note && (
+            <div className="glass-soft rounded-xl p-2.5 text-[11px] flex items-start gap-1.5" style={{ color: 'var(--text-secondary)' }}>
+              <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>{mealDraft.note}</span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <label className="text-[10px] col-span-2" style={{ color: 'var(--text-muted)' }}>
+              Meal Name
+              <input
+                value={mealDraft.name}
+                onChange={(e) => setMealDraft((d) => ({ ...d, name: e.target.value }))}
+                className="glass-soft mt-1 w-full h-9 rounded-xl px-3 text-xs bg-transparent outline-none"
+              />
+            </label>
+            <label className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+              Calories (kcal)
+              <input
+                type="number"
+                value={mealDraft.calories}
+                onChange={(e) => setMealDraft((d) => ({ ...d, calories: e.target.value }))}
+                className="glass-soft mt-1 w-full h-9 rounded-xl px-3 text-xs tabular-nums bg-transparent outline-none"
+              />
+            </label>
+            <label className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+              Protein (g)
+              <input
+                type="number"
+                value={mealDraft.protein}
+                onChange={(e) => setMealDraft((d) => ({ ...d, protein: e.target.value }))}
+                className="glass-soft mt-1 w-full h-9 rounded-xl px-3 text-xs tabular-nums bg-transparent outline-none"
+              />
+            </label>
+            <label className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+              Carbs (g)
+              <input
+                type="number"
+                value={mealDraft.carbs}
+                onChange={(e) => setMealDraft((d) => ({ ...d, carbs: e.target.value }))}
+                className="glass-soft mt-1 w-full h-9 rounded-xl px-3 text-xs tabular-nums bg-transparent outline-none"
+              />
+            </label>
+            <label className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+              Fat (g)
+              <input
+                type="number"
+                value={mealDraft.fat}
+                onChange={(e) => setMealDraft((d) => ({ ...d, fat: e.target.value }))}
+                className="glass-soft mt-1 w-full h-9 rounded-xl px-3 text-xs tabular-nums bg-transparent outline-none"
+              />
+            </label>
+          </div>
+
+          <button
+            onClick={handleSaveCustomMeal}
+            className="btn-accent w-full h-11 rounded-2xl text-xs font-semibold"
+          >
+            Save Meal to Today
+          </button>
+        </div>
+      </BottomSheet>
+
+      {/* Workout Complete Summary Sheet */}
+      <BottomSheet
+        open={Boolean(finishSummary)}
+        title="Session Logged"
+        subtitle="Progress persisted locally on this device."
+        onClose={() => setFinishSummary(null)}
+      >
+        {finishSummary && (
+          <div className="space-y-4">
+            <div className="text-center py-2">
+              <div className="inline-flex h-14 w-14 rounded-full btn-accent items-center justify-center mb-2">
+                <Trophy className="w-7 h-7" />
+              </div>
+              <h4 className="text-xl font-bold">{finishSummary.dayName}</h4>
+              <p className="text-xs mt-1 text-emerald-400 font-semibold tabular-nums">
+                +{finishSummary.xpEarned} XP Earned
+              </p>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="glass-soft rounded-2xl p-3 text-center">
+                <div className="text-sm font-bold tabular-nums">{finishSummary.durationMin}m</div>
+                <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Duration</div>
+              </div>
+              <div className="glass-soft rounded-2xl p-3 text-center">
+                <div className="text-sm font-bold tabular-nums">{finishSummary.totalSets}</div>
+                <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Sets</div>
+              </div>
+              <div className="glass-soft rounded-2xl p-3 text-center">
+                <div className="text-sm font-bold tabular-nums">{finishSummary.prs}</div>
+                <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>PRs</div>
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                setFinishSummary(null);
+                setShowShareModal(true);
+              }}
+              className="btn-accent w-full h-11 rounded-2xl text-xs font-semibold flex items-center justify-center gap-2"
+            >
+              <Share2 className="w-4 h-4" />
+              <span>Generate Shareable Card</span>
+            </button>
+          </div>
+        )}
+      </BottomSheet>
+
+      {/* Shareable Social Card Studio Sheet */}
+      <BottomSheet
+        open={showShareModal}
+        title="Shareable Card Studio"
+        subtitle="Rendered offline as a crisp Liquid Glass PNG card."
+        onClose={() => setShowShareModal(false)}
+      >
+        <div className="space-y-3">
+          <canvas
+            ref={shareCanvasRef}
+            className="w-full rounded-2xl border border-white/15"
+            style={{ aspectRatio: '4 / 5' }}
+          />
+          <button
+            onClick={downloadShareCard}
+            className="btn-accent w-full h-11 rounded-2xl text-xs font-semibold flex items-center justify-center gap-2"
+          >
+            <Download className="w-4 h-4" />
+            <span>Save / Share PNG Card</span>
+          </button>
+        </div>
+      </BottomSheet>
+    </div>
+  );
+}
