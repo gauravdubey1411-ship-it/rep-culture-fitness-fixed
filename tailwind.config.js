@@ -1,9 +1,11 @@
 
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
     "./index.html",
     "./App.jsx",
+    "./App (2).jsx",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
