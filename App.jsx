@@ -1244,7 +1244,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete }) {
     </div>
   );
 }
-
+function ProgressBar({ value, max, tone = 'accent' }) {
 function ProgressBar({ value, max, tone = 'accent' }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
   let barColor = 'var(--accent)';
