@@ -957,6 +957,294 @@ function Toast({ message }) {
   );
 }
 
+function OnboardingFlow({ initialProfile, initialEquipment, onComplete }) {
+  const [step, setStep] = useState(0);
+  const [error, setError] = useState('');
+
+  const [draft, setDraft] = useState(() => ({
+    name: initialProfile.name === 'Athlete' ? '' : initialProfile.name || '',
+    age: initialProfile.age || '',
+    gender: initialProfile.gender || '',
+    heightCm: initialProfile.heightCm || '',
+    bodyWeightKg: initialProfile.bodyWeightKg || '',
+    targetBodyWeightKg: initialProfile.targetBodyWeightKg || '',
+    goal: 'Aesthetic physique',
+    experienceLevel: 'Beginner',
+    trainingDaysPerWeek: '4',
+    trainingLocation: 'Gym'
+  }));
+
+  const [equipment, setEquipment] = useState(
+    initialEquipment?.length ? initialEquipment : ['Dumbbells']
+  );
+
+  const update = (key, value) =>
+    setDraft(prev => ({ ...prev, [key]: value }));
+
+  const toggleEquipment = (item) => {
+    setEquipment(prev =>
+      prev.includes(item)
+        ? prev.filter(x => x !== item)
+        : [...prev, item]
+    );
+  };
+
+  const next = () => {
+    setError('');
+
+    if (step === 0 && (!draft.name.trim() || Number(draft.age) < 13)) {
+      setError('Enter your name and a valid age (13 or above).');
+      return;
+    }
+
+    if (step === 1 && (
+      Number(draft.heightCm) <= 0 ||
+      Number(draft.bodyWeightKg) <= 0 ||
+      Number(draft.targetBodyWeightKg) <= 0
+    )) {
+      setError('Please enter your height and both weight values.');
+      return;
+    }
+
+    if (step === 3 && equipment.length === 0) {
+      setError('Select at least one equipment option.');
+      return;
+    }
+
+    if (step < 3) {
+      setStep(s => s + 1);
+      return;
+    }
+
+    onComplete({
+      profile: {
+        ...draft,
+        age: Number(draft.age),
+        heightCm: Number(draft.heightCm),
+        bodyWeightKg: Number(draft.bodyWeightKg),
+        targetBodyWeightKg: Number(draft.targetBodyWeightKg),
+        trainingDaysPerWeek: Number(draft.trainingDaysPerWeek)
+      },
+      equipment
+    });
+  };
+
+  const fieldClass =
+    'w-full h-12 rounded-xl px-3 text-sm bg-white/5 border border-white/10 outline-none focus:border-white/40';
+
+  const labelClass = 'block text-xs text-white/60 mb-2';
+
+  return (
+    <div className="min-h-[100dvh] w-full flex items-center justify-center bg-[#08090b] text-white px-4 py-8">
+      <div className="w-full max-w-[460px] space-y-6">
+
+        <div className="flex items-center gap-2">
+          <div className="h-10 w-10 rounded-xl bg-white/10 flex items-center justify-center">
+            <Dumbbell className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-sm font-bold tracking-widest">REP CULTURE</p>
+            <p className="text-[10px] text-white/40">ATHLETE ONBOARDING</p>
+          </div>
+        </div>
+
+        <div className="flex gap-2">
+          {[0, 1, 2, 3].map(n => (
+            <div
+              key={n}
+              className={`h-1.5 flex-1 rounded-full ${
+                n <= step ? 'bg-white' : 'bg-white/15'
+              }`}
+            />
+          ))}
+        </div>
+
+        <div className="glass-panel rounded-[28px] p-5 space-y-5">
+
+          {step === 0 && (
+            <>
+              <div>
+                <p className="text-xs text-white/40">01 / IDENTITY</p>
+                <h1 className="text-2xl font-bold mt-2">Meet your athlete.</h1>
+                <p className="text-sm text-white/50 mt-1">
+                  Let's start with the basics.
+                </p>
+              </div>
+
+              <label className={labelClass}>
+                YOUR NAME
+                <input className={fieldClass} value={draft.name}
+                  onChange={e => update('name', e.target.value)}
+                  placeholder="Enter your name" />
+              </label>
+
+              <label className={labelClass}>
+                AGE
+                <input className={fieldClass} type="number" min="13"
+                  value={draft.age}
+                  onChange={e => update('age', e.target.value)}
+                  placeholder="Your age" />
+              </label>
+
+              <label className={labelClass}>
+                GENDER (OPTIONAL)
+                <select className={fieldClass} value={draft.gender}
+                  onChange={e => update('gender', e.target.value)}>
+                  <option value="">Prefer not to say</option>
+                  <option>Male</option>
+                  <option>Female</option>
+                  <option>Other</option>
+                </select>
+              </label>
+            </>
+          )}
+
+          {step === 1 && (
+            <>
+              <div>
+                <p className="text-xs text-white/40">02 / BODY METRICS</p>
+                <h1 className="text-2xl font-bold mt-2">Know your baseline.</h1>
+                <p className="text-sm text-white/50 mt-1">
+                  These values help track your progress.
+                </p>
+              </div>
+
+              {[
+                ['heightCm', 'HEIGHT (CM)', '170'],
+                ['bodyWeightKg', 'CURRENT WEIGHT (KG)', '55'],
+                ['targetBodyWeightKg', 'TARGET WEIGHT (KG)', '60']
+              ].map(([key, title, placeholder]) => (
+                <label className={labelClass} key={key}>
+                  {title}
+                  <input className={fieldClass} type="number" min="1"
+                    value={draft[key]}
+                    onChange={e => update(key, e.target.value)}
+                    placeholder={placeholder} />
+                </label>
+              ))}
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              <div>
+                <p className="text-xs text-white/40">03 / YOUR GOALS</p>
+                <h1 className="text-2xl font-bold mt-2">Build your direction.</h1>
+              </div>
+
+              <label className={labelClass}>
+                PRIMARY GOAL
+                <select className={fieldClass} value={draft.goal}
+                  onChange={e => update('goal', e.target.value)}>
+                  {[
+                    'Muscle gain',
+                    'Fat loss',
+                    'Strength',
+                    'Aesthetic physique',
+                    'Athletic performance',
+                    'General fitness'
+                  ].map(x => <option key={x}>{x}</option>)}
+                </select>
+              </label>
+
+              <label className={labelClass}>
+                TRAINING EXPERIENCE
+                <select className={fieldClass}
+                  value={draft.experienceLevel}
+                  onChange={e => update('experienceLevel', e.target.value)}>
+                  {['Beginner', 'Intermediate', 'Advanced'].map(x =>
+                    <option key={x}>{x}</option>
+                  )}
+                </select>
+              </label>
+
+              <label className={labelClass}>
+                TRAINING DAYS PER WEEK
+                <select className={fieldClass}
+                  value={draft.trainingDaysPerWeek}
+                  onChange={e => update('trainingDaysPerWeek', e.target.value)}>
+                  {[3, 4, 5, 6].map(x =>
+                    <option key={x} value={x}>{x} days</option>
+                  )}
+                </select>
+              </label>
+
+              <label className={labelClass}>
+                TRAINING LOCATION
+                <select className={fieldClass}
+                  value={draft.trainingLocation}
+                  onChange={e => update('trainingLocation', e.target.value)}>
+                  <option>Gym</option>
+                  <option>Home</option>
+                  <option>Both</option>
+                </select>
+              </label>
+            </>
+          )}
+
+          {step === 3 && (
+            <>
+              <div>
+                <p className="text-xs text-white/40">04 / EQUIPMENT</p>
+                <h1 className="text-2xl font-bold mt-2">Your training setup.</h1>
+                <p className="text-sm text-white/50 mt-1">
+                  Select everything you can access.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {EQUIPMENT_LIST.map(item => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => toggleEquipment(item)}
+                    className={`rounded-xl px-3 py-3 text-xs border ${
+                      equipment.includes(item)
+                        ? 'bg-white text-black border-white'
+                        : 'bg-white/5 text-white border-white/10'
+                    }`}
+                  >
+                    {equipment.includes(item) ? '✓ ' : '+ '}
+                    {item}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {error && (
+            <p className="text-xs text-red-400">{error}</p>
+          )}
+
+          <button
+            onClick={next}
+            className="btn-accent w-full h-12 rounded-xl font-semibold text-sm"
+          >
+            {step === 3 ? 'Complete Setup' : 'Continue'}
+            <ArrowRight className="inline w-4 h-4 ml-2" />
+          </button>
+
+          {step > 0 && (
+            <button
+              onClick={() => {
+                setError('');
+                setStep(s => s - 1);
+              }}
+              className="w-full text-xs text-white/50 py-2"
+            >
+              Go Back
+            </button>
+          )}
+        </div>
+
+        <p className="text-center text-[10px] text-white/35">
+          YOUR BODY. YOUR DISCIPLINE. YOUR CULTURE.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function ProgressBar({ value, max, tone = 'accent' }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
   let barColor = 'var(--accent)';
