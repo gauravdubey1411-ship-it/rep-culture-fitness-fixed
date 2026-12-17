@@ -1,4 +1,5 @@
 
+
 name: Build REP CULTURE APK
 
 on:
@@ -22,7 +23,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 22
 
       - name: Install dependencies
         run: npm install
@@ -37,18 +38,17 @@ jobs:
           java-version: '17'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
-      - name: Verify Capacitor Android project
+      - name: Install Android SDK packages
         run: |
-          test -f capacitor.config.json -o -f capacitor.config.ts -o -f capacitor.config.js || {
-            echo "Capacitor configuration not found"
-            exit 1
-          }
-          test -d android || {
-            echo "Android project folder not found"
-            exit 1
-          }
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Create Android project if missing
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
 
       - name: Sync Capacitor
         run: npx cap sync android
@@ -62,7 +62,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
-          name: rep-culture-debug-apk
+          name: REP-CULTURE-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
