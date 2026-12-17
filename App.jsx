@@ -741,6 +741,7 @@ function getDefaultState() {
   };
 
   return {
+    onboardingCompleted: false,
     profile: {
       name: 'Athlete',
       goal: 'Hypertrophy & V-Taper',
