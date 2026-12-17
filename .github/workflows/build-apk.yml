@@ -23,10 +23,9 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: 24
-          cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install
 
       - name: Build web application
         run: npm run build
@@ -36,12 +35,22 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Sync Capacitor Android
+      - name: Verify Capacitor Android project
+        run: |
+          test -f capacitor.config.json -o -f capacitor.config.ts -o -f capacitor.config.js || {
+            echo "Capacitor configuration not found"
+            exit 1
+          }
+          test -d android || {
+            echo "Android project folder not found"
+            exit 1
+          }
+
+      - name: Sync Capacitor
         run: npx cap sync android
 
       - name: Build debug APK
@@ -56,3 +65,4 @@ jobs:
           name: rep-culture-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
