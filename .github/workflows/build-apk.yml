@@ -1,106 +1,43 @@
-
-
-
-
 name: Build REP CULTURE APK
-
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
-
+    branches: [main]
 permissions:
   contents: read
-
 jobs:
   build:
-    name: Build Android APK
-    runs-on: ubuntu-latest
-
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          ref: main
-
-      - name: Verify project files
-        run: |
-          echo "Current directory:"
-          pwd
-
-          echo "Repository files:"
-          ls -la
-          echo "Source folder:"
-          ls -la src
-
-          if [ ! -f package.json ]; then
-            echo "ERROR: package.json is missing."
-            exit 1
-          fi
-
-          if [ ! -f src/main.jsx ]; then
-            echo "ERROR: src/main.jsx is missing."
-            exit 1
-          fi
-
-          if [ ! -f App.jsx ]; then
-            echo "ERROR: App.jsx is missing."
-            exit 1
-          fi
-
-          if [ ! -f index.css ]; then
-            echo "ERROR: index.css is missing."
-            exit 1
-          fi
-
-          if [ ! -f design.css ]; then
-            echo "ERROR: design.css is missing."
-            exit 1
-          fi
-
-          echo "Project files verified."
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: 22
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Build web application
-        run: npm run build
-
-      - name: Setup Java
-        uses: actions/setup-java@v5
+          node-version: '22'
+      - run: npm install
+      - run: npm run build
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
-
-      - name: Create Android project if missing
+      - name: Prepare Android SDK
         run: |
-          if [ ! -d android ]; then
-            npx cap add android
-          fi
-
-      - name: Sync Capacitor
-        run: npx cap sync android
-
-      - name: Build debug APK
-        working-directory: android
-        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)"; fi
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          set -o pipefail
+          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+      - run: |
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+      - run: |
+          cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v4
         with:
           name: REP-CULTURE-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk

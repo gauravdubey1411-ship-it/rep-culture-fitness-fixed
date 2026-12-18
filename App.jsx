@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Menu, Scan } from 'lucide-react';
+import { PrismStudio, ChromeMark, PrismSplash, SideMenu, BodyLab, TrainingCalendar, Hydration, applyPrism, DEFAULT_PRISM, SplitEditor } from './src/prism.jsx';
 import {
   Home,
   Dumbbell,
@@ -734,12 +736,6 @@ function generateCoachReply(prompt, state) {
 }
 
 function getDefaultState() {
-  const daysAgo = (n) => {
-    const d = new Date();
-    d.setDate(d.getDate() - n);
-    return d.toISOString();
-  };
-
   return {
     onboardingCompleted: false,
     profile: {
@@ -758,131 +754,16 @@ function getDefaultState() {
     blurLevel: 'standard',
     equipment: ['Barbell', 'Dumbbells', 'Cables', 'Machines', 'Bodyweight'],
     volumeCap: 16,
-    xp: 640,
-    streak: 4,
+    xp: 0,
+    streak: 0,
     activeDayIndex: 0,
     split: buildSplitFromPreset('hybrid6'),
     activeSessionDraft: null,
-    sampleSeeded: true,
-    history: [
-      {
-        id: 'seed_4',
-        date: daysAgo(1),
-        dayName: 'Chest & Back',
-        durationMin: 56,
-        totalSets: 14,
-        volumeKg: 4980,
-        prs: 1,
-        exercises: [
-          {
-            exerciseId: 'flat_bb_bench',
-            sets: [
-              { weightKg: 45, reps: 10, rir: '2', done: true },
-              { weightKg: 47.5, reps: 8, rir: '1', done: true },
-              { weightKg: 47.5, reps: 8, rir: '1', done: true }
-            ]
-          },
-          {
-            exerciseId: 'seated_cable_row',
-            sets: [
-              { weightKg: 40, reps: 12, rir: '2', done: true },
-              { weightKg: 45, reps: 10, rir: '1', done: true },
-              { weightKg: 45, reps: 10, rir: '1', done: true }
-            ]
-          }
-        ]
-      },
-      {
-        id: 'seed_3',
-        date: daysAgo(3),
-        dayName: 'Legs A',
-        durationMin: 52,
-        totalSets: 13,
-        volumeKg: 6420,
-        prs: 1,
-        exercises: [
-          {
-            exerciseId: 'leg_press',
-            sets: [
-              { weightKg: 80, reps: 12, rir: '2', done: true },
-              { weightKg: 90, reps: 10, rir: '1', done: true },
-              { weightKg: 90, reps: 10, rir: '1', done: true }
-            ]
-          },
-          {
-            exerciseId: 'rdl',
-            sets: [
-              { weightKg: 50, reps: 10, rir: '2', done: true },
-              { weightKg: 55, reps: 8, rir: '2', done: true }
-            ]
-          }
-        ]
-      },
-      {
-        id: 'seed_2',
-        date: daysAgo(5),
-        dayName: 'Pull',
-        durationMin: 49,
-        totalSets: 14,
-        volumeKg: 4310,
-        prs: 0,
-        exercises: [
-          {
-            exerciseId: 'lat_pulldown',
-            sets: [
-              { weightKg: 40, reps: 12, rir: '2', done: true },
-              { weightKg: 45, reps: 10, rir: '1', done: true },
-              { weightKg: 45, reps: 9, rir: '1', done: true }
-            ]
-          },
-          {
-            exerciseId: 'incline_db_curl',
-            sets: [
-              { weightKg: 7.5, reps: 12, rir: '1', done: true },
-              { weightKg: 7.5, reps: 11, rir: '1', done: true }
-            ]
-          }
-        ]
-      },
-      {
-        id: 'seed_1',
-        date: daysAgo(7),
-        dayName: 'Push',
-        durationMin: 54,
-        totalSets: 15,
-        volumeKg: 3890,
-        prs: 1,
-        exercises: [
-          {
-            exerciseId: 'incline_db_press',
-            sets: [
-              { weightKg: 17.5, reps: 10, rir: '2', done: true },
-              { weightKg: 20, reps: 8, rir: '1', done: true },
-              { weightKg: 20, reps: 8, rir: '1', done: true }
-            ]
-          },
-          {
-            exerciseId: 'tricep_pushdown',
-            sets: [
-              { weightKg: 25, reps: 12, rir: '1', done: true },
-              { weightKg: 27.5, reps: 11, rir: '1', done: true }
-            ]
-          }
-        ]
-      }
-    ],
-    meals: [
-      { id: 'm1', date: todayISO(), name: 'Protein Oats & Banana', calories: 460, protein: 28, carbs: 64, fat: 10, time: '08:15' },
-      { id: 'm2', date: todayISO(), name: 'Rice, Dal & Curd Bowl', calories: 580, protein: 20, carbs: 86, fat: 14, time: '13:30' }
-    ],
-    chat: [
-      {
-        id: 'c1',
-        role: 'ai',
-        title: 'REP CULTURE OS 4.2 Ready',
-        body: 'Running 100% offline with local storage persistence. Tap any quick chip below or ask about your weekly fractional volume, packed-gym swaps, time crunch scaling, or protein target.'
-      }
-    ]
+    sampleSeeded: false,
+    prism: {...DEFAULT_PRISM}, hydration: {}, bodyLogs: [],
+    history: [], meals: [],
+    chat: [{id:'welcome',role:'ai',title:'Your local coach',body:'Ask about training, exercise substitutions or nutrition. Coaching uses local rules and your logged information.'}]
+
   };
 }
 
@@ -958,25 +839,26 @@ function Toast({ message }) {
   );
 }
 
-function OnboardingFlow({ initialProfile, initialEquipment, onComplete }) {
-  const [step, setStep] = useState(0);
+function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, onStep }) {
+  const [step, setStep] = useState(saved?.step || 0);
   const [error, setError] = useState('');
 
   const [draft, setDraft] = useState(() => ({
-    name: initialProfile.name === 'Athlete' ? '' : initialProfile.name || '',
-    age: initialProfile.age || '',
-    gender: initialProfile.gender || '',
-    heightCm: initialProfile.heightCm || '',
-    bodyWeightKg: initialProfile.bodyWeightKg || '',
-    targetBodyWeightKg: initialProfile.targetBodyWeightKg || '',
-    goal: 'Aesthetic physique',
-    experienceLevel: 'Beginner',
-    trainingDaysPerWeek: '4',
-    trainingLocation: 'Gym'
+    name: saved?.draft?.name ?? (initialProfile.name === 'Athlete' ? '' : initialProfile.name || ''),
+    age: saved?.draft?.age ?? initialProfile.age ?? '',
+    gender: saved?.draft?.gender ?? initialProfile.gender ?? '',
+    heightCm: saved?.draft?.heightCm ?? initialProfile.heightCm ?? '',
+    bodyWeightKg: saved?.draft?.bodyWeightKg ?? initialProfile.bodyWeightKg ?? '',
+    targetBodyWeightKg: saved?.draft?.targetBodyWeightKg ?? initialProfile.targetBodyWeightKg ?? '',
+    goal: saved?.draft?.goal || 'Aesthetic physique',
+    experienceLevel: saved?.draft?.experienceLevel || 'Beginner',
+    trainingDaysPerWeek: saved?.draft?.trainingDaysPerWeek || '4',
+    trainingLocation: saved?.draft?.trainingLocation || 'Gym',
+    priority: saved?.draft?.priority || 'Balanced', diet: saved?.draft?.diet || 'No preference', budget: saved?.draft?.budget || '', sleepHours: saved?.draft?.sleepHours || '', preferredSplit: saved?.draft?.preferredSplit || 'Auto', sessionMinutes: saved?.draft?.sessionMinutes || '60', designLanguage:saved?.draft?.designLanguage||'glass'
   }));
 
   const [equipment, setEquipment] = useState(
-    initialEquipment?.length ? initialEquipment : ['Dumbbells']
+    saved?.equipment?.length ? saved.equipment : initialEquipment?.length ? initialEquipment : ['Dumbbells']
   );
 
   const update = (key, value) =>
@@ -1012,7 +894,8 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete }) {
       return;
     }
 
-    if (step < 3) {
+    if (step < 4) {
+      onStep({step:step+1,draft,equipment});
       setStep(s => s + 1);
       return;
     }
@@ -1050,7 +933,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete }) {
         </div>
 
         <div className="flex gap-2">
-          {[0, 1, 2, 3].map(n => (
+          {[0, 1, 2, 3, 4].map(n => (
             <div
               key={n}
               className={`h-1.5 flex-1 rounded-full ${
@@ -1213,6 +1096,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete }) {
             </>
           )}
 
+          {step === 4 && <div className="space-y-4"><p className="prism-kicker">05 / YOUR LIFESTYLE</p><h1 className="text-2xl font-bold">Make it yours.</h1>{[['priority','Priority muscle',['Balanced','Chest','Back','Shoulders','Arms','Legs']],['preferredSplit','Preferred split',['Auto','Push / Pull / Legs','Upper / Lower','Arnold-style','Full Body']],['sessionMinutes','Minutes per session',['30','45','60','75']],['diet','Diet',['No preference','Vegetarian','Vegan','Eggetarian','Non-vegetarian']],['designLanguage','Visual language',['glass','flat','neumo','skeuo','minimal','brutal','drawn']]].map(([k,label,opts])=><label className={labelClass} key={k}>{label}<select className={fieldClass} value={draft[k]} onChange={e=>update(k,e.target.value)}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}{[['budget','Daily food budget (₹, optional)'],['sleepHours','Typical sleep hours (optional)']].map(([k,l])=><label key={k} className={labelClass}>{l}<input className={fieldClass} type="number" min="0" value={draft[k]} onChange={e=>update(k,e.target.value)}/></label>)}</div>}
           {error && (
             <p className="text-xs text-red-400">{error}</p>
           )}
@@ -1221,7 +1105,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete }) {
             onClick={next}
             className="btn-accent w-full h-12 rounded-xl font-semibold text-sm"
           >
-            {step === 3 ? 'Complete Setup' : 'Continue'}
+            {step === 4 ? 'Complete Setup' : 'Continue'}
             <ArrowRight className="inline w-4 h-4 ml-2" />
           </button>
 
@@ -1229,6 +1113,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete }) {
             <button
               onClick={() => {
                 setError('');
+                onStep({step:step-1,draft,equipment});
                 setStep(s => s - 1);
               }}
               className="w-full text-xs text-white/50 py-2"
@@ -1245,7 +1130,6 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete }) {
     </div>
   );
 }
-function ProgressBar({ value, max, tone = 'accent' }) {
 function ProgressBar({ value, max, tone = 'accent' }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
   let barColor = 'var(--accent)';
@@ -1332,6 +1216,10 @@ function VolumeLineChart({ history, unit }) {
 export default function App() {
   const [state, setState] = useState(() => loadState());
   const [tab, setTab] = useState('home');
+  const [menuOpen,setMenuOpen]=useState(false),[splash,setSplash]=useState(true),[studioOpen,setStudioOpen]=useState(false),[calendarOpen,setCalendarOpen]=useState(false),[splitEditorOpen,setSplitEditorOpen]=useState(false);
+  useEffect(()=>{const t=setTimeout(()=>setSplash(false),1350);return()=>clearTimeout(t)},[]);
+  useEffect(()=>applyPrism({...DEFAULT_PRISM,...state.prism}),[state.prism]);
+  useEffect(()=>{const close=e=>{if(e.key==='Escape'){setMenuOpen(false);setStudioOpen(false);setCalendarOpen(false);setSplitEditorOpen(false)}};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close)},[]);
   const [aiSubTab, setAiSubTab] = useState('coach');
   const [recommendDays, setRecommendDays] = useState('4');
   const [recommendGoal, setRecommendGoal] = useState('Muscle gain');
@@ -2033,9 +1921,13 @@ export default function App() {
   }, [exerciseSearch]);
 
   const handleOnboardingComplete = ({ profile, equipment }) => {
+    const rec=recommendTrainingSplit(Number(profile.trainingDaysPerWeek),profile.goal,profile.priority,profile.experienceLevel,'Flexible',profile.sessionMinutes,profile.preferredSplit);
     setState(prev => ({
       ...prev,
-      onboardingCompleted: true,
+      onboardingCompleted: true, onboardingDraft:null,
+      prism:{...DEFAULT_PRISM,...prev.prism,language:profile.designLanguage||'glass'},
+      activeDayIndex:0,
+      split:rec?.days?.length?{id:rec.id,name:rec.name,days:rec.days}:prev.split,
       profile: {
         ...prev.profile,
         ...profile
@@ -2044,11 +1936,14 @@ export default function App() {
     }));
   };
 
+  if (splash && state.prism?.motion!=='off' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) return <PrismSplash onSkip={()=>setSplash(false)}/>;
   if (!state.onboardingCompleted) {
     return (
       <OnboardingFlow
         initialProfile={state.profile}
         initialEquipment={state.equipment}
+        saved={state.onboardingDraft}
+        onStep={draft=>setState(p=>({...p,onboardingDraft:draft}))}
         onComplete={handleOnboardingComplete}
       />
     );
@@ -2064,48 +1959,18 @@ export default function App() {
 
       <div className="w-full max-w-[460px] min-h-[100dvh] relative px-4 pt-3 pb-36">
         {/* Top Bar */}
-        <header className="flex items-center justify-between gap-2 mb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="glass-soft h-10 w-10 rounded-2xl flex items-center justify-center shrink-0">
-              <Dumbbell className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <h1 className="text-[15px] font-bold tracking-[0.06em]">REP CULTURE</h1>
-                <span className="glass-soft rounded-full px-1.5 py-0.5 text-[10px] font-semibold tracking-wider">
-                  4.0
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                <WifiOff className="w-3 h-3" />
-                <span>Offline Ready</span>
-                <span>·</span>
-                <span className="tabular-nums">Lvl {level}</span>
-              </div>
-            </div>
-          </div>
+        <header className="prism-header"><button className="prism-icon glass-soft" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={22}/></button><div className="prism-brand"><ChromeMark/><div><h1>REP CULTURE</h1><small>More than a workout.</small></div></div><button className="prism-icon glass-soft" aria-label="Edit athlete profile" onClick={()=>setTab('profile')}>{String(state.profile.name||'A').trim().slice(0,1).toUpperCase()}</button></header>
+        <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==='studio')setStudioOpen(true);else if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('home');setShowMealModal(true)}else if(id==='creator')setShowShareModal(true);else setTab(id)}}/>
+        <BottomSheet open={studioOpen} title="Personalization studio" onClose={()=>setStudioOpen(false)}>{studioOpen&&<PrismStudio value={state.prism||DEFAULT_PRISM} onApply={prism=>{setState(p=>({...p,prism}));setStudioOpen(false);showToast('Design applied')}}/>}</BottomSheet>
+        <BottomSheet open={calendarOpen} title="Training calendar" onClose={()=>setCalendarOpen(false)}><TrainingCalendar history={state.history} split={state.split} activeIndex={state.activeDayIndex}/></BottomSheet>
+        <BottomSheet open={splitEditorOpen} title="Custom split editor" onClose={()=>setSplitEditorOpen(false)}>{splitEditorOpen&&<SplitEditor split={state.split} exercises={EXERCISE_DB} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split,activeDayIndex:0}));setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowPlateModal(true)}
-              className="glass-soft h-9 px-2.5 rounded-full flex items-center gap-1 text-[11px] font-medium active:scale-95 transition"
-              title="Plate Math"
-            >
-              <Calculator className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Plates</span>
-            </button>
-            <div className="glass-soft h-9 px-3 rounded-full flex items-center gap-1.5 text-[11px] font-semibold tabular-nums">
-              <Flame className="w-3.5 h-3.5 text-amber-400" />
-              <span>{state.streak}d</span>
-            </div>
-          </div>
-        </header>
 
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
           <main className="space-y-4 animate-enter">
-            {/* Hero Next Workout Glass Card */}
-            <section className="glass-panel rounded-[28px] p-5">
+            <div className="prism-greeting"><p className="prism-kicker">TODAY / YOUR DISCIPLINE</p><h2>Ready, {state.profile.name}?</h2><small>{new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</small></div>
+            <section className="glass-panel rounded-[28px] p-5 prism-mission"><div className="prism-orbit" aria-hidden="true"><i/><i/><i/></div><p className="prism-kicker">TODAY'S MISSION</p>
               <div className="flex items-center justify-between text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                 <span className="uppercase tracking-[0.12em]">Up Next · {state.split.name}</span>
                 <span className="tabular-nums">
@@ -2234,6 +2099,7 @@ export default function App() {
               </div>
             </section>
 
+            <Hydration value={state.hydration?.[todayISO()]||0} onChange={ml=>setState(p=>({...p,hydration:{...p.hydration,[todayISO()]:ml}}))}/>
             {/* Weekly Fractional Volume Snapshot */}
             <section className="glass-panel rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-3">
@@ -2499,6 +2365,7 @@ export default function App() {
         {/* ===================== TAB 3: REP AI ===================== */}
         {tab === 'ai' && (
           <main className="space-y-3.5 animate-enter">
+            <div className="prism-coach-head"><div className="prism-ai-orb" aria-hidden="true"/><div><p className="prism-kicker">REP COACH</p><h2>Train with intent.</h2><small>Local rule-based coaching</small></div></div>
             {/* Segmented switch */}
             <div className="glass-panel rounded-full p-1 grid grid-cols-2 gap-1">
               <button
@@ -2654,7 +2521,7 @@ export default function App() {
                 {/* Split Presets */}
                 <div className="glass-panel rounded-[24px] p-4">
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-semibold">Split Templates</h3>
+                    <h3 className="text-sm font-semibold">Split Templates</h3><button className="glass-soft px-3 py-2 rounded-xl text-xs" onClick={()=>setSplitEditorOpen(true)}>Customize</button>
                     <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                       Active: {state.split.name}
                     </span>
@@ -2759,6 +2626,7 @@ export default function App() {
           </main>
         )}
 
+        {tab==='body'&&<main className="animate-enter"><BodyLab profile={state.profile} logs={state.bodyLogs||[]} onSave={log=>setState(p=>({...p,bodyLogs:[log,...(p.bodyLogs||[])]}))}/></main>}
         {/* ===================== TAB 4: PROGRESS ===================== */}
         {tab === 'progress' && (
           <main className="space-y-4 animate-enter">
@@ -2916,6 +2784,7 @@ export default function App() {
         {/* ===================== TAB 5: PROFILE ===================== */}
         {tab === 'profile' && (
           <main className="space-y-4 animate-enter">
+            <section className="glass-panel rounded-[24px] p-4"><h3 className="font-semibold">Personalization studio</h3><p className="text-xs mt-2">Seven design languages, accent, motion and flashlight mode.</p><button className="btn-accent w-full rounded-xl py-3 mt-3" onClick={()=>setStudioOpen(true)}>Open studio</button></section>
             {/* Theme Studio */}
             <section className="glass-panel rounded-[24px] p-4">
               <div className="flex items-center gap-2 mb-3">
@@ -3218,22 +3087,23 @@ export default function App() {
           className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[436px]"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
-          <div className="glass-dock rounded-[26px] p-1.5 grid grid-cols-5 gap-1">
+          <div className="glass-dock rounded-[26px] p-1.5 grid grid-cols-5 gap-1 prism-dock" style={{"--dock-index":Math.max(0,["home","workout","ai","body","progress"].indexOf(tab))}}>{tab!=="profile"&&<span className="prism-dock-lens" aria-hidden="true"/>}
             {[
-              { id: 'home', label: 'Home', Icon: Home },
-              { id: 'workout', label: 'Workout', Icon: Dumbbell },
+              { id: 'home', label: 'Today', Icon: Home },
+              { id: 'workout', label: 'Train', Icon: Dumbbell },
               { id: 'ai', label: 'REP AI', Icon: Sparkles },
-              { id: 'progress', label: 'Progress', Icon: TrendingUp },
-              { id: 'profile', label: 'Profile', Icon: User }
+              { id: 'body', label: 'Body Lab', Icon: Scan },
+              { id: 'progress', label: 'Progress', Icon: TrendingUp }
             ].map(({ id, label, Icon }) => {
               const active = tab === id;
               return (
                 <button
                   key={id}
-                  onClick={() => setTab(id)}
+                  onClick={() => {setTab(id);window.scrollTo({top:0,behavior:'auto'})}}
                   className={`h-12 rounded-[20px] flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${
-                    active ? 'btn-accent' : ''
+                    active ? 'prism-selected' : ''
                   }`}
+                  aria-current={active?'page':undefined}
                   style={!active ? { color: 'var(--text-secondary)' } : undefined}
                 >
                   <Icon className="w-[18px] h-[18px]" />
