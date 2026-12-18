@@ -251,6 +251,35 @@ const SPLIT_PRESETS = {
   }
 };
 
+// Additional named split structures; retain the legacy IDs for saved profiles.
+const splitDay=(id,name,focus,exercises)=>({id,name,focus,exercises});
+const push=splitDay('push','Push','Chest · Shoulders · Triceps',['flat_bb_bench','incline_db_press','db_lateral_raise','tricep_pushdown']);
+const pull=splitDay('pull','Pull','Back · Rear Delts · Biceps',['lat_pulldown','seated_cable_row','face_pull','db_curl']);
+const legs=splitDay('legs','Legs','Quads · Hamstrings · Calves',['bb_squat','rdl','leg_curl','standing_calf_raise']);
+const upper=splitDay('upper','Upper','Chest · Back · Shoulders · Arms',['incline_db_press','lat_pulldown','seated_cable_row','db_shoulder_press','hammer_curl','overhead_tri_ext']);
+const lower=splitDay('lower','Lower','Quads · Glutes · Hamstrings',['leg_press','hip_thrust','leg_curl','standing_calf_raise']);
+const torso=splitDay('torso','Chest & Back','Chest · Back',['flat_bb_bench','cable_fly','lat_pulldown','chest_supported_row']);
+const arms=splitDay('arms','Shoulders & Arms','Delts · Biceps · Triceps',['db_shoulder_press','rear_delt_fly','db_curl','overhead_tri_ext']);
+const cloneDay=(d,id,name)=>({...d,id,name,exercises:[...d.exercises]});
+function addPreset(id,name,subtitle,days){SPLIT_PRESETS[id]={id,name,subtitle,daysPerWeek:days.length,days:days.map((d,i)=>({...d,id:id+'_'+i}))}}
+addPreset('bro5','Bro Split','Five dedicated muscle-group days',[
+splitDay('chest','Chest','Chest',['flat_bb_bench','incline_db_press','cable_fly','pec_deck']),
+splitDay('back','Back','Back',['lat_pulldown','bb_row','seated_cable_row','straight_arm_pulldown']),
+legs,splitDay('delts','Shoulders','Shoulders',['db_shoulder_press','db_lateral_raise','rear_delt_fly']),
+splitDay('arms','Arms','Biceps · Triceps',['db_curl','incline_db_curl','tricep_pushdown','overhead_tri_ext'])]);
+addPreset('pplarnold','PPL–Arnold Hybrid','Push · Pull · Legs · Chest/Back · Shoulders/Arms · Legs',[push,pull,legs,torso,arms,cloneDay(lower,'leg2','Legs B')]);
+addPreset('pplul','PPL–Upper/Lower Hybrid','Push · Pull · Legs · Upper · Lower',[push,pull,legs,upper,lower]);
+addPreset('phul','PHUL','Upper power · Lower power · Upper hypertrophy · Lower hypertrophy',[
+splitDay('up','Upper Power','Strength focus',['flat_bb_bench','bb_row','db_shoulder_press','lat_pulldown']),
+splitDay('lp','Lower Power','Strength focus',['bb_squat','rdl','leg_press','standing_calf_raise']),
+cloneDay(upper,'uh','Upper Hypertrophy'),cloneDay(lower,'lh','Lower Hypertrophy')]);
+addPreset('phat','PHAT','Upper power · Lower power · Back/shoulders · Legs · Chest/arms',[
+splitDay('up','Upper Power','Strength focus',['flat_bb_bench','bb_row','db_shoulder_press','lat_pulldown']),
+splitDay('lp','Lower Power','Strength focus',['bb_squat','rdl','leg_press','standing_calf_raise']),
+splitDay('bs','Back & Shoulders','Hypertrophy',['seated_cable_row','lat_pulldown','db_shoulder_press','rear_delt_fly','db_lateral_raise']),
+cloneDay(lower,'lh','Lower Hypertrophy'),splitDay('ca','Chest & Arms','Hypertrophy',['incline_db_press','flat_db_press','cable_fly','db_curl','tricep_pushdown'])]);
+addPreset('custom','Custom','Editable starting template',[cloneDay(upper,'u','Day 1'),cloneDay(lower,'l','Day 2')]);
+const canonicalPresets=['fb3','ul4','ppl6','arnold3','bro5','pplarnold','pplul','phul','phat','custom'];
 const MEAL_PRESETS = [
   { id: 'mp1', name: 'Protein Oats & Banana', calories: 460, protein: 28, carbs: 64, fat: 10 },
   { id: 'mp2', name: '4 Whole Eggs & Toast', calories: 430, protein: 27, carbs: 28, fat: 22 },
@@ -359,8 +388,8 @@ function buildSplitFromPreset(presetId, defaultSetsOverride = null) {
           id: `${d.id}_${exId}`,
           exerciseId: exId,
           sets: defaultSetsOverride || EXERCISE_MAP[exId].defaultSets,
-          repRange: EXERCISE_MAP[exId].repRange,
-          restSec: EXERCISE_MAP[exId].restSec
+          repRange: ['phul','phat'].includes(presetId)&&d.name.includes('Power')&&EXERCISE_MAP[exId].tier==='compound'?'4–6':EXERCISE_MAP[exId].repRange,
+          restSec: ['phul','phat'].includes(presetId)&&d.name.includes('Power')&&EXERCISE_MAP[exId].tier==='compound'?180:EXERCISE_MAP[exId].restSec
         }))
     }))
   };
@@ -760,7 +789,7 @@ function getDefaultState() {
     split: buildSplitFromPreset('hybrid6'),
     activeSessionDraft: null,
     sampleSeeded: false,
-    prism: {...DEFAULT_PRISM}, hydration: {}, bodyLogs: [],
+    prism: {...DEFAULT_PRISM}, hydration: {}, bodyLogs: [], calendarPlan: {},
     history: [], meals: [],
     chat: [{id:'welcome',role:'ai',title:'Your local coach',body:'Ask about training, exercise substitutions or nutrition. Coaching uses local rules and your logged information.'}]
 
@@ -773,6 +802,7 @@ function loadState() {
     if (!raw) return getDefaultState();
     const parsed = JSON.parse(raw);
     const def = getDefaultState();
+    if(parsed.sampleSeeded===true){parsed.history=(parsed.history||[]).filter(h=>!['seed_1','seed_2','seed_3','seed_4'].includes(h.id));parsed.meals=(parsed.meals||[]).filter(m=>!['m1','m2'].includes(m.id));parsed.chat=(parsed.chat||[]).filter(c=>c.id!=='c1');parsed.xp=Math.max(0,(parsed.xp||0)-640);parsed.streak=Math.max(0,(parsed.streak||0)-4);parsed.sampleSeeded=false;}
     return {
       ...def,
       ...parsed,
@@ -1590,6 +1620,7 @@ export default function App() {
       id: `w_${uid()}`,
       date: new Date().toISOString(),
       dayName: activeDay.name,
+      splitDayId: activeDay.id,
       durationMin,
       totalSets,
       volumeKg: Math.round(volumeKg),
@@ -1962,7 +1993,7 @@ export default function App() {
         <header className="prism-header"><button className="prism-icon glass-soft" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={22}/></button><div className="prism-brand"><ChromeMark/><div><h1>REP CULTURE</h1><small>More than a workout.</small></div></div><button className="prism-icon glass-soft" aria-label="Edit athlete profile" onClick={()=>setTab('profile')}>{String(state.profile.name||'A').trim().slice(0,1).toUpperCase()}</button></header>
         <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==='studio')setStudioOpen(true);else if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('home');setShowMealModal(true)}else if(id==='creator')setShowShareModal(true);else setTab(id)}}/>
         <BottomSheet open={studioOpen} title="Personalization studio" onClose={()=>setStudioOpen(false)}>{studioOpen&&<PrismStudio value={state.prism||DEFAULT_PRISM} onApply={prism=>{setState(p=>({...p,prism}));setStudioOpen(false);showToast('Design applied')}}/>}</BottomSheet>
-        <BottomSheet open={calendarOpen} title="Training calendar" onClose={()=>setCalendarOpen(false)}><TrainingCalendar history={state.history} split={state.split} activeIndex={state.activeDayIndex}/></BottomSheet>
+        <BottomSheet open={calendarOpen} title="Training calendar" onClose={()=>setCalendarOpen(false)}><TrainingCalendar history={state.history} split={state.split} activeIndex={state.activeDayIndex} plan={state.calendarPlan||{}} onPlan={(d,entry)=>setState(p=>{let next={...p.calendarPlan};if(entry)next[d]=entry;else delete next[d];return {...p,calendarPlan:next}})} onSelectDay={id=>{if(sessionActive){showToast('Finish your active workout first');return}let idx=state.split.days.findIndex(d=>d.id===id);if(idx<0){showToast('That split day no longer exists');return}setState(p=>({...p,activeDayIndex:idx}));setCalendarOpen(false);setTab('workout')}}/></BottomSheet>
         <BottomSheet open={splitEditorOpen} title="Custom split editor" onClose={()=>setSplitEditorOpen(false)}>{splitEditorOpen&&<SplitEditor split={state.split} exercises={EXERCISE_DB} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split,activeDayIndex:0}));setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
 
@@ -2514,7 +2545,7 @@ export default function App() {
                     <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{recommendation.recommendationReason} Goal: {recommendGoal}. Priority: {recommendPriority}. Target effort: {recommendation.rirTarget}.</p>
                     <div className="glass-soft rounded-xl p-2 text-[10px]" style={{ color: 'var(--text-secondary)' }}>Workout guidance: use controlled technique, stop sets with the target reps in reserve, and add reps before load. If the session runs short, use Time Crunch rather than rushing rest periods.</div>
                     <div className="space-y-1">{recommendation.days.map((day, i) => <div key={day.id} className="flex justify-between text-[10px]"><span>{i+1}. {day.name}</span><span style={{ color: 'var(--text-muted)' }}>{day.items.length} exercises</span></div>)}</div>
-                    <button onClick={() => { setState((prev) => ({ ...prev, activeDayIndex: 0, split: { id: recommendation.id, name: recommendation.name, days: recommendation.days } })); setRecommendation(null); showToast(`Applied ${recommendation.name}`); }} className="btn-accent w-full h-9 rounded-xl text-xs font-semibold">Apply this split</button>
+                    <button onClick={() => { if(sessionActive){showToast('Finish the current workout first');return;} setState((prev) => ({ ...prev, activeDayIndex: 0, split: { id: recommendation.id, name: recommendation.name, days: recommendation.days } })); setRecommendation(null); showToast(`Applied ${recommendation.name}`); }} className="btn-accent w-full h-9 rounded-xl text-xs font-semibold">Apply this split</button>
                   </div>}
                 </div>
 
@@ -2527,12 +2558,14 @@ export default function App() {
                     </span>
                   </div>
                   <div className="space-y-2">
-                    {Object.values(SPLIT_PRESETS).map((preset) => {
+                    {canonicalPresets.map(id=>SPLIT_PRESETS[id]).map((preset) => {
                       const active = state.split.id === preset.id;
                       return (
                         <button
                           key={preset.id}
                           onClick={() => {
+                            if(sessionActive){showToast('Finish the current workout first');return;}
+                            if(preset.id==='custom'){setSplitEditorOpen(true);return;}
                             setState((prev) => ({
                               ...prev,
                               activeDayIndex: 0,
