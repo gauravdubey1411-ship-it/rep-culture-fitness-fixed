@@ -1,0 +1,125 @@
+/* REP SIGNATURE — additive, theme-aware design system. */
+:root{--rep-motion:cubic-bezier(.2,.8,.2,1);--rep-radius:26px;--rep-accent:var(--prism-accent);--rep-sub:var(--text-secondary)}
+.rc-shell{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}
+.rc-shell>.rc-app-frame{width:100%;max-width:520px;padding:12px 18px calc(146px + env(safe-area-inset-bottom));min-width:0}
+.rc-shell>.fixed:not(.rc-app-frame){max-width:unset}
+.rc-shell .rc-page{display:flex;flex-direction:column;gap:16px;padding-bottom:10px}
+.rc-shell .rc-page>*{margin-top:0!important;margin-bottom:0!important;min-width:0}
+.rc-shell .rc-page>section:not(.grid){padding:18px}
+.rc-shell .rc-page h3{font-size:15px;line-height:1.35;letter-spacing:-.025em}
+.rc-shell .rc-page p{line-height:1.55}
+.rc-shell .prism-header{margin:3px 0 26px;gap:10px}
+.rc-shell .prism-brand{gap:9px}
+.rc-shell .prism-brand h1{font-size:15px;letter-spacing:.12em;line-height:1.25;font-weight:850}
+.rc-shell .prism-brand small{font-size:10px;letter-spacing:.015em}
+.rc-shell .prism-icon{border-radius:17px;width:46px;height:46px}
+.rc-shell .chrome-mark{width:39px;height:39px}
+.rc-shell .prism-kicker{font-size:10px;letter-spacing:.17em;font-weight:750;line-height:1.5}
+.rc-shell .prism-greeting h2,.rc-screen-heading h2{font-size:clamp(30px,8.4vw,43px);line-height:1.02;letter-spacing:-.065em;font-weight:850;margin:8px 0 9px;overflow-wrap:anywhere}
+.rc-screen-heading>p:last-child{font-size:13px;color:var(--rep-sub);margin-top:6px}
+.rc-kicker-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--rep-accent);vertical-align:1px}
+.rc-mission-tag{display:flex;align-items:center;gap:7px;margin-bottom:15px!important}
+html[data-prism-language=glass]:not([data-prism-flashlight=true]) .rc-shell{background-image:radial-gradient(ellipse at 65% -6%,#42505c42,transparent 43%),radial-gradient(ellipse at 100% 52%,#354a4040,transparent 58%)}
+html[data-prism-language=glass]:not([data-theme=ivory]) .rc-shell .glass-panel{background-color:rgba(25,29,34,.75);background-image:linear-gradient(145deg,#e4ecff14,transparent 45%,#cbdaf208);border:1px solid #cdd9e626;box-shadow:inset 0 1px 0 #edf3ff20,0 9px 28px #0004}
+html[data-prism-language=glass]:not([data-theme=ivory]) .rc-shell .prism-mission{background:radial-gradient(ellipse at 95% 5%,#7e9b8b36,transparent 53%),linear-gradient(140deg,#2c3439,#111518 72%);border-color:#b5c5cc4a;box-shadow:inset 0 1px 0 #ffffff30,0 20px 40px #0007}
+html[data-prism-language=glass] .rc-shell .prism-mission{padding:22px;min-height:unset}
+.rc-shell .prism-mission .prism-orbit{width:210px;height:210px;right:-55px;top:-40px;opacity:.38}
+.rc-shell .rc-mission-title{font-size:clamp(32px,9vw,45px);font-weight:850;line-height:1.02;letter-spacing:-.06em;margin:10px 0 8px;max-width:90%;overflow-wrap:anywhere}
+.rc-mission-metrics{gap:8px!important;margin:21px 0!important}
+.rc-mission-metrics>.glass-soft{padding:12px 6px!important;border-radius:18px}
+.rc-mission-metrics>.glass-soft>div:first-child{font-size:21px;line-height:1.2;font-weight:800;letter-spacing:-.04em}
+.rc-mission-metrics>.glass-soft>div:last-child{font-size:11px;line-height:1.4;margin-top:4px}
+.rc-shell .rc-primary-action{min-height:57px;height:auto;padding:12px 15px;font-size:15px;position:relative;justify-content:flex-start;gap:10px}
+.rc-primary-action span{flex:1;min-width:0;text-align:left}
+.rc-action-arrow{flex:none;transition:transform .22s var(--rep-motion)}
+.rc-primary-action:active .rc-action-arrow{transform:translateX(3px)}
+.rc-discipline-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:15px}
+.rc-discipline-stats>div{display:grid;gap:3px;min-width:0}
+.rc-discipline-stats>div+div{border-left:1px solid var(--border);padding-left:10px}
+.rc-discipline-stats strong{font-size:23px;font-weight:800;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.rc-discipline-stats small{font-size:11px;color:var(--rep-sub);line-height:1.4}
+.rc-fuel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 18px}
+.rc-fuel-cell{display:grid;justify-items:center;min-width:0;padding:8px;border:1px solid var(--border);border-radius:20px;background:var(--surface-soft)}
+.rc-fuel-ring{position:relative;width:min(100%,130px);aspect-ratio:1}
+.rc-fuel-ring svg:not(.rc-ring-content svg){width:100%;height:100%;display:block}
+.rc-ring-track,.rc-ring-fill{fill:none;stroke-width:6;stroke-linecap:round}
+.rc-ring-track{stroke:var(--border-strong)}
+.rc-ring-fill{stroke:var(--rep-accent);transition:stroke-dasharray .6s var(--rep-motion)}
+.rc-fuel-protein .rc-ring-fill{stroke:#70c9a9}
+html[data-theme=ivory] .rc-fuel-energy .rc-ring-fill{stroke:#536573}
+.rc-ring-content{position:absolute;inset:12%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px}
+.rc-ring-content>svg{color:var(--rep-sub)}
+.rc-ring-content strong{font-size:clamp(17px,5vw,27px);letter-spacing:-.06em;font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere;line-height:1.1}
+.rc-ring-content small,.rc-fuel-caption small{font-size:11px;color:var(--rep-sub)}
+.rc-fuel-caption{text-align:center;display:grid;gap:2px;margin:2px 0 5px}
+.rc-fuel-caption strong{font-size:13px}
+.rc-chip-rail{scroll-snap-type:x proximity;gap:9px!important;overscroll-behavior-x:contain}
+.rc-chip-rail>button{scroll-snap-align:start;min-width:126px;padding:11px!important}
+.rc-chip-rail>button>div:first-child{font-size:12px}
+.rc-chip-rail>button>div:last-child{font-size:11px;margin-top:3px}
+.rc-session-meter{margin:12px 0 16px}
+.rc-session-meter>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--rep-sub);margin-bottom:7px}
+.rc-session-meter strong{font-variant-numeric:tabular-nums;color:var(--text-primary)}
+.rc-meter-track{height:6px;background:var(--border);border-radius:99px;overflow:hidden}
+.rc-meter-track i{height:100%;display:block;background:var(--rep-accent);border-radius:99px;transition:width .35s var(--rep-motion)}
+.rc-session-meter small{display:flex;align-items:center;gap:5px;color:#70c9a9;font-size:11px;margin-top:7px}
+.rc-exercise-index{font-size:11px;line-height:1;letter-spacing:.06em;color:var(--rep-sub);font-variant-numeric:tabular-nums;align-self:center}
+.rc-shell .rc-exercise-card h3{font-size:16px;line-height:1.3}
+.rc-shell .rc-exercise-card[data-complete=true]{border-color:#70c9a975!important}
+.rc-shell .rc-exercise-card [class*="grid-cols-[26px_1fr_62px_50px_48px_36px]"]{grid-template-columns:24px minmax(25px,1fr) minmax(42px,63px) minmax(37px,52px) minmax(38px,45px) 40px;gap:4px;padding-inline:0}
+.rc-shell .rc-exercise-card [class*="grid-cols-[26px_1fr_62px_50px_48px_36px]"] :is(input,select,button){min-height:42px;height:42px;min-width:0;max-width:100%;font-size:13px}
+.rc-shell .rc-exercise-card [class*="grid-cols-[26px_1fr_62px_50px_48px_36px]"] button{width:100%}
+.rc-shell .rc-exercise-card input[type=number]::-webkit-inner-spin-button{appearance:none}
+.rc-shell .rc-ai-hero{padding:18px 8px 20px;gap:18px}
+.rc-shell .rc-ai-hero h2{font-size:clamp(27px,7vw,36px);font-weight:850;letter-spacing:-.06em;line-height:1.04;margin:5px 0}
+.rc-shell .rc-ai-hero .prism-ai-orb{width:90px;height:90px}
+.rc-voice-wave{display:flex;height:16px;align-items:center;gap:3px;margin-top:10px}
+.rc-voice-wave i{width:3px;height:5px;border-radius:3px;background:var(--rep-accent);opacity:.45}
+.rc-voice-wave[data-active=true] i{opacity:1;animation:repWave .65s ease-in-out infinite alternate;animation-delay:calc(var(--wave)*-90ms)}
+@keyframes repWave{from{height:4px}to{height:16px}}
+.rc-shell .rc-segment{padding:5px!important;border-radius:18px!important}
+.rc-segment button{min-height:43px!important;border-radius:13px!important;font-size:12px!important;padding:4px;gap:4px}
+.rc-segment button svg{flex:none}
+.rc-ai-config summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:26px;font-size:13px;font-weight:650;cursor:pointer;list-style:none}
+.rc-ai-config summary::-webkit-details-marker{display:none}
+.rc-ai-config summary>span{display:flex;align-items:center;gap:7px}
+.rc-ai-config summary>svg{transition:transform .25s var(--rep-motion);flex:none}
+.rc-ai-config[open] summary>svg{transform:rotate(180deg)}
+.rc-chat-stream{max-height:min(48dvh,540px);padding:4px 2px 8px;overscroll-behavior-y:contain;scrollbar-width:thin}
+.rc-chat-bubble{font-size:14px!important;line-height:1.6!important;max-width:94%!important;padding:14px 16px!important;overflow-wrap:anywhere}
+.rc-chat-row[data-role=ai] .rc-chat-bubble{border-bottom-left-radius:7px!important}
+.rc-chat-row[data-role=user] .rc-chat-bubble{border-bottom-right-radius:7px!important;max-width:88%!important}
+.rc-chat-bubble>div:first-child{font-size:12px;margin-bottom:8px;letter-spacing:.01em}
+.rc-composer{min-height:58px;padding:6px!important;gap:7px!important;border-radius:24px!important}
+.rc-composer input{min-height:44px;padding:0 2px}
+.rc-composer>button{width:44px;height:44px;min-width:44px;border-radius:16px;display:grid;place-items:center;flex:none}
+.rc-shell .rc-progress-kpis{gap:10px}
+.rc-progress-kpis>.glass-panel{padding:18px}
+.rc-progress-kpis>.glass-panel>div:first-child{font-size:11px;letter-spacing:.08em}
+.rc-progress-kpis>.glass-panel>div:nth-child(2){font-size:clamp(23px,6vw,32px);letter-spacing:-.05em;overflow-wrap:anywhere}
+.rc-shell .rc-bottom-nav{max-width:484px;width:calc(100% - 24px);bottom:calc(9px + env(safe-area-inset-bottom));padding-bottom:0!important}
+.rc-shell nav.rc-bottom-nav .glass-dock{padding:6px!important;gap:4px;min-height:68px;border-radius:26px}
+.rc-shell nav.rc-bottom-nav .prism-dock-lens{border-radius:19px;top:6px;bottom:6px}
+.rc-shell nav.rc-bottom-nav button{height:54px;min-height:54px;gap:4px;border-radius:18px}
+.rc-shell nav.rc-bottom-nav button span{font-size:clamp(9px,2.5vw,11px);font-weight:650}
+.rc-shell nav.rc-bottom-nav button svg{width:20px;height:20px;flex:none}
+.rc-shell nav.rc-bottom-nav button.prism-selected svg{transform:translateY(-1px)}
+.rc-shell .rc-rest-float{bottom:calc(92px + env(safe-area-inset-bottom));max-width:480px}
+.rc-rest-float .glass-dock{min-height:58px}
+.rc-rest-float button{min-height:38px}
+.rc-success-medal{animation:repMedal .5s var(--rep-motion) both}
+@keyframes repMedal{from{transform:scale(.65) rotate(-12deg);opacity:.3}to{transform:scale(1) rotate(0);opacity:1}}
+.rc-page>section,.rc-screen-heading{animation:repReveal .35s var(--rep-motion) both}
+.rc-page>section:nth-of-type(2){animation-delay:35ms}
+.rc-page>section:nth-of-type(3){animation-delay:65ms}
+.rc-page>section:nth-of-type(4){animation-delay:95ms}
+@keyframes repReveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.rc-shell .prism-field :is(input,select){min-height:46px;min-width:0;width:100%;font-size:14px;padding:10px;background:var(--surface-soft);border:1px solid var(--border);border-radius:13px}
+.rc-shell .prism-field{font-size:12px;min-width:0;line-height:1.45}
+.rc-shell .prism-field input:focus,.rc-shell .prism-field select:focus{outline-offset:1px}
+.rc-shell button[aria-pressed=true]{font-weight:750}
+html[data-prism-language=brutal] .rc-shell :is(.rc-fuel-cell,.rc-composer,.rc-segment,.rc-segment button,.rc-bottom-nav .glass-dock,.rc-bottom-nav button){border-radius:0!important}
+html[data-prism-performance=lite] .rc-shell .rc-voice-wave i{animation:none!important}
+html[data-prism-flashlight=true] .rc-shell .glass-panel{background-color:#08090beb!important}
+@media(max-width:380px){.rc-shell>.rc-app-frame{padding-inline:12px}.rc-shell .rc-page>section:not(.grid){padding:14px}.rc-shell .prism-mission{padding:17px!important}.rc-shell .rc-exercise-card [class*="grid-cols-[26px_1fr_62px_50px_48px_36px]"]{grid-template-columns:18px minmax(24px,1fr) minmax(40px,53px) minmax(33px,44px) minmax(32px,40px) 34px;gap:3px}.rc-shell .rc-ai-hero .prism-ai-orb{width:72px;height:72px}.rc-shell .rc-ai-hero{gap:12px}.rc-segment button{font-size:11px!important}}
+@media(prefers-reduced-motion:reduce){.rc-page>section,.rc-screen-heading,.rc-voice-wave i,.rc-success-medal{animation:none!important}}
