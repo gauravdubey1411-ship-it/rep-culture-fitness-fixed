@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync,copyFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,copyFileSync,mkdirSync} from 'node:fs';
 const base='android/app/src/main';
 const main=base+'/java/com/repculture/app/MainActivity.java';
 const manifest=base+'/AndroidManifest.xml';
@@ -10,7 +10,13 @@ if(!code.includes('registerPlugin(RepSpeechPlugin.class)')){
 }
 copyFileSync('native/RepSpeechPlugin.java',base+'/java/com/repculture/app/RepSpeechPlugin.java');
 copyFileSync('native/RepRestReceiver.java',base+'/java/com/repculture/app/RepRestReceiver.java');
+copyFileSync('native/RepWidget.java',base+'/java/com/repculture/app/RepWidget.java');
+for(const dir of ['layout','xml','drawable'])mkdirSync(base+'/res/'+dir,{recursive:true});
+copyFileSync('native/rep_widget.xml',base+'/res/layout/rep_widget.xml');
+copyFileSync('native/rep_widget_info.xml',base+'/res/xml/rep_widget_info.xml');
+copyFileSync('native/rep_widget_bg.xml',base+'/res/drawable/rep_widget_bg.xml');
 let xml=readFileSync(manifest,'utf8');
+if(!xml.includes('android:name=".RepWidget"'))xml=xml.replace('</application>','<receiver android:name=".RepWidget" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/rep_widget_info"/></receiver>\n</application>');
 if(!xml.includes('android.permission.POST_NOTIFICATIONS'))xml=xml.replace('</manifest>','    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>');
 if(!xml.includes('RepRestReceiver'))xml=xml.replace('</application>','    <receiver android:name=".RepRestReceiver" android:exported="false" />\n</application>');
 if(!xml.includes('android.permission.CAMERA'))xml=xml.replace('</manifest>','    <uses-permission android:name="android.permission.CAMERA" />\n</manifest>');
