@@ -1,5 +1,6 @@
 'use client';
 import React,{useEffect,useState} from 'react';
+import {readRemoteFlags} from './remote-flags.js';
 const URL_VALUE=import.meta.env.VITE_CONTROL_SUPABASE_URL;
 const PUBLIC_KEY=import.meta.env.VITE_CONTROL_SUPABASE_ANON_KEY;
 // Operational check-ins: one per JavaScript session, no device or user identifiers.
