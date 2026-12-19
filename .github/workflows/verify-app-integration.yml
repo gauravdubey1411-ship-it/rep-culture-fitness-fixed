@@ -1,0 +1,26 @@
+name: Verify REP app integration
+on:
+  push:
+    branches: [nexovate-os-integration]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - name: Verify live configuration and compile web bundle
+        env:
+          VITE_CONTROL_SUPABASE_URL: ${{ vars.VITE_CONTROL_SUPABASE_URL }}
+          VITE_CONTROL_SUPABASE_ANON_KEY: ${{ vars.VITE_CONTROL_SUPABASE_ANON_KEY }}
+        run: |
+          node scripts/check-control.mjs
+          npm run build
+          node scripts/check-control.mjs dist
