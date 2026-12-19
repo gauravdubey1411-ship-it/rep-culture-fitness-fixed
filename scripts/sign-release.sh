@@ -5,7 +5,7 @@ umask 077
 tools="$ANDROID_HOME/build-tools/34.0.0"
 store=$(mktemp "$RUNNER_TEMP/rep-signing.XXXXXXXX")
 trap 'rm -f "$store"' EXIT
-printf '%s' "$REP_KEYSTORE_B64" | base64 --decode > "$store"
+printf '%s' "$REP_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$store"
 unset REP_KEYSTORE_B64
 apk=release/REP-CULTURE-5.1.0.apk
 mkdir -p release

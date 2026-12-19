@@ -36,6 +36,11 @@ if (process.argv[2]) {
     const response = await fetch(endpoint, {
       headers: { apikey: key }, redirect: 'error', signal: AbortSignal.timeout(15000)
     });
+    if (response.status === 404) {
+      const error = await response.json().catch(() => null);
+      if (['PGRST205', '42P01'].includes(error?.code))
+        fail('Missing public.product_config in the Supabase REST schema');
+    }
     if (!response.ok) fail('Supabase read failed with HTTP ' + response.status);
     const rows = await response.json();
     if (rows?.length !== 1 || rows[0]?.product !== 'rep-app')
