@@ -1,10 +1,18 @@
+import {translateCommand} from './rep-intelligence.js';
 // REP Core: deterministic, conservative command extraction. Never invent quantities.
 const norm=s=>String(s||'').toLowerCase().replace(/[’']/g,'').replace(/(\d)[-–](?=[a-z])/g,'$1 ').replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g,m=>String(['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'].indexOf(m)+1)).trim();
 const num='(\\d+(?:\\.\\d+)?)';
 const amount=(m)=>Number(m?.[1]);
 export function parseCommand(input){
- const q=norm(input).replace(/^(?:hey rep[, ]+|rep[, ]+)/,'');
+ const q=norm(translateCommand(input)).replace(/^(?:hey rep[, ]+|rep[, ]+)/,'');
  let m;
+ // Reject ambiguous compound entries or negative quantities rather than silently logging the first positive number.
+ if(/(?:^|\s)-\s*\d/.test(q))return null;
+ if(/^(?:log|my) soreness(?: is)? (\d)\s*(?:\/\s*4)?[.!]?$/.test(q))return {type:'soreness',value:Number(q.match(/\d/)[0])};
+ if(/^(?:log|my) energy(?: is)? (\d)\s*(?:\/\s*5)?[.!]?$/.test(q))return {type:'energy',value:Number(q.match(/\d/)[0])};
+ if(/^(?:show|check)(?: my)? recovery[.!]?$/.test(q))return {type:'recovery'};
+ if(/^(?:show|check)(?: my)? progress[.!]?$/.test(q))return {type:'progress'};
+ if(/^(?:open|show)(?: my)? (?:calendar|nutrition|history|workout|profile|camera)[.!]?$/.test(q))return {type:'navigate',destination:q.match(/(calendar|nutrition|history|workout|profile|camera)/)[1]};
  if(/^(?:confirm|save)(?: this| my| the)? meal[.!]?$/.test(q))return {type:'confirmMeal'};
  if(/^(?:cancel|discard)(?: this| my| the)? meal[.!]?$/.test(q))return {type:'cancelMeal'};
  if (/^(?:start|begin)(?: my| todays| today)? workout[.!]?$/i.test(q))return {type:'start'};
@@ -20,6 +28,7 @@ export function parseCommand(input){
  if(/^(?:how much|show|what is|whats|check)(?: my)? (?:protein|calories|nutrition)(?: today| remaining| left)?[?!]?$/.test(q))return {type:'nutrition'};
  if(/^(?:what am i training today|show todays workout|what is my workout today)[?!]?$/.test(q))return {type:'today'};
  if(/^(?:i (?:did|completed|finished)|log|done|next set|second set|third set|first set|same weight|[0-9]+ reps)/.test(q)&&/\breps?\b/.test(q)&&!/\?/.test(q)){
+  if((q.match(/\b\d+\s*reps?\b/g)||[]).length!==1||(q.match(/\b\d+(?:\.\d+)?\s*(?:kg|kgs|kilograms?|lb|lbs|pounds?)\b/g)||[]).length>1)return null;
   const reps=q.match(/\b(\d+)\s*reps?\b/), sets=q.match(/\b(\d+)\s*sets?\b/), weight=q.match(/\b(\d+(?:\.\d+)?)\s*(kg|kgs|kilograms?|lb|lbs|pounds?)\b/);
   let exercise=q.replace(/^(?:i (?:did|completed|finished)|log|done|next set|second set|third set|first set|same weight)\s*/,'').split(/\d/)[0].replace(/\b(?:at|with|for|of|on|same weight|set)\b/g,'').replace(/[,.:]/g,'').trim();
   return {type:'set',exercise,reps:amount(reps),count:sets?amount(sets):1,kg:weight?amount(weight)*(weight[2].startsWith('l')||weight[2].startsWith('p') ? 0.45359237 : 1):null,same:/same weight/.test(q)};
@@ -30,7 +39,7 @@ export function resolveRow(rows,exercise,library,lastRowId){
  const key=s=>norm(s).replace(/[^a-z0-9 ]/g,'').replace(/\b(?:db|bb)\b/g,m=>m==='db'?'dumbbell':'barbell').replace(/\s+/g,' ').trim();
  const open=rows.filter(r=>r.sets.some(s=>!s.done));
  if(!exercise){const prior=open.find(r=>r.rowId===lastRowId);return prior|| (open.length===1?open[0]:null)}
- const q=key(exercise);const exact=open.filter(r=>key(library[r.exerciseId]?.name)===q);
+ const q=key(exercise);if(!q)return null;const exact=open.filter(r=>key(library[r.exerciseId]?.name)===q);
  if(exact.length===1)return exact[0];
  const hits=open.filter(r=>key(library[r.exerciseId]?.name).includes(q));
  return hits.length===1?hits[0]:null;
