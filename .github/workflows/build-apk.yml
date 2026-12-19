@@ -5,6 +5,9 @@ on:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: rep-culture-apk-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -34,10 +37,24 @@ jobs:
       - run: |
           if [ ! -d android ]; then npx cap add android; fi
           npx cap sync android
-      - run: |
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-capacitor6-${{ hashFiles('package.json', 'android/**/*.gradle', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-capacitor6-
+      - name: Build APK (retry rate-limited dependency downloads)
+        run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          for attempt in 1 2 3; do
+            if ./gradlew assembleDebug --no-daemon > /tmp/rep-gradle.log 2>&1; then cat /tmp/rep-gradle.log; exit 0; fi
+            cat /tmp/rep-gradle.log
+            if ! grep -Eq '429|Too Many Requests|Read timed out|Connection reset|503 Service Unavailable' /tmp/rep-gradle.log || [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep $((attempt * 30))
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: REP-CULTURE-APK

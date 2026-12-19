@@ -13,3 +13,10 @@
 # Refinement pass 3
 
 - Fixed duplicate quick-meal IDs, added diet-compatible suggestions and basic affordable-food presets (illustrative nutrition estimates, not verified prices), profile edits with explicit plan rebuild, validation and corrupt-storage recovery. Backup restore can resume a valid saved session. Plate calculator rejects impossible and extreme input; Time Crunch never increases set counts; auto-cap no longer claims guaranteed success. Ivory contrast and cross-theme styles tightened. No claim of real-device testing.
+
+# Build verification
+
+- Pass 1: run 50466512570 passed unit tests, Vite compilation and APK generation.
+- Pass 2: run 50466672117 passed automated tests and Vite build; Android Gradle failed due to Maven Central HTTP 429 rate limiting, not a source compile error.
+- Pass 3: run 50466917107 passed automated tests and Vite build as inspected; APK packaging pending at that check.
+- Build workflow now serializes runs per branch, caches Gradle dependencies, and retries only transient download failures. Physical device testing, Android background notification guarantees, durable database migration and full visual acceptance remain open.
