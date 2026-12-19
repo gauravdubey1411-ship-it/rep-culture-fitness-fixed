@@ -1,5 +1,5 @@
 // REP Core: deterministic, conservative command extraction. Never invent quantities.
-const norm=s=>String(s||'').toLowerCase().replace(/[’']/g,'').replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g,m=>String(['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'].indexOf(m)+1)).trim();
+const norm=s=>String(s||'').toLowerCase().replace(/[’']/g,'').replace(/(\d)[-–](?=[a-z])/g,'$1 ').replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g,m=>String(['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'].indexOf(m)+1)).trim();
 const num='(\\d+(?:\\.\\d+)?)';
 const amount=(m)=>Number(m?.[1]);
 export function parseCommand(input){
