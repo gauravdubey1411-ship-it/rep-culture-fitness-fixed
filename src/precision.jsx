@@ -1,7 +1,76 @@
-import React,{useId} from 'react';
+import React,{useId,useEffect,useRef,useState} from 'react';
 import athlete from './athlete.webp';
 import {Dumbbell,TrendingUp,Flame,Utensils,Zap,CalendarDays,Trophy,ArrowUpRight} from 'lucide-react';
-export function LightStream(){const id=useId().replace(/:/g,'');return <svg className="precision-stream" aria-hidden="true" viewBox="0 0 400 1200" preserveAspectRatio="none"><defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#c6ff2e" stopOpacity=".04"/><stop offset=".36" stopColor="#c6ff2e" stopOpacity=".75"/><stop offset=".72" stopColor="#a8e61d" stopOpacity=".26"/><stop offset="1" stopColor="#c6ff2e" stopOpacity=".04"/></linearGradient></defs><g fill="none" stroke={'url(#'+id+')'}><path className="precision-stream-halo" d="M345 -80 C420 130 56 120 166 330 S470 535 255 710 S-22 930 126 1260" strokeWidth="26"/>{Array.from({length:9},(_,i)=><path key={i} d={'M'+(345+i*4)+' -80 C'+(420+i*8)+' 130 '+(56+i*3)+' 120 '+(166+i*3)+' 330 S'+(470-i*4)+' 535 '+(255+i*5)+' 710 S'+(-22+i*3)+' 930 '+(126+i*4)+' 1260'} strokeWidth={i===3?2:.65} opacity={i===3?.9:.2+i*.04}/>)}</g></svg>}
+
+/* Real-time luminous ribbon field. No remote assets, no interaction interception. */
+function EnergyField({mobile=false,variant='flow',className=''}) {
+  const canvas=useRef(null);
+  const [ready,setReady]=useState(false);
+  useEffect(()=>{
+    const el=canvas.current;
+    if(!el)return;
+    const gl=el.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,powerPreference:'low-power'});
+    if(!gl)return;
+    const vertex='attribute vec2 a; void main(){gl_Position=vec4(a,0.,1.);}';
+    const fragment= \`precision mediump float;
+      uniform vec2 res; uniform float time,scroll,phone,mode; uniform vec2 pointer;
+      float halo(float d,float w){return exp(-pow(abs(d)/max(w,.001),1.65));}
+      void main(){
+        vec2 uv=gl_FragCoord.xy/res; uv.y=1.-uv.y;
+        float y=uv.y, x=uv.x, t=time*.35;
+        float phase=y*5.1+scroll*.68;
+        float spine=.63+.28*sin(phase+t*.35)+.075*sin(y*11.3-scroll*.37+t*.52);
+        spine+=.075*(pointer.x-.5)*exp(-abs(y-pointer.y)*3.);
+        float width=.083+.034*sin(y*6.2+scroll*.24+t*.65);
+        float taper=.67+.33*sin(y*3.14159);
+        if(mode>.5){spine=.5+.39*sin(y*4.7+t*.7)*(abs(y-.5)*1.7);width*=.8;}
+        float light=0.,green=0.,needle=0.;
+        for(int i=0;i<12;i++){
+          float k=float(i), f=(k-5.5)/5.5;
+          float path=spine+width*f*(.75+.25*sin(y*7.+k*.31+t*.7))+.012*sin(y*18.+k*.7-t*.95);
+          float d=x-path;
+          float pulse=.28+.72*pow(.5+.5*sin(y*16.-t*2.8+k*.62+scroll*.45),3.);
+          float breath=.67+.33*sin(y*9.+k*.7-t);
+          light+=halo(d,.014+.008*abs(f))*pulse*.042;
+          green+=halo(d,.0045+.002*abs(f))*breath*.08;
+          needle+=halo(d,.0019)*pulse*.095;
+        }
+        float mist=halo(x-spine,width*1.55)*(.11+.045*sin(y*19.-t*2.));
+        vec3 c=vec3(.13,.39,.025)*mist+vec3(.22,.65,.035)*light+vec3(.42,.9,.07)*green+vec3(.83,1.,.36)*needle;
+        c*=taper*(1.-phone*.17);
+        float a=clamp(max(c.r,max(c.g,c.b))*1.5,0.,.86);
+        gl_FragColor=vec4(c/max(a,.001),a);
+      }\`;
+    const compile=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){gl.deleteShader(s);return null}return s};
+    const v=compile(gl.VERTEX_SHADER,vertex),f=compile(gl.FRAGMENT_SHADER,fragment);
+    if(!v||!f){if(v)gl.deleteShader(v);if(f)gl.deleteShader(f);return;}
+    const program=gl.createProgram();gl.attachShader(program,v);gl.attachShader(program,f);gl.linkProgram(program);
+    gl.deleteShader(v);gl.deleteShader(f);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)){gl.deleteProgram(program);return;}
+    gl.useProgram(program);
+    const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    const pos=gl.getAttribLocation(program,'a');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+    const u={};for(const key of ['res','time','scroll','phone','mode','pointer'])u[key]=gl.getUniformLocation(program,key);
+    const root=document.documentElement,reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+    let raf=0,last=0,elapsed=0,prev=0,scroll=window.scrollY/Math.max(1,window.innerHeight),target=scroll,px=.5,py=.5,tx=.5,ty=.5,disposed=false,lost=false;
+    const still=()=>reduced.matches||['off','reduced'].includes(root.dataset.prismMotion)||root.dataset.prismPerformance==='lite';
+    const resize=()=>{if(disposed||lost)return;const rect=el.getBoundingClientRect(),ratio=Math.min(window.devicePixelRatio||1,mobile ? .85 : 1.15,Math.sqrt((mobile?270000:850000)/Math.max(1,rect.width*rect.height)));el.width=Math.max(1,Math.round(rect.width*ratio));el.height=Math.max(1,Math.round(rect.height*ratio));gl.viewport(0,0,el.width,el.height);};
+    const draw=()=>{gl.uniform2f(u.res,el.width,el.height);gl.uniform1f(u.time,elapsed);gl.uniform1f(u.scroll,scroll);gl.uniform1f(u.phone,mobile?1:0);gl.uniform1f(u.mode,variant==='intro'?1:0);gl.uniform2f(u.pointer,px,py);gl.drawArrays(gl.TRIANGLES,0,3)};
+    const tick=(now)=>{raf=0;if(disposed||lost||document.hidden)return;const dt=prev?Math.min(.08,(now-prev)/1000):0;prev=now;if(!still()&&now-last>=(mobile?32:16)){last=now;elapsed+=dt*(mobile?2:1);scroll+=(target-scroll)*.09;px+=(tx-px)*.05;py+=(ty-py)*.05;draw();}if(!still())raf=requestAnimationFrame(tick)};
+    const restart=()=>{if(disposed||lost)return;cancelAnimationFrame(raf);raf=0;prev=0;if(document.hidden)return;resize();draw();if(!still())raf=requestAnimationFrame(tick)};
+    const onScroll=()=>{target=window.scrollY/Math.max(1,window.innerHeight)};
+    const onMove=e=>{if(e.pointerType==='touch')return;tx=e.clientX/Math.max(1,window.innerWidth);ty=e.clientY/Math.max(1,window.innerHeight)};
+    const onLost=e=>{e.preventDefault();lost=true;cancelAnimationFrame(raf);setReady(false)};
+    window.addEventListener('resize',restart);window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('pointermove',onMove,{passive:true});document.addEventListener('visibilitychange',restart);reduced.addEventListener?.('change',restart);
+    el.addEventListener('webglcontextlost',onLost);
+    const observer=new MutationObserver(restart);observer.observe(root,{attributes:true,attributeFilter:['data-prism-motion','data-prism-performance']});
+    restart();setReady(true);
+    return()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();window.removeEventListener('resize',restart);window.removeEventListener('scroll',onScroll);window.removeEventListener('pointermove',onMove);document.removeEventListener('visibilitychange',restart);reduced.removeEventListener?.('change',restart);el.removeEventListener('webglcontextlost',onLost);if(!lost){gl.deleteBuffer(buffer);gl.deleteProgram(program)}};
+  },[mobile,variant]);
+  return <canvas ref={canvas} aria-hidden="true" className={className} style={{position:variant==='intro'?'absolute':'fixed',inset:0,width:'100%',height:'100%',pointerEvents:'none',zIndex:-1,opacity:ready?1:0}}/>;
+}
+
+export function LightStream({variant='flow'}={}){const id=useId().replace(/:/g,'');return <><EnergyField mobile variant={variant}/><svg className="precision-stream" style={{opacity:.16}} aria-hidden="true" viewBox="0 0 400 1200" preserveAspectRatio="none"><defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#c6ff2e" stopOpacity=".04"/><stop offset=".36" stopColor="#c6ff2e" stopOpacity=".75"/><stop offset=".72" stopColor="#a8e61d" stopOpacity=".26"/><stop offset="1" stopColor="#c6ff2e" stopOpacity=".04"/></linearGradient></defs><g fill="none" stroke={'url(#'+id+')'}><path className="precision-stream-halo" d="M345 -80 C420 130 56 120 166 330 S470 535 255 710 S-22 930 126 1260" strokeWidth="26"/>{Array.from({length:9},(_,i)=><path key={i} d={'M'+(345+i*4)+' -80 C'+(420+i*8)+' 130 '+(56+i*3)+' 120 '+(166+i*3)+' 330 S'+(470-i*4)+' 535 '+(255+i*5)+' 710 S'+(-22+i*3)+' 930 '+(126+i*4)+' 1260'} strokeWidth={i===3?2:.65} opacity={i===3?.9:.2+i*.04}/>)}</g></svg></>}
 export function PrecisionHeading({kicker,first,accent,subtitle}){return <header className="precision-heading"><p className="precision-kicker">{kicker}</p><h2>{first}{accent==='.'?<span>.</span>:<> <em>{accent}</em></>}</h2><p>{subtitle}</p></header>}
 export function WorkoutArtwork(){return <div className="precision-workout-art cinematic-athlete" aria-hidden="true"><img src={athlete} alt="" draggable="false"/></div>}
 export function RestDial({remaining,total}){const frac=Math.min(1,Math.max(0,remaining/Math.max(1,total)));return <svg className="precision-rest-dial" viewBox="0 0 64 64" aria-label={'Rest: '+remaining+' seconds'} role="img"><circle cx="32" cy="32" r="27" stroke="#ffffff19" strokeWidth="4" fill="none"/><circle cx="32" cy="32" r="27" stroke="#c6ff2e" strokeWidth="4" fill="none" strokeLinecap="round" strokeDasharray={2*Math.PI*27} strokeDashoffset={2*Math.PI*27*(1-frac)} transform="rotate(-90 32 32)"/><text x="32" y="36" textAnchor="middle" fill="#f5f5f2" fontSize="13" fontWeight="700">{Math.floor(remaining/60)}:{String(remaining%60).padStart(2,'0')}</text></svg>}
