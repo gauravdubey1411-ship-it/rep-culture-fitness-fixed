@@ -3,10 +3,11 @@ import {Capacitor} from '@capacitor/core';
 import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/camera';
 import {resizePhoto} from './src/online-ai.js';
 import {IntelligenceHero,IntelligenceTopics} from './src/rep-intelligence.jsx';
+import {LightStream, PrecisionHeading, ActivityOverview, RestDial, WorkoutArtwork} from './src/precision.jsx';
 import {progressionAdvice,recoveryAdvice} from './src/local-coach.js';
 import {remainingSeconds,validSet,workoutStreak,validateDraft,validateBackup} from './src/reliability.js';
 import { Menu, Scan } from 'lucide-react';
-import { PrismStudio, ChromeMark, PrismSplash, SideMenu, BodyLab, TrainingCalendar, Hydration, applyPrism, DEFAULT_PRISM, SplitEditor } from './src/prism.jsx';
+import { ChromeMark, PrismSplash, SideMenu, BodyLab, TrainingCalendar, Hydration, applyPrism, DEFAULT_PRISM, SplitEditor } from './src/prism.jsx';
 import {
   Home,
   Dumbbell,
@@ -941,7 +942,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
     experienceLevel: saved?.draft?.experienceLevel || 'Beginner',
     trainingDaysPerWeek: saved?.draft?.trainingDaysPerWeek || '4',
     trainingLocation: saved?.draft?.trainingLocation || 'Gym',
-    priority: saved?.draft?.priority || 'Balanced', diet: saved?.draft?.diet || 'No preference', budget: saved?.draft?.budget || '', sleepHours: saved?.draft?.sleepHours || '', preferredSplit: saved?.draft?.preferredSplit || 'Auto', sessionMinutes: saved?.draft?.sessionMinutes || '60', designLanguage:saved?.draft?.designLanguage||'glass'
+    priority: saved?.draft?.priority || 'Balanced', diet: saved?.draft?.diet || 'No preference', budget: saved?.draft?.budget || '', sleepHours: saved?.draft?.sleepHours || '', preferredSplit: saved?.draft?.preferredSplit || 'Auto', sessionMinutes: saved?.draft?.sessionMinutes || '60'
   }));
 
   const [equipment, setEquipment] = useState(
@@ -999,43 +1000,33 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
     });
   };
 
-  const fieldClass =
-    'w-full h-12 rounded-xl px-3 text-sm bg-white/5 border border-white/10 outline-none focus:border-white/40';
+  const fieldClass = 'precision-field';
 
-  const labelClass = 'block text-xs text-white/60 mb-2';
+  const labelClass = 'precision-label';
 
   return (
-    <div className="min-h-[100dvh] w-full flex items-center justify-center bg-[#08090b] text-white px-4 py-8">
-      <div className="w-full max-w-[460px] space-y-6">
+    <div className="precision-onboarding"><LightStream/><div className="precision-onboarding-inner">
 
-        <div className="flex items-center gap-2">
-          <div className="h-10 w-10 rounded-xl bg-white/10 flex items-center justify-center">
-            <Dumbbell className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-sm font-bold tracking-widest">REP CULTURE</p>
-            <p className="text-[10px] text-white/40">ATHLETE ONBOARDING</p>
-          </div>
-        </div>
+        <header className="precision-onboard-brand"><ChromeMark/><div><strong>REP CULTURE</strong><small>ATHLETE ONBOARDING</small></div><span className="precision-step-number">0{step+1} / 05</span></header>
 
-        <div className="flex gap-2">
+        <div className="precision-steps" role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={5} aria-valuenow={step+1}>
           {[0, 1, 2, 3, 4].map(n => (
             <div
               key={n}
               className={`h-1.5 flex-1 rounded-full ${
-                n <= step ? 'bg-white' : 'bg-white/15'
+                n <= step ? 'precision-step-active' : 'precision-step-inactive'
               }`}
             />
           ))}
         </div>
 
-        <div className="glass-panel rounded-[28px] p-5 space-y-5">
+        <div className="precision-onboard-form" key={step}>
 
           {step === 0 && (
             <>
               <div>
                 <p className="text-xs text-white/40">01 / IDENTITY</p>
-                <h1 className="text-2xl font-bold mt-2">Meet your athlete.</h1>
+                <h1 className="text-2xl font-bold mt-2">Meet your <em>athlete.</em></h1>
                 <p className="text-sm text-white/50 mt-1">
                   Let's start with the basics.
                 </p>
@@ -1073,7 +1064,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
             <>
               <div>
                 <p className="text-xs text-white/40">02 / BODY METRICS</p>
-                <h1 className="text-2xl font-bold mt-2">Know your baseline.</h1>
+                <h1 className="text-2xl font-bold mt-2">Know your <em>baseline.</em></h1>
                 <p className="text-sm text-white/50 mt-1">
                   These values help track your progress.
                 </p>
@@ -1099,7 +1090,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
             <>
               <div>
                 <p className="text-xs text-white/40">03 / YOUR GOALS</p>
-                <h1 className="text-2xl font-bold mt-2">Build your direction.</h1>
+                <h1 className="text-2xl font-bold mt-2">Build your <em>direction.</em></h1>
               </div>
 
               <label className={labelClass}>
@@ -1156,7 +1147,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
             <>
               <div>
                 <p className="text-xs text-white/40">04 / EQUIPMENT</p>
-                <h1 className="text-2xl font-bold mt-2">Your training setup.</h1>
+                <h1 className="text-2xl font-bold mt-2">Your training <em>setup.</em></h1>
                 <p className="text-sm text-white/50 mt-1">
                   Select everything you can access.
                 </p>
@@ -1170,8 +1161,8 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
                     onClick={() => toggleEquipment(item)}
                     className={`rounded-xl px-3 py-3 text-xs border ${
                       equipment.includes(item)
-                        ? 'bg-white text-black border-white'
-                        : 'bg-white/5 text-white border-white/10'
+                        ? 'precision-equipment-selected'
+                        : 'precision-equipment-unselected'
                     }`}
                   >
                     {equipment.includes(item) ? '✓ ' : '+ '}
@@ -1182,14 +1173,14 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
             </>
           )}
 
-          {step === 4 && <div className="space-y-4"><p className="prism-kicker">05 / YOUR LIFESTYLE</p><h1 className="text-2xl font-bold">Make it yours.</h1>{[['priority','Priority muscle',['Balanced','Chest','Back','Shoulders','Arms','Legs']],['preferredSplit','Preferred split',['Auto','Push / Pull / Legs','Upper / Lower','Arnold-style','Full Body']],['sessionMinutes','Minutes per session',['30','45','60','75']],['diet','Diet',['No preference','Vegetarian','Vegan','Eggetarian','Non-vegetarian']],['designLanguage','Visual language',['glass','flat','neumo','skeuo','minimal','brutal','drawn']]].map(([k,label,opts])=><label className={labelClass} key={k}>{label}<select className={fieldClass} value={draft[k]} onChange={e=>update(k,e.target.value)}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}{[['budget','Daily food budget (₹, optional)'],['sleepHours','Typical sleep hours (optional)']].map(([k,l])=><label key={k} className={labelClass}>{l}<input className={fieldClass} type="number" min="0" value={draft[k]} onChange={e=>update(k,e.target.value)}/></label>)}</div>}
+          {step === 4 && <div className="space-y-4"><p className="prism-kicker">05 / YOUR LIFESTYLE</p><h1 className="text-2xl font-bold">Make it <em>yours.</em></h1>{[['priority','Priority muscle',['Balanced','Chest','Back','Shoulders','Arms','Legs']],['preferredSplit','Preferred split',['Auto','Push / Pull / Legs','Upper / Lower','Arnold-style','Full Body']],['sessionMinutes','Minutes per session',['30','45','60','75']],['diet','Diet',['No preference','Vegetarian','Vegan','Eggetarian','Non-vegetarian']]].map(([k,label,opts])=><label className={labelClass} key={k}>{label}<select className={fieldClass} value={draft[k]} onChange={e=>update(k,e.target.value)}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}{[['budget','Daily food budget (₹, optional)'],['sleepHours','Typical sleep hours (optional)']].map(([k,l])=><label key={k} className={labelClass}>{l}<input className={fieldClass} type="number" min="0" value={draft[k]} onChange={e=>update(k,e.target.value)}/></label>)}</div>}
           {error && (
             <p className="text-xs text-red-400">{error}</p>
           )}
 
           <button
             onClick={next}
-            className="btn-accent w-full h-12 rounded-xl font-semibold text-sm"
+            className="btn-accent precision-continue"
           >
             {step === 4 ? 'Complete Setup' : 'Continue'}
             <ArrowRight className="inline w-4 h-4 ml-2" />
@@ -1209,9 +1200,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
           )}
         </div>
 
-        <p className="text-center text-[10px] text-white/35">
-          YOUR BODY. YOUR DISCIPLINE. YOUR CULTURE.
-        </p>
+        <p className="precision-onboard-foot">YOUR BODY. YOUR DISCIPLINE. YOUR CULTURE.</p>
       </div>
     </div>
   );
@@ -1302,10 +1291,10 @@ function VolumeLineChart({ history, unit }) {
 export default function App() {
   const [state, setState] = useState(() => loadState());
   const [tab, setTab] = useState('home');
-  const [menuOpen,setMenuOpen]=useState(false),[splash,setSplash]=useState(true),[studioOpen,setStudioOpen]=useState(false),[calendarOpen,setCalendarOpen]=useState(false),[splitEditorOpen,setSplitEditorOpen]=useState(false);
+  const [menuOpen,setMenuOpen]=useState(false),[splash,setSplash]=useState(true),[calendarOpen,setCalendarOpen]=useState(false),[splitEditorOpen,setSplitEditorOpen]=useState(false);
   useEffect(()=>{const t=setTimeout(()=>setSplash(false),1350);return()=>clearTimeout(t)},[]);
   useEffect(()=>applyPrism({...DEFAULT_PRISM,...state.prism}),[state.prism]);
-  useEffect(()=>{const close=e=>{if(e.key==='Escape'){setMenuOpen(false);setStudioOpen(false);setCalendarOpen(false);setSplitEditorOpen(false)}};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close)},[]);
+  useEffect(()=>{const close=e=>{if(e.key==='Escape'){setMenuOpen(false);setCalendarOpen(false);setSplitEditorOpen(false)}};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close)},[]);
   const [aiSubTab, setAiSubTab] = useState('coach');
   const [recommendDays, setRecommendDays] = useState(String(state.profile.trainingDaysPerWeek||4));
   const [recommendGoal, setRecommendGoal] = useState(state.profile.goal||'Muscle gain');
@@ -1372,11 +1361,11 @@ export default function App() {
 
   // Sync theme attributes to <html>
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', state.theme || 'obsidian');
-    document.documentElement.setAttribute('data-blur', state.blurLevel || 'standard');
+    document.documentElement.setAttribute('data-theme', 'obsidian');
+    document.documentElement.setAttribute('data-blur', 'standard');
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', state.theme === 'ivory' ? '#f0ede6' : state.theme === 'graphite' ? '#111318' : '#070709');
+      metaTheme.setAttribute('content', '#050506');
     }
   }, [state.theme, state.blurLevel]);
 
@@ -1792,16 +1781,16 @@ export default function App() {
 
     // Background obsidian gradient
     const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#171920');
-    bg.addColorStop(0.5, '#090a0d');
-    bg.addColorStop(1, '#040406');
+    bg.addColorStop(0, '#171d09');
+    bg.addColorStop(0.5, '#050506');
+    bg.addColorStop(1, '#050506');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
     // Subtle light orbs
     const g1 = ctx.createRadialGradient(140, 120, 10, 140, 120, 320);
-    g1.addColorStop(0, 'rgba(200,205,214,0.22)');
-    g1.addColorStop(1, 'rgba(200,205,214,0)');
+    g1.addColorStop(0, 'rgba(198,255,46,0.20)');
+    g1.addColorStop(1, 'rgba(198,255,46,0)');
     ctx.fillStyle = g1;
     ctx.fillRect(0, 0, W, H);
 
@@ -2009,7 +1998,7 @@ export default function App() {
     setState(prev => ({
       ...prev,
       onboardingCompleted: true, onboardingDraft:null,
-      prism:{...DEFAULT_PRISM,...prev.prism,language:profile.designLanguage||'glass'},
+      prism:{...DEFAULT_PRISM,motion:prev.prism?.motion||'full',performance:prev.prism?.performance||'balanced'},
       activeDayIndex:0,
       split:rec?.days?.length?rec:prev.split,
       profile: {
@@ -2039,15 +2028,15 @@ export default function App() {
   // ============================================================================
 
   return (
-    <div className="rc-shell flex justify-center">
+    <div className="rc-shell flex justify-center"><LightStream/>
       <Toast message={toast} />
       {storageError&&<div className="rc-storage-warning" role="alert">Unable to save locally. Keep the app open and export a backup before closing.</div>}
 
       <div className="w-full max-w-[460px] min-h-[100dvh] relative px-4 pt-3 pb-36">
         {/* Top Bar */}
         <header className="prism-header"><button className="prism-icon glass-soft" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={22}/></button><div className="prism-brand"><ChromeMark/><div><h1>REP CULTURE</h1><small>More than a workout.</small></div></div><button className="prism-icon glass-soft" aria-label="Edit athlete profile" onClick={()=>setTab('profile')}>{String(state.profile.name||'A').trim().slice(0,1).toUpperCase()}</button></header>
-        <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==='studio')setStudioOpen(true);else if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('home');setShowMealModal(true)}else if(id==='creator')setShowShareModal(true);else setTab(id)}}/>
-        <BottomSheet open={studioOpen} title="Personalization studio" onClose={()=>setStudioOpen(false)}>{studioOpen&&<PrismStudio value={state.prism||DEFAULT_PRISM} onApply={prism=>{setState(p=>({...p,prism}));setStudioOpen(false);showToast('Design applied')}}/>}</BottomSheet>
+        <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('home');setShowMealModal(true)}else if(id==='creator')setShowShareModal(true);else setTab(id)}}/>
+
         <BottomSheet open={calendarOpen} title="Training calendar" onClose={()=>setCalendarOpen(false)}><TrainingCalendar history={state.history} split={state.split} activeIndex={state.activeDayIndex} plan={state.calendarPlan||{}} onPlan={(d,entry)=>setState(p=>{let next={...p.calendarPlan};if(entry)next[d]=entry;else delete next[d];return {...p,calendarPlan:next}})} onSelectDay={id=>{if(sessionActive){showToast('Finish your active workout first');return}let idx=state.split.days.findIndex(d=>d.id===id);if(idx<0){showToast('That split day no longer exists');return}setState(p=>({...p,activeDayIndex:idx}));setCalendarOpen(false);setTab('workout')}}/></BottomSheet>
         <BottomSheet open={splitEditorOpen} title="Custom split editor" onClose={()=>setSplitEditorOpen(false)}>{splitEditorOpen&&<SplitEditor split={state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
@@ -2055,8 +2044,8 @@ export default function App() {
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
           <main className="space-y-4 animate-enter">
-            <div className="prism-greeting"><p className="prism-kicker">TODAY / YOUR DISCIPLINE</p><h2>Ready, {state.profile.name}?</h2><small>{new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</small></div>
-            <section className="glass-panel rounded-[28px] p-5 prism-mission"><div className="prism-orbit" aria-hidden="true"><i/><i/><i/></div><p className="prism-kicker">TODAY'S MISSION</p>
+            <PrecisionHeading kicker="01 / YOUR DAILY MISSION" first="Today’s" accent="Mission." subtitle={`Ready, ${state.profile.name}? Build your strongest self.`}/>
+            <section className="glass-panel rounded-[28px] p-5 prism-mission"><WorkoutArtwork/><p className="precision-ready"><span/> {sessionActive?"IN SESSION":"NEXT SESSION"}</p>
               <div className="flex items-center justify-between text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                 <span className="uppercase tracking-[0.12em]">Up Next · {state.split.name}</span>
                 <span className="tabular-nums">
@@ -2229,7 +2218,7 @@ export default function App() {
 
         {/* ===================== TAB 2: WORKOUT ===================== */}
         {tab === 'workout' && (
-          <main className="space-y-3.5 animate-enter">
+          <main className="space-y-3.5 animate-enter precision-workout"><PrecisionHeading kicker="02 / TRAINING" first="Train with" accent="intent." subtitle="Every set counts."/>
             {/* Day selector pills */}
             <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
               {state.split.days.map((d, idx) => {
@@ -2317,7 +2306,7 @@ export default function App() {
               const ex = EXERCISE_MAP[row.exerciseId];
               if (!ex) return null;
               return (
-                <section key={row.rowId} className="glass-panel rounded-[24px] p-4">
+                <section key={row.rowId} className="glass-panel precision-exercise p-4">
                   <div className="flex items-start justify-between gap-2 mb-1">
                     <div>
                       <div className="flex items-center gap-1.5 flex-wrap">
@@ -2364,7 +2353,7 @@ export default function App() {
                       <div
                         key={s.id}
                         className={`grid grid-cols-[26px_1fr_62px_50px_48px_36px] gap-1.5 items-center rounded-xl p-1 transition ${
-                          s.done ? 'bg-emerald-500/15 ring-1 ring-emerald-400/35' : ''
+                          s.done ? 'precision-set-complete' : 'precision-set-pending'
                         }`}
                       >
                         <button
@@ -2405,7 +2394,7 @@ export default function App() {
                         <button
                           onClick={() => toggleSetDone(row.rowId, s.id)}
                           className={`h-9 w-9 rounded-lg flex items-center justify-center transition active:scale-90 ${
-                            s.done ? 'bg-emerald-400 text-black' : 'glass-soft'
+                            s.done ? 'precision-check-complete' : 'glass-soft'
                           }`}
                           aria-label={s.done?"Undo completed set":"Complete set"} aria-pressed={s.done}
                         >
@@ -2698,7 +2687,7 @@ export default function App() {
         {tab==='body'&&<main className="animate-enter"><BodyLab profile={state.profile} logs={state.bodyLogs||[]} onSave={log=>setState(p=>({...p,bodyLogs:[log,...(p.bodyLogs||[])]}))}/></main>}
         {/* ===================== TAB 4: PROGRESS ===================== */}
         {tab === 'progress' && (
-          <main className="space-y-4 animate-enter">
+          <main className="space-y-4 animate-enter"><PrecisionHeading kicker="05 / PERFORMANCE" first="Progress" accent="." subtitle="Compounding over time."/><ActivityOverview history={state.history}/>
             {/* KPI cards */}
             <section className="grid grid-cols-2 gap-2.5">
               <div className="glass-panel rounded-[22px] p-4">
@@ -2853,49 +2842,8 @@ export default function App() {
         {/* ===================== TAB 5: PROFILE ===================== */}
         {tab === 'profile' && (
           <main className="space-y-4 animate-enter">
-            <section className="glass-panel rounded-[24px] p-4"><h3 className="font-semibold">Personalization studio</h3><p className="text-xs mt-2">Seven design languages, accent, motion and flashlight mode.</p><button className="btn-accent w-full rounded-xl py-3 mt-3" onClick={()=>setStudioOpen(true)}>Open studio</button></section>
-            {/* Theme Studio */}
-            <section className="glass-panel rounded-[24px] p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <Palette className="w-4 h-4" />
-                <h3 className="text-sm font-semibold">Theme Studio</h3>
-              </div>
-              <div className="grid grid-cols-3 gap-2 mb-3">
-                {[
-                  { id: 'obsidian', label: 'Obsidian', swatch: 'linear-gradient(135deg,#070709,#262830)' },
-                  { id: 'graphite', label: 'Graphite', swatch: 'linear-gradient(135deg,#1d222c,#475569)' },
-                  { id: 'ivory', label: 'Ivory', swatch: 'linear-gradient(135deg,#f5f2eb,#cbd5e1)' }
-                ].map((t) => (
-                  <button
-                    key={t.id}
-                    onClick={() => setState((prev) => ({ ...prev, theme: t.id }))}
-                    className={`rounded-2xl p-2 text-center transition ${
-                      state.theme === t.id ? 'ring-2 ring-current' : 'glass-soft'
-                    }`}
-                  >
-                    <div className="h-8 rounded-xl mb-1.5 border border-white/20" style={{ background: t.swatch }} />
-                    <div className="text-[11px] font-medium">{t.label}</div>
-                  </button>
-                ))}
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>Glass Blur Intensity</span>
-                <div className="flex gap-1">
-                  {['deep', 'standard', 'eco'].map((lvl) => (
-                    <button
-                      key={lvl}
-                      onClick={() => setState((prev) => ({ ...prev, blurLevel: lvl }))}
-                      className={`px-2.5 py-1 rounded-full text-[10px] font-semibold capitalize ${
-                        state.blurLevel === lvl ? 'btn-accent' : 'glass-soft'
-                      }`}
-                    >
-                      {lvl}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </section>
-
+            <PrecisionHeading kicker="06 / ATHLETE PROFILE" first="Your" accent="identity." subtitle="Training preferences and app performance."/>
+            <section className="glass-panel p-4"><h3 className="text-base font-semibold">Motion & accessibility</h3><p className="text-sm mt-2 text-[var(--text-secondary)]">One signature design. Adjust motion and rendering for your device.</p><div className="grid grid-cols-2 gap-3 mt-3">{[['motion','Motion',['full','reduced','off']],['performance','Performance',['full','balanced','lite']]].map(([key,label,opts])=><label key={key} className="prism-field">{label}<select value={state.prism?.[key]||DEFAULT_PRISM[key]} onChange={e=>setState(v=>({...v,prism:{...DEFAULT_PRISM,...v.prism,[key]:e.target.value}}))}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}</div></section>
             {/* Athlete Settings */}
             <section className="glass-panel rounded-[24px] p-4 space-y-3">
               <div className="flex items-center justify-between">
@@ -3116,7 +3064,7 @@ export default function App() {
           <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-32px)] max-w-[428px]">
             <div className="glass-dock rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <Clock className="w-4 h-4 shrink-0" />
+                <RestDial remaining={restRemaining} total={restTotal}/>
                 <div>
                   <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Rest Timer</div>
                   <div className="text-sm font-bold tabular-nums leading-tight">{formatTimer(restRemaining)}</div>
