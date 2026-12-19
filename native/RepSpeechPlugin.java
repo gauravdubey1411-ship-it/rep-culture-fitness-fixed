@@ -60,6 +60,7 @@ public class RepSpeechPlugin extends Plugin {
   }catch(Exception e){if(active!=null)finish(null,"Could not start voice recognition.");else call.reject("Could not start voice recognition.");}
  });}
  private void finish(String text,String error){PluginCall call=active;active=null;if(recognizer!=null){recognizer.destroy();recognizer=null;}if(call==null)return;if(text==null||text.trim().isEmpty())call.reject(error);else{JSObject out=new JSObject();out.put("text",text);call.resolve(out);}}
+ @PluginMethod public void stop(PluginCall call){getActivity().runOnUiThread(()->{if(active!=null)finish(null,"Voice stopped.");if(tts!=null)tts.stop();call.resolve();});}
  @PluginMethod public void speak(PluginCall call){getActivity().runOnUiThread(()->{String text=call.getString("text","");if(!ttsReady||tts==null||text.isEmpty()){call.reject("Voice output not available.");return;}Locale loc=Locale.forLanguageTag(call.getString("language","en-IN"));if(tts.setLanguage(loc)<0){call.reject("Voice language not installed.");return;}if(tts.speak(text,TextToSpeech.QUEUE_FLUSH,null,"rep-reply")==TextToSpeech.ERROR){call.reject("Voice output failed.");return;}call.resolve();});}
  @Override protected void handleOnDestroy(){getActivity().runOnUiThread(()->{if(active!=null)finish(null,"Voice session closed.");if(tts!=null){tts.stop();tts.shutdown();tts=null;}});super.handleOnDestroy();}
 }
