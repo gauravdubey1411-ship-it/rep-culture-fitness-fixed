@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {jointAngle,countFrame,emptyCounter,estimateAngle} from '../src/rep-form-engine.js';
+test('angles and confidence',()=>{assert.equal(jointAngle({x:0,y:1},{x:0,y:0},{x:1,y:0}),90);assert.equal(estimateAngle([], 'curl'),null);assert.equal(jointAngle({x:0,y:0},{x:0,y:0},{x:1,y:0}),null)});
+test('rep counts require high-low-high and stable frames',()=>{let s=emptyCounter();for(const [i,a] of [155,155,60,60,155,155].entries())s=countFrame(s,a,'curl',i*150);assert.equal(s.count,1);s=countFrame(s,null,'curl',1000);assert.equal(s.phase,'seek');assert.equal(s.count,1)});
