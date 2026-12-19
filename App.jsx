@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {Capacitor,registerPlugin} from '@capacitor/core';
-import {parseCommand,resolveRow,validNumber,localInsights} from './src/rep-agent.js';
+import {parseCommand,resolveRow,validNumber,localInsights,estimateVoiceMeal} from './src/rep-agent.js';
 const RepSpeech=registerPlugin('RepSpeech');
 import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/camera';
 import {endpointURL,contextFor,conversation,requestAI,resizePhoto,validMeal} from './src/online-ai.js';
@@ -1366,14 +1366,14 @@ export default function App() {
 
   // AI chat input
   const [chatInput, setChatInput] = useState('');
-  const [voiceBusy,setVoiceBusy]=useState(false),[voiceLanguage,setVoiceLanguage]=useState('en-IN'),[voiceReply,setVoiceReply]=useState(true);
+  const [voiceBusy,setVoiceBusy]=useState(false),[voiceLanguage,setVoiceLanguage]=useState('en-IN'),[voiceReply,setVoiceReply]=useState(true),[voiceAuto,setVoiceAuto]=useState(false),[pendingVoiceMeal,setPendingVoiceMeal]=useState(null);
   const voiceLock=useRef(false),lastVoiceRow=useRef(null),lastVoiceUndo=useRef(null),latestSend=useRef(null);
   const speakReply=async text=>{if(!voiceReply)return;try{if(Capacitor.isNativePlatform())await RepSpeech.speak({text,language:voiceLanguage});else if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(text);u.lang=voiceLanguage;window.speechSynthesis.speak(u)}}catch{/* speech output optional */}};
   const listenVoice=async()=>{if(voiceLock.current||aiLock.current)return;voiceLock.current=true;setVoiceBusy(true);setAiError('');try{
     let text;
     if(Capacitor.isNativePlatform()){const r=await RepSpeech.listen({language:voiceLanguage,offline:!navigator.onLine});text=r.text}
     else {const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech)throw Error('Speech recognition is not supported here. Use the Android app or type your command.');if(!navigator.onLine)throw Error('Offline speech is available only on supported Android devices.');text=await new Promise((resolve,reject)=>{const r=new Speech();r.lang=voiceLanguage;r.interimResults=false;r.maxAlternatives=1;r.onresult=e=>resolve(e.results[0][0].transcript);r.onerror=e=>reject(Error('Voice recognition: '+e.error));r.onend=()=>reject(Error('No speech detected.'));r.start()})}
-    if(!text?.trim())throw Error('No speech detected.');setChatInput(text); // Review transcript before execution, avoiding incorrect set/meal writes.
+    if(!text?.trim())throw Error('No speech detected.');setChatInput(text);if(voiceAuto){voiceLock.current=false;await latestSend.current?.(text)} // Opt-in hands-free mode; meal estimates still require confirmation.
   }catch(e){setAiError(e.message||'Microphone unavailable.')}finally{voiceLock.current=false;setVoiceBusy(false)}};
 
   const [network,setNetwork]=useState(navigator.onLine),[aiMode,setAiMode]=useState('auto'),[aiConfig,setAiConfig]=useState({url:import.meta.env.VITE_REP_AI_URL||'',code:''}),[shareContext,setShareContext]=useState(false),[connected,setConnected]=useState(false),[aiBusy,setAiBusy]=useState(false),[aiError,setAiError]=useState(''),[photoData,setPhotoData]=useState(''),[photoBusy,setPhotoBusy]=useState(false),[photoResult,setPhotoResult]=useState(null),[photoError,setPhotoError]=useState('');
@@ -1742,7 +1742,9 @@ export default function App() {
     if(cmd.type==='weight'||cmd.type==='measurement'){const weight=cmd.type==='weight';const value=weight?cmd.kg:cmd.cm;if(!validNumber(value,weight?15:5,weight?500:300))return 'That measurement is outside the supported range. Check your units.';const log={id:uid(),date:day,[weight?'weight':cmd.field]:Math.round(value*100)/100};commit({bodyLogs:[log,...(state.bodyLogs||[])],...(weight?{profile:{...state.profile,bodyWeightKg:log.weight}}:{})});return 'Saved '+(weight?'body weight: '+log.weight+' kg':cmd.field+': '+log[cmd.field]+' cm')+'.'}
     if(cmd.type==='water'){if(!validNumber(cmd.ml,1,3000))return 'Enter the water amount between 1 and 3000 ml.';const total=(Number(state.hydration?.[day])||0)+cmd.ml;commit({hydration:{...state.hydration,[day]:total}});return 'Logged '+cmd.ml+' ml water. Today: '+total+' ml.'}
     if(cmd.type==='sleep'){if(!validNumber(cmd.hours,0,24))return 'Enter sleep hours from 0 to 24.';commit({recoveryLogs:{...state.recoveryLogs,[day]:{...state.recoveryLogs?.[day],sleepHours:cmd.hours}},profile:{...state.profile,sleepHours:cmd.hours}});return 'Logged '+cmd.hours+' hours of sleep for today.'}
-    if(cmd.type==='meal'){setMealText(cmd.description);setMealDraft({name:cmd.description,calories:'',protein:'',carbs:'',fat:'',note:'Review portions and nutrition before saving.'});setPhotoResult(null);setPhotoData('');setMealPhotoUrl('');setMealPhotoName('');setShowMealModal(true);return 'Opened your meal for review. Estimate or enter its nutrition, then save.'}
+    if(cmd.type==='confirmMeal'){if(!pendingVoiceMeal)return 'There is no pending meal estimate.';const m=pendingVoiceMeal;const now=new Date();commit({meals:[{...m,id:uid(),date:day,time:now.toTimeString().slice(0,5),source:'voice-estimate-reviewed'},...state.meals],xp:state.xp+15});setPendingVoiceMeal(null);return 'Meal saved: '+m.name+', estimated '+m.calories+' calories and '+m.protein+' grams protein.'}
+    if(cmd.type==='cancelMeal'){setPendingVoiceMeal(null);return 'Meal estimate discarded.'}
+    if(cmd.type==='meal'){setPendingVoiceMeal(null);const estimate=estimateVoiceMeal(cmd.description);if(estimate){setPendingVoiceMeal(estimate);return 'Estimated '+estimate.calories+' calories, '+estimate.protein+' g protein, '+estimate.carbs+' g carbs and '+estimate.fat+' g fat. '+estimate.note+' Say confirm meal or cancel meal.'}setMealText(cmd.description);setMealDraft({name:cmd.description,calories:'',protein:'',carbs:'',fat:'',note:'Review portions and nutrition before saving.'});setPhotoResult(null);setPhotoData('');setMealPhotoUrl('');setMealPhotoName('');setShowMealModal(true);return 'Opened your meal for review. Estimate or enter its nutrition, then save.'}
     if(cmd.type==='undo'){const last=lastVoiceUndo.current;if(!sessionActive||!last)return 'No voice-logged set to undo in this session.';const row=sessionRows.find(r=>r.rowId===last.rowId);if(!row||last.sets.some(x=>!row.sets.some(y=>y.id===x.id&&y.done&&y.weightDisplay===x.after.weightDisplay&&y.reps===x.after.reps)))return 'The set has changed. Edit it in Workout instead.';const rows=sessionRows.map(r=>r.rowId!==row.rowId?r:{...r,sets:r.sets.map(x=>last.sets.find(y=>y.id===x.id)?.before||x)});commit({}, {rows,draft:{...snapshot().activeSessionDraft,rows}});lastVoiceUndo.current=null;return 'Undid the last voice-logged set entry.'}
     if(cmd.type==='set'){
       if(!sessionActive)return 'Start your workout first, then tell me the exercise, weight and reps.';
@@ -1780,6 +1782,8 @@ export default function App() {
     }catch(e){setAiError((e.message||'Online AI failed.')+' Local coaching is still available.');setChatInput(text)}
     finally{aiLock.current=false;setAiBusy(false)}
   };
+
+  latestSend.current=sendCoachPrompt;
 
   // Meal helpers
   const quickAddMealPreset = (preset) => {
@@ -2609,7 +2613,7 @@ export default function App() {
                   <div ref={chatEndRef} />
                 </div>
 
-                <div className="glass-soft rounded-2xl p-3 space-y-2"><p className="text-xs font-semibold">REP Voice & Actions</p><div className="flex gap-2 flex-wrap items-center"><button className="btn-accent px-3 py-2 rounded-xl text-xs" disabled={voiceBusy||aiBusy} onClick={listenVoice}>{voiceBusy?'Listening…':'🎙 Speak'}</button><select aria-label="Voice language" value={voiceLanguage} onChange={e=>setVoiceLanguage(e.target.value)} className="glass-soft rounded-xl text-xs p-2"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option><option value="te-IN">Telugu</option></select><label className="text-xs flex gap-1 items-center"><input type="checkbox" checked={voiceReply} onChange={e=>setVoiceReply(e.target.checked)}/> Speak replies</label></div><p className="text-xs">Review the transcript and tap Send. Offline action commands currently understand English; recognition languages depend on your device.</p><p className="text-xs">{localInsights(state,localDay).join(' ')}</p></div>
+                <div className="glass-soft rounded-2xl p-3 space-y-2"><p className="text-xs font-semibold">REP Voice & Actions</p><div className="flex gap-2 flex-wrap items-center"><button className="btn-accent px-3 py-2 rounded-xl text-xs" disabled={voiceBusy||aiBusy} onClick={listenVoice}>{voiceBusy?'Listening…':'🎙 Speak'}</button><select aria-label="Voice language" value={voiceLanguage} onChange={e=>setVoiceLanguage(e.target.value)} className="glass-soft rounded-xl text-xs p-2"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option><option value="te-IN">Telugu</option></select><label className="text-xs flex gap-1 items-center"><input type="checkbox" checked={voiceReply} onChange={e=>setVoiceReply(e.target.checked)}/> Speak replies</label><label className="text-xs flex gap-1 items-center"><input type="checkbox" checked={voiceAuto} onChange={e=>setVoiceAuto(e.target.checked)}/> Auto-send voice commands</label></div><p className="text-xs">Review the transcript and tap Send, or enable auto-send. Offline action commands currently understand English; speech recognition languages depend on your device. Online speech may use your device provider.</p><p className="text-xs">{localInsights(state,localDay).join(' ')}</p>{pendingVoiceMeal&&<div className="glass-panel p-3 rounded-xl space-y-2"><p className="text-xs">Review {pendingVoiceMeal.name} · {pendingVoiceMeal.calories} kcal · {pendingVoiceMeal.protein} g protein</p><div className="flex gap-2"><button className="btn-accent px-3 py-2 rounded-xl text-xs" onClick={()=>sendCoachPrompt('confirm meal')}>Confirm meal</button><button className="glass-soft px-3 py-2 rounded-xl text-xs" onClick={()=>sendCoachPrompt('cancel meal')}>Discard</button></div></div>}</div>
                 {/* Input bar */}
                 <div className="glass-panel rounded-full p-1.5 pl-4 flex items-center gap-2">
                   <input
