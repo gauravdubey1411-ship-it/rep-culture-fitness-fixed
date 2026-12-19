@@ -19,11 +19,6 @@ export function useProduct(product){
  const [config,setConfig]=useState(null);
  useEffect(()=>{let active=true,c;const sync=()=>{c?.abort();c=new AbortController();const own=c;readProduct(product,own.signal).then(v=>{if(active&&!own.signal.aborted)setConfig(v)}).catch(()=>{})};sync();window.addEventListener('online',sync);const id=setInterval(sync,300000);return()=>{active=false;c?.abort();clearInterval(id);window.removeEventListener('online',sync)}},[product]);return config;
 }
-export async function readRemoteFlags(signal){
- if(!URL_VALUE||!PUBLIC_KEY)return null;
- const u=new URL('/rest/v1/feature_flags',URL_VALUE);if(u.protocol!=='https:')return null;u.searchParams.set('select','name,enabled');
- const r=await fetch(u,{headers:{apikey:PUBLIC_KEY},cache:'no-store',signal});if(!r.ok)return null;const rows=await r.json();return Object.fromEntries(rows.map(x=>[x.name,x.enabled]));
-}
 function isNewerVersion(remote,current){const valid=/^\d+\.\d+\.\d+$/;if(!valid.test(remote)||!valid.test(current))return false;const a=remote.split('.').map(Number),b=current.split('.').map(Number);for(let i=0;i<3;i++){if(a[i]!==b[i])return a[i]>b[i]}return false}
 export default function ControlAnnouncement(){
  const data=useProduct('rep-app'),release=useProduct('rep-web');const [dismissed,setDismissed]=useState(''),[flags,setFlags]=useState(null);
