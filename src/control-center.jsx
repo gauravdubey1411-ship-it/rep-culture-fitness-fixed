@@ -2,6 +2,9 @@
 import React,{useEffect,useState} from 'react';
 const URL_VALUE=import.meta.env.VITE_CONTROL_SUPABASE_URL;
 const PUBLIC_KEY=import.meta.env.VITE_CONTROL_SUPABASE_ANON_KEY;
+// Operational check-ins: one per JavaScript session, no device or user identifiers.
+let checkinSent=false;
+function reportCheckin(product){if(checkinSent||!PUBLIC_KEY?.startsWith('eyJ'))return;checkinSent=true;void fetch(new URL('/functions/v1/product-checkin',URL_VALUE),{method:'POST',headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+PUBLIC_KEY,'Content-Type':'application/json'},body:JSON.stringify({product}),keepalive:true}).catch(()=>{});}
 export async function readProduct(product,signal){
  if(!URL_VALUE||!PUBLIC_KEY)return null;
  const u=new URL('/rest/v1/product_config',URL_VALUE);
@@ -10,7 +13,7 @@ export async function readProduct(product,signal){
  u.searchParams.set('select','announcement,announcement_enabled,release_url,release_version,updated_at');
  const r=await fetch(u,{headers:{apikey:PUBLIC_KEY},cache:'no-store',signal});
  if(!r.ok)throw Error('Configuration unavailable');
- const rows=await r.json();return Array.isArray(rows)?rows[0]||null:null;
+ const rows=await r.json();const result=Array.isArray(rows)?rows[0]||null:null;if(result&&!signal?.aborted)reportCheckin(product);return result;
 }
 export function useProduct(product){
  const [config,setConfig]=useState(null);
