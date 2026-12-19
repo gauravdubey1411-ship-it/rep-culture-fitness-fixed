@@ -3,6 +3,8 @@ import {Capacitor,registerPlugin} from '@capacitor/core';
 import {parseCommand,resolveRow,validNumber,localInsights,estimateVoiceMeal} from './src/rep-agent.js';
 import {DEFAULT_COACH,recoverySnapshot,digitalTwin,duplicateAction,isSafetyQuestion,localQuestion} from './src/rep-intelligence.js';
 import {IntelligencePanel} from './src/rep-intelligence-panel.jsx';
+import {PremiumFuel,PremiumHeading,PremiumSessionMeter,PremiumVoiceWave} from './src/rep-signature.jsx';
+import {Mic,AudioLines,ChevronDown} from 'lucide-react';
 const RepSpeech=registerPlugin('RepSpeech');
 import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/camera';
 import {endpointURL,contextFor,conversation,requestAI,resizePhoto,validMeal} from './src/online-ai.js';
@@ -2135,7 +2137,7 @@ export default function App() {
       <Toast message={toast} />
       {storageError&&<div className="rc-storage-warning" role="alert">Unable to save locally. Keep the app open and export a backup before closing.</div>}
 
-      <div className="w-full max-w-[460px] min-h-[100dvh] relative px-4 pt-3 pb-36">
+      <div className="rc-app-frame w-full min-h-[100dvh] relative px-4 pt-3 pb-36">
         {/* Top Bar */}
         <header className="prism-header"><button className="prism-icon glass-soft" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={22}/></button><div className="prism-brand"><ChromeMark/><div><h1>REP CULTURE</h1><small>More than a workout.</small></div></div><button className="prism-icon glass-soft" aria-label="Edit athlete profile" onClick={()=>setTab('profile')}>{String(state.profile.name||'A').trim().slice(0,1).toUpperCase()}</button></header>
         <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==='studio')setStudioOpen(true);else if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('home');setShowMealModal(true)}else if(id==='creator')setShowShareModal(true);else setTab(id)}}/>
@@ -2146,9 +2148,9 @@ export default function App() {
 
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
-          <main className="space-y-4 animate-enter">
-            <div className="prism-greeting"><p className="prism-kicker">TODAY / YOUR DISCIPLINE</p><h2>Ready, {state.profile.name}?</h2><small>{new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</small></div>
-            <section className="glass-panel rounded-[28px] p-5 prism-mission"><div className="prism-orbit" aria-hidden="true"><i/><i/><i/></div><p className="prism-kicker">TODAY'S MISSION</p>
+          <main className="rc-page rc-home space-y-4 animate-enter">
+            <div className="prism-greeting"><p className="prism-kicker">YOUR TRAINING SYSTEM <span className="rc-kicker-dot" aria-hidden="true"/></p><h2>Ready, {state.profile.name}?</h2><small>{new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</small></div>
+            <section className="glass-panel rounded-[28px] p-5 prism-mission"><div className="prism-orbit" aria-hidden="true"><i/><i/><i/></div><p className="prism-kicker rc-mission-tag"><span className="rc-kicker-dot" aria-hidden="true"/> {sessionActive?'SESSION IN PROGRESS':'TODAY’S MISSION'}</p>
               <div className="flex items-center justify-between text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                 <span className="uppercase tracking-[0.12em]">Up Next · {state.split.name}</span>
                 <span className="tabular-nums">
@@ -2157,14 +2159,14 @@ export default function App() {
               </div>
 
               {activeDay.missing?.length>0&&<p className="rc-equipment-help" role="status">{activeDay.missing.length} original exercises unavailable. Plan adjusted to your equipment.</p>}
-              <h2 className="text-[28px] font-bold tracking-tight leading-tight">
+              <h2 className="rc-mission-title text-[28px] font-bold tracking-tight leading-tight">
                 {activeDay.name}
               </h2>
               <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
                 {activeDay.focus}
               </p>
 
-              <div className="grid grid-cols-3 gap-2 my-4">
+              <div className="rc-mission-metrics grid grid-cols-3 gap-2 my-4">
                 <div className="glass-soft rounded-2xl p-2.5 text-center">
                   <div className="text-sm font-semibold tabular-nums">{crunchMeta.items.length}</div>
                   <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Exercises</div>
@@ -2181,10 +2183,10 @@ export default function App() {
 
               <button
                 onClick={handleStartWorkout}
-                className="btn-accent w-full h-12 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2"
+                className="btn-accent rc-primary-action w-full h-12 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2"
               >
                 <Play className="w-4 h-4 fill-current" />
-                <span>{sessionActive ? 'Resume Live Session' : `Start ${activeDay.name}`}</span>
+                <span>{sessionActive ? 'Resume Live Session' : `Start ${activeDay.name}`}</span><ChevronRight className="rc-action-arrow w-4 h-4" aria-hidden="true"/>
               </button>
 
               <div className="grid grid-cols-2 gap-2 mt-2.5">
@@ -2212,7 +2214,7 @@ export default function App() {
             </section>
 
             {/* XP & Gamification Strip */}
-            <section className="glass-panel rounded-[24px] p-4">
+            <section className="glass-panel rc-discipline rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <Award className="w-4 h-4" />
@@ -2223,10 +2225,7 @@ export default function App() {
                 </span>
               </div>
               <ProgressBar value={xpInLevel} max={250} />
-              <div className="flex items-center justify-between mt-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                <span>{state.history.length} logged sessions</span>
-                <span>{totalPRs} PRs earned</span>
-              </div>
+              <div className="rc-discipline-stats"><div><strong>{state.history.length}</strong><small>Sessions</small></div><div><strong>{totalPRs}</strong><small>Personal records</small></div><div><strong>{currentStreak}</strong><small>Day streak</small></div></div>
             </section>
 
             {/* Quick Nutrition Glass Card */}
@@ -2245,24 +2244,9 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 mb-3">
-                <div>
-                  <div className="flex justify-between text-[11px] mb-1 tabular-nums">
-                    <span style={{ color: 'var(--text-secondary)' }}>Calories</span>
-                    <span className="font-semibold">{macroTotals.calories} / {state.profile.calorieTarget}</span>
-                  </div>
-                  <ProgressBar value={macroTotals.calories} max={state.profile.calorieTarget} />
-                </div>
-                <div>
-                  <div className="flex justify-between text-[11px] mb-1 tabular-nums">
-                    <span style={{ color: 'var(--text-secondary)' }}>Protein</span>
-                    <span className="font-semibold">{macroTotals.protein}g / {state.profile.proteinTarget}g</span>
-                  </div>
-                  <ProgressBar value={macroTotals.protein} max={state.profile.proteinTarget} tone="ok" />
-                </div>
-              </div>
+              <PremiumFuel totals={macroTotals} profile={state.profile}/>
 
-              <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+              <div className="rc-chip-rail flex gap-2 overflow-x-auto no-scrollbar pb-1">
                 {eligibleMeals(state.profile.diet,state.profile.budget).slice(0,6).map((p) => (
                   <button
                     key={p.id}
@@ -2321,7 +2305,8 @@ export default function App() {
 
         {/* ===================== TAB 2: WORKOUT ===================== */}
         {tab === 'workout' && (
-          <main className="space-y-3.5 animate-enter">
+          <main className="rc-page rc-workout space-y-3.5 animate-enter">
+            <PremiumHeading eyebrow="01 / TRAIN" title="Make every rep count." subtitle={state.split.name}/>
             {/* Day selector pills */}
             <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
               {state.split.days.map((d, idx) => {
@@ -2348,7 +2333,7 @@ export default function App() {
 
             {activeDay.missing?.length>0&&<section className="glass-soft p-3 rounded-xl"><details><summary className="text-xs">Equipment adjustment · {activeDay.missing.length} omitted</summary><p className="text-xs mt-2">{activeDay.missing.join(' · ')}</p></details></section>}
             {/* Session status & action controls */}
-            <section className="glass-panel rounded-[24px] p-4">
+            <section className="glass-panel rc-session-header rounded-[24px] p-4">
               <div className="flex items-start justify-between gap-2 mb-3">
                 <div>
                   <h2 className="text-xl font-bold tracking-tight">{activeDay.name}</h2>
@@ -2365,6 +2350,7 @@ export default function App() {
                 )}
               </div>
 
+              <PremiumSessionMeter rows={sessionRows} active={sessionActive}/>
               <div className="flex flex-wrap gap-2">
                 {!sessionActive ? (
                   <button
@@ -2405,15 +2391,15 @@ export default function App() {
             </section>
 
             {/* Exercise logging cards */}
-            {sessionRows.map((row) => {
+            {sessionRows.map((row,exerciseIndex) => {
               const ex = EXERCISE_MAP[row.exerciseId];
               if (!ex) return null;
               return (
-                <section key={row.rowId} className="glass-panel rounded-[24px] p-4">
+                <section key={row.rowId} className="glass-panel rc-exercise-card rounded-[24px] p-4" data-complete={row.sets.every(x=>x.done)}>
                   <div className="flex items-start justify-between gap-2 mb-1">
                     <div>
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <h3 className="text-[15px] font-semibold leading-snug">{ex.name}</h3>
+                        <span className="rc-exercise-index">{String(exerciseIndex+1).padStart(2,'0')}</span><h3 className="text-[15px] font-semibold leading-snug">{ex.name}</h3>
                         {row.supersetGroup && (
                           <span className="glass-soft rounded-full px-2 py-0.5 text-[10px] font-semibold">
                             Superset {row.supersetGroup}
@@ -2544,10 +2530,10 @@ export default function App() {
 
         {/* ===================== TAB 3: REP AI ===================== */}
         {tab === 'ai' && (
-          <main className="space-y-3.5 animate-enter">
-            <div className="prism-coach-head"><div className="prism-ai-orb" style={voiceBusy?{animation:'repVoicePulse .8s ease-in-out infinite alternate'}:undefined} aria-hidden="true"/><div><p className="prism-kicker">REP COACH</p><h2>Train with intent.</h2><small>{network?'Online AI and local coaching':'Local coaching · internet unavailable'}</small></div></div>
+          <main className="rc-page rc-ai-page space-y-3.5 animate-enter">
+            <div className="prism-coach-head rc-ai-hero"><div className="prism-ai-orb" style={voiceBusy?{animation:'repVoicePulse .8s ease-in-out infinite alternate'}:undefined} aria-hidden="true"/><div><p className="prism-kicker">REP INTELLIGENCE</p><h2>Train with intent.</h2><small>Your personal training intelligence.</small><PremiumVoiceWave active={voiceBusy||aiBusy}/></div></div>
             {/* Segmented switch */}
-            <div className="glass-panel rounded-full p-1 grid grid-cols-3 gap-1">
+            <div className="glass-panel rc-segment rounded-full p-1 grid grid-cols-3 gap-1">
               <button
                 onClick={() => setAiSubTab('coach')}
                 className={`h-9 rounded-full text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
@@ -2555,7 +2541,7 @@ export default function App() {
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>REP AI Coach</span>
+                <span>Coach</span>
               </button>
               <button
                 onClick={() => setAiSubTab('split')}
@@ -2564,13 +2550,13 @@ export default function App() {
                 }`}
               >
                 <Sliders className="w-3.5 h-3.5" />
-                <span>Build My Split</span>
+                <span>Split Studio</span>
               </button><button onClick={()=>setAiSubTab('intelligence')} className={'h-9 rounded-full text-xs font-semibold '+(aiSubTab==='intelligence'?'btn-accent':'')}>Intelligence</button>
             </div>
 
             {aiSubTab==='intelligence'?<IntelligencePanel key={localDay} state={state} day={localDay} library={EXERCISE_MAP} exerciseId={selectedExId} sessionActive={sessionActive} onCheckin={v=>saveCoachState({recoveryLogs:{...state.recoveryLogs,[localDay]:{...state.recoveryLogs?.[localDay],...v}}})} onSchedule={calendarPlan=>saveCoachState({calendarPlan})} onSettings={coachSettings=>{try{saveCoachState({coachSettings,...(coachSettings.memory===false?{chat:[]}:{})})}catch(e){showToast(e.message)}}} onClearChat={()=>{try{saveCoachState({chat:[]});showToast('AI conversation cleared')}catch(e){showToast(e.message)}}}/> : aiSubTab === 'coach' ? (
               <section className="space-y-3">
-                {network&&<div className="glass-panel p-3 rounded-2xl space-y-3"><div className="grid grid-cols-2 gap-2"><button className={'rc-mode '+(aiMode==='local'?'btn-accent':'glass-soft')} disabled={aiBusy} onClick={()=>setAiMode('local')}>Local Coach</button><button className={'rc-mode '+(aiMode==='auto'?'btn-accent':'glass-soft')} disabled={aiBusy} onClick={()=>setAiMode('auto')}>Auto / Online REP AI</button></div>{aiMode==='auto'&&<><p className="text-xs">Local actions stay on-device. Once connected, open-ended messages go to the AI provider. No live web search is configured.</p>{!connected?<><label className="prism-field">AI service URL<input type="url" value={aiConfig.url} disabled={aiBusy} placeholder="https://your-service.workers.dev" onChange={e=>configureAI('url',e.target.value)}/></label><label className="prism-field">Preview access code<input type="password" autoComplete="off" value={aiConfig.code} disabled={aiBusy} onChange={e=>configureAI('code',e.target.value)}/></label><button className="btn-accent prism-wide" disabled={aiBusy} onClick={connectAI}>{aiBusy?'Connecting…':'Connect online AI'}</button></>:<><p className="text-xs text-emerald-400">Service connected</p><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={shareContext} disabled={aiBusy} onChange={e=>setShareContext(e.target.checked)}/> Include goal, equipment, training summary and nutrition targets (adults only)</label><button className="glass-soft prism-wide" disabled={aiBusy||photoBusy} onClick={()=>{setConnected(false);setAiConfig(p=>({...p,code:''}))}}>Disconnect</button></>}</>}</div>}
+                {network&&<details className="glass-panel rc-ai-config p-3 rounded-2xl"><summary><span><ShieldCheck size={16}/> AI connection & privacy</span><ChevronDown size={16}/></summary><div className="space-y-3 pt-3"><div className="grid grid-cols-2 gap-2"><button className={'rc-mode '+(aiMode==='local'?'btn-accent':'glass-soft')} disabled={aiBusy} onClick={()=>setAiMode('local')}>Local Coach</button><button className={'rc-mode '+(aiMode==='auto'?'btn-accent':'glass-soft')} disabled={aiBusy} onClick={()=>setAiMode('auto')}>Auto / Online REP AI</button></div>{aiMode==='auto'&&<><p className="text-xs">Local actions stay on-device. Once connected, open-ended messages go to the AI provider. No live web search is configured.</p>{!connected?<><label className="prism-field">AI service URL<input type="url" value={aiConfig.url} disabled={aiBusy} placeholder="https://your-service.workers.dev" onChange={e=>configureAI('url',e.target.value)}/></label><label className="prism-field">Preview access code<input type="password" autoComplete="off" value={aiConfig.code} disabled={aiBusy} onChange={e=>configureAI('code',e.target.value)}/></label><button className="btn-accent prism-wide" disabled={aiBusy} onClick={connectAI}>{aiBusy?'Connecting…':'Connect online AI'}</button></>:<><p className="text-xs text-emerald-400">Service connected</p><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={shareContext} disabled={aiBusy} onChange={e=>setShareContext(e.target.checked)}/> Include goal, equipment, training summary and nutrition targets (adults only)</label><button className="glass-soft prism-wide" disabled={aiBusy||photoBusy} onClick={()=>{setConnected(false);setAiConfig(p=>({...p,code:''}))}}>Disconnect</button></>}</>}</div></details>}
                 {aiMode==='local'&&<div className="glass-soft rounded-2xl p-3 text-xs"><ShieldCheck className="w-4 h-4 inline mr-2"/>Local rules for training and nutrition. No cloud calls.</div>}
                 {aiError&&<p role="alert" className="rc-ai-error">{aiError}</p>}
 
@@ -2594,14 +2580,14 @@ export default function App() {
                 </div>
 
                 {/* Messages */}
-                <div className="space-y-2.5 max-h-[52dvh] overflow-y-auto no-scrollbar pr-0.5">
+                <div className="rc-chat-stream space-y-2.5 max-h-[52dvh] overflow-y-auto no-scrollbar pr-0.5">
                   {state.chat.map((msg) => (
                     <div
                       key={msg.id}
-                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                      className={`rc-chat-row flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`} data-role={msg.role}
                     >
                       <div
-                        className={`max-w-[88%] rounded-[20px] px-4 py-3 text-xs leading-relaxed whitespace-pre-line ${
+                        className={`rc-chat-bubble max-w-[88%] rounded-[20px] px-4 py-3 text-xs leading-relaxed whitespace-pre-line ${
                           msg.role === 'user' ? 'btn-accent font-medium' : 'glass-panel'
                         }`}
                       >
@@ -2619,16 +2605,16 @@ export default function App() {
                   <div ref={chatEndRef} />
                 </div>
 
-                <div className="glass-soft rounded-2xl p-3 space-y-2"><p className="text-xs font-semibold">REP Voice & Actions</p><div className="flex gap-2 flex-wrap items-center"><button className="btn-accent px-3 py-2 rounded-xl text-xs" disabled={voiceBusy||aiBusy} onClick={listenVoice}>{voiceBusy?'Listening…':'🎙 Speak'}</button><button className="glass-soft px-3 py-2 rounded-xl text-xs" onClick={stopVoice}>Stop voice</button><select aria-label="Voice language" value={voiceLanguage} onChange={e=>{setVoiceLanguage(e.target.value);try{saveCoachState({coachSettings:{...DEFAULT_COACH,...state.coachSettings,language:e.target.value}})}catch(err){showToast(err.message)}}} className="glass-soft rounded-xl text-xs p-2"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option><option value="te-IN">Telugu</option></select><label className="text-xs flex gap-1 items-center"><input type="checkbox" checked={voiceReply} onChange={e=>{setVoiceReply(e.target.checked);try{saveCoachState({coachSettings:{...DEFAULT_COACH,...state.coachSettings,spoken:e.target.checked}})}catch(err){showToast(err.message)}}}/> Speak replies</label><label className="text-xs flex gap-1 items-center"><input type="checkbox" checked={voiceAuto} onChange={e=>setVoiceAuto(e.target.checked)}/> Auto-send voice commands</label></div><p className="text-xs">Review the transcript and tap Send, or enable auto-send. English and selected Hindi, Telugu and Hinglish commands are supported; speech recognition languages depend on your device. Online speech may use your device provider.</p><p className="text-xs">{localInsights(state,localDay).join(' ')}</p>{pendingVoiceMeal&&<div className="glass-panel p-3 rounded-xl space-y-2"><p className="text-xs">Review {pendingVoiceMeal.name} · {pendingVoiceMeal.calories} kcal · {pendingVoiceMeal.protein} g protein</p><div className="flex gap-2"><button className="btn-accent px-3 py-2 rounded-xl text-xs" onClick={()=>sendCoachPrompt('confirm meal')}>Confirm meal</button><button className="glass-soft px-3 py-2 rounded-xl text-xs" onClick={()=>sendCoachPrompt('cancel meal')}>Discard</button></div></div>}</div>
+                <details className="glass-soft rc-ai-config rounded-2xl p-3"><summary><span><AudioLines size={16}/> Voice preferences</span><ChevronDown size={16}/></summary><div className="space-y-2 pt-3"><div className="flex gap-2 flex-wrap items-center"><button className="btn-accent px-3 py-2 rounded-xl text-xs" disabled={voiceBusy||aiBusy} onClick={listenVoice}>{voiceBusy?'Listening…':'🎙 Speak'}</button><button className="glass-soft px-3 py-2 rounded-xl text-xs" onClick={stopVoice}>Stop voice</button><select aria-label="Voice language" value={voiceLanguage} onChange={e=>{setVoiceLanguage(e.target.value);try{saveCoachState({coachSettings:{...DEFAULT_COACH,...state.coachSettings,language:e.target.value}})}catch(err){showToast(err.message)}}} className="glass-soft rounded-xl text-xs p-2"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option><option value="te-IN">Telugu</option></select><label className="text-xs flex gap-1 items-center"><input type="checkbox" checked={voiceReply} onChange={e=>{setVoiceReply(e.target.checked);try{saveCoachState({coachSettings:{...DEFAULT_COACH,...state.coachSettings,spoken:e.target.checked}})}catch(err){showToast(err.message)}}}/> Speak replies</label><label className="text-xs flex gap-1 items-center"><input type="checkbox" checked={voiceAuto} onChange={e=>setVoiceAuto(e.target.checked)}/> Auto-send voice commands</label></div><p className="text-xs">Review the transcript and tap Send, or enable auto-send. English and selected Hindi, Telugu and Hinglish commands are supported; speech recognition languages depend on your device. Online speech may use your device provider.</p><p className="text-xs">{localInsights(state,localDay).join(' ')}</p>{pendingVoiceMeal&&<div className="glass-panel p-3 rounded-xl space-y-2"><p className="text-xs">Review {pendingVoiceMeal.name} · {pendingVoiceMeal.calories} kcal · {pendingVoiceMeal.protein} g protein</p><div className="flex gap-2"><button className="btn-accent px-3 py-2 rounded-xl text-xs" onClick={()=>sendCoachPrompt('confirm meal')}>Confirm meal</button><button className="glass-soft px-3 py-2 rounded-xl text-xs" onClick={()=>sendCoachPrompt('cancel meal')}>Discard</button></div></div>}</div></details>
                 {/* Input bar */}
-                <div className="glass-panel rounded-full p-1.5 pl-4 flex items-center gap-2">
-                  <input
+                <div className="glass-panel rc-composer rounded-full p-1.5 flex items-center gap-2">
+                  <button className="glass-soft rc-voice-button" aria-label={voiceBusy?'Stop voice':'Speak to REP AI'} onClick={voiceBusy?stopVoice:listenVoice} disabled={aiBusy}><Mic size={20}/></button><input
                     type="text"
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && sendCoachPrompt()}
                     maxLength={3500} disabled={aiBusy||voiceBusy} placeholder="Ask or log anything…"
-                    className="flex-1 bg-transparent text-xs outline-none"
+                    className="flex-1 min-w-0 bg-transparent text-sm outline-none"
                   />
                   <button
                     onClick={() => sendCoachPrompt()}
@@ -2813,9 +2799,10 @@ export default function App() {
         {tab==='body'&&<main className="animate-enter"><BodyLab profile={state.profile} logs={state.bodyLogs||[]} onSave={log=>setState(p=>({...p,bodyLogs:[log,...(p.bodyLogs||[])]}))}/></main>}
         {/* ===================== TAB 4: PROGRESS ===================== */}
         {tab === 'progress' && (
-          <main className="space-y-4 animate-enter">
+          <main className="rc-page rc-progress space-y-4 animate-enter">
+            <PremiumHeading eyebrow="02 / EVOLUTION" title="Proof of progress." subtitle="Your work, measured over time."/>
             {/* KPI cards */}
-            <section className="grid grid-cols-2 gap-2.5">
+            <section className="rc-progress-kpis grid grid-cols-2 gap-2.5">
               <div className="glass-panel rounded-[22px] p-4">
                 <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Workouts</div>
                 <div className="text-2xl font-bold tabular-nums mt-1">{state.history.length}</div>
@@ -2967,7 +2954,8 @@ export default function App() {
 
         {/* ===================== TAB 5: PROFILE ===================== */}
         {tab === 'profile' && (
-          <main className="space-y-4 animate-enter">
+          <main className="rc-page rc-profile space-y-4 animate-enter">
+            <PremiumHeading eyebrow="03 / YOUR SPACE" title="Make it yours." subtitle={state.profile.name}/>
             <section className="glass-panel rounded-[24px] p-4"><h3 className="font-semibold">Personalization studio</h3><p className="text-xs mt-2">Seven design languages, accent, motion and flashlight mode.</p><button className="btn-accent w-full rounded-xl py-3 mt-3" onClick={()=>setStudioOpen(true)}>Open studio</button></section>
             {/* Theme Studio */}
             <section className="glass-panel rounded-[24px] p-4">
@@ -3228,7 +3216,7 @@ export default function App() {
 
         {/* ===================== FLOATING REST TIMER ===================== */}
         {(restRemaining > 0 || restRunning) && (
-          <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-32px)] max-w-[428px]">
+          <div className="rc-rest-float fixed bottom-24 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-32px)] max-w-[428px]">
             <div className="glass-dock rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 shrink-0" />
@@ -3271,7 +3259,7 @@ export default function App() {
 
         {/* ===================== LIQUID GLASS 5-TAB DOCK ===================== */}
         <nav
-          className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[436px]"
+          className="rc-bottom-nav fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[436px]" aria-label="Main navigation"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
           <div className="glass-dock rounded-[26px] p-1.5 grid grid-cols-5 gap-1 prism-dock" style={{"--dock-index":Math.max(0,["home","workout","ai","body","progress"].indexOf(tab))}}>{tab!=="profile"&&<span className="prism-dock-lens" aria-hidden="true"/>}
@@ -3589,7 +3577,7 @@ export default function App() {
         {finishSummary && (
           <div className="space-y-4">
             <div className="text-center py-2">
-              <div className="inline-flex h-14 w-14 rounded-full btn-accent items-center justify-center mb-2">
+              <div className="rc-success-medal inline-flex h-14 w-14 rounded-full btn-accent items-center justify-center mb-2">
                 <Trophy className="w-7 h-7" />
               </div>
               <h4 className="text-xl font-bold">{finishSummary.dayName}</h4>
