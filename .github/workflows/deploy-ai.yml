@@ -1,8 +1,17 @@
 name: Deploy REP AI backend (owner only)
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - 'src/online-ai.js'
+      - '.github/workflows/deploy-ai.yml'
 permissions:
   contents: read
+concurrency:
+  group: rep-ai-private-deployment
+  cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-24.04
@@ -12,7 +21,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Backend contract tests
+        run: node --test tests/online-ai.test.js
+      - name: Validate owner credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PREVIEW_ACCESS_CODE: ${{ secrets.PREVIEW_ACCESS_CODE }}
+        run: |
+          missing=0
+          for key in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID OPENAI_API_KEY PREVIEW_ACCESS_CODE; do
+            if [ -z "${!key}" ]; then echo "::error::Missing owner secret: $key"; missing=1; fi
+          done
+          if [ "$missing" -ne 0 ]; then exit 1; fi
+          if [ "${#PREVIEW_ACCESS_CODE}" -lt 24 ]; then echo "::error::Preview access code must be at least 24 characters"; exit 1; fi
       - name: Deploy authenticated Worker with server-side secrets
+        id: worker
         working-directory: server
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -20,11 +45,22 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           PREVIEW_ACCESS_CODE: ${{ secrets.PREVIEW_ACCESS_CODE }}
         run: |
-          test -n "$CLOUDFLARE_API_TOKEN"
-          test -n "$CLOUDFLARE_ACCOUNT_ID"
-          test -n "$OPENAI_API_KEY"
-          test "${#PREVIEW_ACCESS_CODE}" -ge 24
           umask 077
-          node --input-type=module -e 'import fs from "node:fs"; fs.writeFileSync("/tmp/rep-secrets.json",JSON.stringify({OPENAI_API_KEY:process.env.OPENAI_API_KEY,PREVIEW_ACCESS_CODE:process.env.PREVIEW_ACCESS_CODE}))'
-          trap 'rm -f /tmp/rep-secrets.json' EXIT
-          npx --yes wrangler@4 deploy --secrets-file /tmp/rep-secrets.json
+          secret_file="$(mktemp)"
+          log_file="$(mktemp)"
+          trap 'rm -f "$secret_file" "$log_file"' EXIT
+          export SECRET_FILE="$secret_file"
+          node --input-type=module -e 'import fs from "node:fs"; fs.writeFileSync(process.env.SECRET_FILE,JSON.stringify({OPENAI_API_KEY:process.env.OPENAI_API_KEY,PREVIEW_ACCESS_CODE:process.env.PREVIEW_ACCESS_CODE}))'
+          npx --yes wrangler@4 deploy --secrets-file "$secret_file" 2>&1 | tee "$log_file"
+          url="$(grep -oE 'https://rep-culture-ai\.[a-zA-Z0-9.-]+\.workers\.dev' "$log_file" | head -n 1)"
+          test -n "$url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Verify real text and vision service
+        env:
+          REP_AI_URL: ${{ steps.worker.outputs.url }}
+          PREVIEW_ACCESS_CODE: ${{ secrets.PREVIEW_ACCESS_CODE }}
+        run: |
+          node server/smoke.mjs
+          echo "### Verified private REP AI backend" >> "$GITHUB_STEP_SUMMARY"
+          echo "Service URL: $REP_AI_URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "Live chat and vision passed. Use the private access code in the app. Real meal accuracy and Android camera remain to be tested." >> "$GITHUB_STEP_SUMMARY"

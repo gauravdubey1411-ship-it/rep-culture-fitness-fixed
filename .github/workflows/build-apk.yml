@@ -19,6 +19,8 @@ jobs:
       - run: npm install
       - run: npm test
       - run: npm run build
+        env:
+          VITE_REP_AI_URL: ${{ vars.REP_AI_URL }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
