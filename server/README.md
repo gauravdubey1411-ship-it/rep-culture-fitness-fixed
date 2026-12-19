@@ -10,3 +10,6 @@ The provider receives messages, optional minimized training context, and a resiz
 
 ## Deployment verification
 The deployment workflow now checks for the four required secrets, deploys on changes to backend files on main (or manual run), and performs live smoke tests of auth, Android CORS, text generation and vision using a synthetic nonfood test image. It publishes the verified URL in the job summary only after tests pass. The tests incur a small amount of provider usage. Set repository variable REP_AI_URL to the verified public HTTPS service URL, then rerun the APK build to prefill the endpoint. Do not set the preview access code as a VITE variable or commit it. This remains an owner-only preview, not a public multi-user AI service.
+
+## Current product direction
+The consumer APK now uses the local fitness coach only. The prior cloud service is retained as dormant owner-only experimental code, not connected to the app. Automatic deployment on push is disabled. No API credentials or live service are required.

@@ -20,3 +20,6 @@
 - Pass 2: run 50466672117 passed automated tests and Vite build; Android Gradle failed due to Maven Central HTTP 429 rate limiting, not a source compile error.
 - Pass 3: run 50466917107 passed automated tests and Vite build as inspected; APK packaging pending at that check.
 - Build workflow now serializes runs per branch, caches Gradle dependencies, and retries only transient download failures. Physical device testing, Android background notification guarantees, durable database migration and full visual acceptance remain open.
+
+# NEXOVATE-inspired intelligence update
+Local coaching replaces the consumer cloud connection UI. Website-inspired near-black hero, mint/violet mobile Canvas particles, daily tip and functional topic cards; original brand and seven styles retained. Recorded-set progression, recovery suggestions, local meal camera reference and editable text estimates; no automatic image recognition. Backend deployment is manual only; no provider dependency. Android testing pending.

@@ -1,12 +1,6 @@
 name: Deploy REP AI backend (owner only)
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'server/**'
-      - 'src/online-ai.js'
-      - '.github/workflows/deploy-ai.yml'
 permissions:
   contents: read
 concurrency:
