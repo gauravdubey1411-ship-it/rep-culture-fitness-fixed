@@ -4,6 +4,7 @@ import {parseCommand,resolveRow,validNumber,localInsights,estimateVoiceMeal} fro
 import {DEFAULT_COACH,recoverySnapshot,digitalTwin,duplicateAction,isSafetyQuestion,localQuestion} from './src/rep-intelligence.js';
 import {IntelligencePanel} from './src/rep-intelligence-panel.jsx';
 import {PremiumFuel,PremiumHeading,PremiumSessionMeter,PremiumVoiceWave} from './src/rep-signature.jsx';
+import {PhysiqueJournal,FuelPlanner,RewindPanel} from './src/rep-lifestyle.jsx';
 import {Mic,AudioLines} from 'lucide-react';
 const RepSpeech=registerPlugin('RepSpeech');
 import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/camera';
@@ -1349,6 +1350,10 @@ export default function App() {
   const [restRemaining,setRestRemaining]=useState(recovered?.restDeadline?remainingSeconds(recovered.restDeadline):recovered?.restPaused||0);
   const [restTotal,setRestTotal]=useState(recovered?.restTotal||90);
   const restRunning=restDeadline>0;
+  const [nativeAlerts,setNativeAlerts]=useState(state.nativeAlerts===true),[nativeAlertError,setNativeAlertError]=useState('');
+  const nativeHaptic=()=>{if(state.haptics!==false&&Capacitor.isNativePlatform())RepSpeech.haptic().catch(()=>{})};
+  useEffect(()=>{if(!Capacitor.isNativePlatform())return;let mounted=true;const task=nativeAlerts&&restDeadline>Date.now()?RepSpeech.scheduleRest({deadline:restDeadline}):RepSpeech.cancelRest();task.catch(e=>{if(mounted)setNativeAlertError(e.message||'Background alert unavailable.')});return()=>{mounted=false}},[restDeadline,nativeAlerts]);
+  const enableNativeAlerts=async()=>{try{setNativeAlertError('');if(!Capacitor.isNativePlatform())throw Error('Android app required.');await RepSpeech.notificationPermission();setState(p=>({...p,nativeAlerts:true}));setNativeAlerts(true)}catch(e){setNativeAlertError(e.message||'Notifications unavailable.')}};
   const stopRest=()=>{setRestDeadline(0);setRestRemaining(0)};
   const adjustRest=n=>{const sec=Math.min(1800,Math.max(5,(restRunning?remainingSeconds(restDeadline):restRemaining)+n));setRestRemaining(sec);if(restRunning)setRestDeadline(Date.now()+sec*1000)};
   const toggleRest=()=>{if(restRunning){setRestRemaining(remainingSeconds(restDeadline));setRestDeadline(0)}else if(restRemaining>0)setRestDeadline(Date.now()+restRemaining*1000)};
@@ -1374,15 +1379,19 @@ export default function App() {
   // AI chat input
   const [chatInput, setChatInput] = useState('');
   const [voiceBusy,setVoiceBusy]=useState(false),[voiceLanguage,setVoiceLanguage]=useState(state.coachSettings?.language||'en-IN'),[voiceReply,setVoiceReply]=useState(state.coachSettings?.spoken??false),[voiceAuto,setVoiceAuto]=useState(false),[pendingVoiceMeal,setPendingVoiceMeal]=useState(null);
+  const [liveEnabled,setLiveEnabled]=useState(false);const liveRef=useRef(false),liveTimer=useRef(null),listenRef=useRef(null);
   const voiceLock=useRef(false),lastVoiceRow=useRef(null),lastVoiceUndo=useRef(null),latestSend=useRef(null),lastAction=useRef(null),voiceRecognition=useRef(null);
-  const speakReply=async text=>{if(!voiceReply)return;try{if(Capacitor.isNativePlatform())await RepSpeech.speak({text,language:voiceLanguage});else if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(text);u.lang=voiceLanguage;window.speechSynthesis.speak(u)}}catch{/* speech output optional */}};
+  const speakReply=async text=>{if(!voiceReply||liveRef.current)return;try{if(Capacitor.isNativePlatform())await RepSpeech.speak({text,language:voiceLanguage});else if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(text);u.lang=voiceLanguage;window.speechSynthesis.speak(u)}}catch{/* speech output optional */}};
   const listenVoice=async()=>{if(voiceLock.current||aiLock.current)return;voiceLock.current=true;setVoiceBusy(true);setAiError('');try{
     let text;
     if(Capacitor.isNativePlatform()){const r=await RepSpeech.listen({language:voiceLanguage,offline:!navigator.onLine});text=r.text}
     else {const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech)throw Error('Speech recognition is not supported here. Use the Android app or type your command.');if(!navigator.onLine)throw Error('Offline speech is available only on supported Android devices.');text=await new Promise((resolve,reject)=>{const r=new Speech();voiceRecognition.current=r;r.lang=voiceLanguage;r.interimResults=false;r.maxAlternatives=1;r.onresult=e=>resolve(e.results[0][0].transcript);r.onerror=e=>reject(Error('Voice recognition: '+e.error));r.onend=()=>reject(Error('No speech detected.'));r.start()})}
-    if(!text?.trim())throw Error('No speech detected.');setChatInput(text);if(voiceAuto){voiceLock.current=false;await latestSend.current?.(text)} // Opt-in hands-free mode; meal estimates still require confirmation.
-  }catch(e){setAiError(e.message||'Microphone unavailable.')}finally{voiceRecognition.current=null;voiceLock.current=false;setVoiceBusy(false)}};
-  const stopVoice=async()=>{try{if(Capacitor.isNativePlatform())await RepSpeech.stop();else{voiceRecognition.current?.abort();window.speechSynthesis?.cancel()}}catch{}};
+    if(!text?.trim())throw Error('No speech detected.');setChatInput(text);if(voiceAuto||liveRef.current){voiceLock.current=false;await latestSend.current?.(text)} // Opt-in hands-free mode; meal estimates still require confirmation.
+  }catch(e){setAiError(e.message||'Microphone unavailable.');liveRef.current=false;setLiveEnabled(false)}finally{voiceRecognition.current=null;voiceLock.current=false;setVoiceBusy(false);if(liveRef.current&&!document.hidden){clearTimeout(liveTimer.current);liveTimer.current=setTimeout(()=>{if(liveRef.current&&!document.hidden)listenRef.current?.()},1200)}}};
+  listenRef.current=listenVoice;
+  const stopVoice=async()=>{liveRef.current=false;setLiveEnabled(false);clearTimeout(liveTimer.current);try{if(Capacitor.isNativePlatform())await RepSpeech.stop();else{voiceRecognition.current?.abort();window.speechSynthesis?.cancel()}}catch{}};
+  const startLive=()=>{if(voiceLock.current||aiLock.current||document.hidden)return;liveRef.current=true;setLiveEnabled(true);listenRef.current?.()};
+  useEffect(()=>{const pause=()=>{if(document.hidden&&liveRef.current)stopVoice()};document.addEventListener('visibilitychange',pause);return()=>{document.removeEventListener('visibilitychange',pause);clearTimeout(liveTimer.current);if(liveRef.current){liveRef.current=false;if(Capacitor.isNativePlatform())RepSpeech.stop().catch(()=>{})}}},[]);
   const saveCoachState=next=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify({...snapshot(),...next,chat:next.coachSettings?.memory===false?[]:next.chat??snapshot().chat}));setState(p=>({...p,...next}));setStorageError(false)}catch{setStorageError(true);throw Error('Local storage failed. Changes were not saved.')}};
 
   const [network,setNetwork]=useState(navigator.onLine),[aiMode,setAiMode]=useState('auto'),[aiConfig,setAiConfig]=useState({url:import.meta.env.VITE_REP_AI_URL||'',code:''}),[shareContext,setShareContext]=useState(false),[connected,setConnected]=useState(false),[aiBusy,setAiBusy]=useState(false),[aiError,setAiError]=useState(''),[photoData,setPhotoData]=useState(''),[photoBusy,setPhotoBusy]=useState(false),[photoResult,setPhotoResult]=useState(null),[photoError,setPhotoError]=useState('');
@@ -1548,7 +1557,7 @@ export default function App() {
       if (sessionRows.length === 0) {
         setSessionRows(buildRowsForDay(activeDay, timeCrunchMode));
       }
-      showToast(`${activeDay.name} started`);
+      nativeHaptic();showToast(`${activeDay.name} started`);
     }
     setTab('workout');
   };
@@ -1574,6 +1583,7 @@ export default function App() {
     if(!s.done&&!validSet(s,unweightedExercise(ex))){showToast('Enter a valid weight and whole number of reps before completing the set');return;}
     setSessionRows(rows=>rows.map(r=>r.rowId===rowId?{...r,sets:r.sets.map(x=>x.id===setId?{...x,done:!x.done}:x)}:r));
     if(!s.done){
+      nativeHaptic();
       if(!sessionActive){finishing.current=false;setSessionActive(true);setSessionStartMs(Date.now())}
       const sec=row.restSec||90;setRestTotal(sec);setRestRemaining(sec);setRestDeadline(Date.now()+sec*1000);
     }
@@ -1719,7 +1729,7 @@ export default function App() {
     const nextDayIdx = (state.activeDayIndex + 1) % state.split.days.length;
     const finished={history:[entry,...state.history],xp:state.xp+xpEarned,streak:workoutStreak([entry,...state.history]),activeSessionDraft:null,activeDayIndex:nextDayIdx};
     try{localStorage.setItem(STORAGE_KEY,JSON.stringify({...snapshot(),...finished}));setStorageError(false)}catch{finishing.current=false;setStorageError(true);showToast('Workout could not be saved. Retry before leaving.');return false;}
-    setState(prev=>({...prev,...finished}));
+    setState(prev=>({...prev,...finished}));nativeHaptic();
 
     setSessionActive(false);
     setSessionStartMs(null);
@@ -1768,7 +1778,7 @@ export default function App() {
       if(updated.some(x=>!validSet(x,unweightedExercise(ex))))return 'Invalid set. Check load and repetitions.';
       const rows=sessionRows.map(r=>r.rowId!==row.rowId?r:{...r,sets:r.sets.map(x=>updated.find(y=>y.id===x.id)||x)});
       const seconds=row.restSec||90,deadline=Date.now()+seconds*1000;commit({}, {rows,draft:{...snapshot().activeSessionDraft,rows,restDeadline:deadline,restPaused:0,restTotal:seconds},deadline,seconds});
-      lastVoiceRow.current=row.rowId;lastVoiceUndo.current={rowId:row.rowId,sets:targets.map((before,i)=>({id:before.id,before,after:updated[i]}))};
+      nativeHaptic();lastVoiceRow.current=row.rowId;lastVoiceUndo.current={rowId:row.rowId,sets:targets.map((before,i)=>({id:before.id,before,after:updated[i]}))};
       return 'Logged '+cmd.count+' set(s) of '+ex.name+', '+weightDisplay+' '+state.profile.unit+' × '+cmd.reps+' reps. Rest timer started.';
     }
     return 'This action is not supported yet.';
@@ -2149,6 +2159,7 @@ export default function App() {
         <BottomSheet open={splitEditorOpen} title="Custom split editor" onClose={()=>setSplitEditorOpen(false)}>{splitEditorOpen&&<SplitEditor split={state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
 
+        {liveEnabled&&<div className="glass-panel rc-live-banner" role="status"><span><AudioLines size={18}/> REP Live · listening between turns</span><button className="btn-accent rc-mode" onClick={stopVoice}>Stop</button></div>}
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
           <main className="rc-page rc-home space-y-4 animate-enter">
@@ -2267,6 +2278,7 @@ export default function App() {
             </section>
 
             <Hydration value={state.hydration?.[todayISO()]||0} onChange={ml=>setState(p=>({...p,hydration:{...p.hydration,[todayISO()]:ml}}))}/>
+            <details className="glass-panel p-3 rounded-2xl rc-ai-config"><summary><span><Utensils size={16}/> REP Fuel planner</span><ChevronDown size={16}/></summary><FuelPlanner meals={eligibleMeals(state.profile.diet,state.profile.budget)} profile={state.profile} onAdd={quickAddMealPreset}/></details>
             {/* Weekly Fractional Volume Snapshot */}
             <section className="glass-panel rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-3">
@@ -2535,7 +2547,7 @@ export default function App() {
         {/* ===================== TAB 3: REP AI ===================== */}
         {tab === 'ai' && (
           <main className="rc-page rc-ai-page space-y-3.5 animate-enter">
-            <div className="prism-coach-head rc-ai-hero"><div className="prism-ai-orb" style={voiceBusy?{animation:'repVoicePulse .8s ease-in-out infinite alternate'}:undefined} aria-hidden="true"/><div><p className="prism-kicker">REP INTELLIGENCE</p><h2>Train with intent.</h2><small>Your personal training intelligence.</small><PremiumVoiceWave active={voiceBusy||aiBusy}/></div></div><section className="glass-panel rc-device-actions"><p className="prism-kicker">DEVICE ACCESS · REP AI</p><div className="grid grid-cols-2 gap-2"><button className="btn-accent rc-mode" disabled={voiceBusy||aiBusy||permissionBusy} onClick={listenVoice}><Mic size={18}/> Speak to AI</button><button className="glass-soft rc-mode" disabled={photoBusy} onClick={()=>setShowMealModal(true)}><Camera size={18}/> Meal camera</button><button className="glass-soft rc-mode" onClick={()=>{setAiSubTab('intelligence');setTimeout(()=>document.getElementById('rep-form-camera')?.scrollIntoView({block:'start',behavior:'auto'}),100)}}><Scan size={18}/> REP Form</button><button className="glass-soft rc-mode" onClick={refreshPermissions}><ShieldCheck size={18}/> Check access</button></div>{Capacitor.isNativePlatform()&&<><div className="grid grid-cols-2 gap-2"><button className="glass-soft rc-mode" disabled={permissionBusy} onClick={()=>grantPermission('microphone')}>{permissionState?.microphone?'Mic allowed':'Allow microphone'}</button><button className="glass-soft rc-mode" disabled={permissionBusy} onClick={()=>grantPermission('camera')}>{permissionState?.camera?'Camera allowed':'Allow camera'}</button></div><p className="text-xs">Permissions are requested only when you choose a feature. If denied permanently, enable them in Android Settings → Apps → REP CULTURE → Permissions.</p></>}{permissionError&&<p className="rc-ai-error" role="alert">{permissionError}</p>}</section>
+            <div className="prism-coach-head rc-ai-hero"><div className="prism-ai-orb" style={voiceBusy?{animation:'repVoicePulse .8s ease-in-out infinite alternate'}:undefined} aria-hidden="true"/><div><p className="prism-kicker">REP INTELLIGENCE</p><h2>Train with intent.</h2><small>Your personal training intelligence.</small><PremiumVoiceWave active={voiceBusy||aiBusy}/></div></div><section className="glass-panel rc-device-actions"><p className="prism-kicker">DEVICE ACCESS · REP AI</p><div className="glass-soft p-3 rounded-xl"><div className="flex items-center justify-between gap-2"><strong className="text-sm">REP Live · beta</strong><button className="btn-accent rc-mode px-3" disabled={!liveEnabled&&(voiceBusy||aiBusy)} onClick={liveEnabled?stopVoice:startLive}>{liveEnabled?'Stop Live':'Start Live'}</button></div><p className="text-xs mt-2">Opt-in foreground voice loop. Recognized commands auto-send; replies are displayed silently to avoid microphone echo. Stops when the app is hidden or recognition fails.</p></div><div className="grid grid-cols-2 gap-2"><button className="btn-accent rc-mode" disabled={voiceBusy||aiBusy||permissionBusy} onClick={listenVoice}><Mic size={18}/> Speak to AI</button><button className="glass-soft rc-mode" disabled={photoBusy} onClick={()=>setShowMealModal(true)}><Camera size={18}/> Meal camera</button><button className="glass-soft rc-mode" onClick={()=>{setAiSubTab('intelligence');setTimeout(()=>document.getElementById('rep-form-camera')?.scrollIntoView({block:'start',behavior:'auto'}),100)}}><Scan size={18}/> REP Form</button><button className="glass-soft rc-mode" onClick={refreshPermissions}><ShieldCheck size={18}/> Check access</button></div>{Capacitor.isNativePlatform()&&<><div className="grid grid-cols-2 gap-2"><button className="glass-soft rc-mode" disabled={permissionBusy} onClick={()=>grantPermission('microphone')}>{permissionState?.microphone?'Mic allowed':'Allow microphone'}</button><button className="glass-soft rc-mode" disabled={permissionBusy} onClick={()=>grantPermission('camera')}>{permissionState?.camera?'Camera allowed':'Allow camera'}</button></div><p className="text-xs">Permissions are requested only when you choose a feature. If denied permanently, enable them in Android Settings → Apps → REP CULTURE → Permissions.</p></>}{permissionError&&<p className="rc-ai-error" role="alert">{permissionError}</p>}</section>
             {/* Segmented switch */}
             <div className="glass-panel rc-segment rounded-full p-1 grid grid-cols-3 gap-1">
               <button
@@ -2800,7 +2812,7 @@ export default function App() {
           </main>
         )}
 
-        {tab==='body'&&<main className="animate-enter"><BodyLab profile={state.profile} logs={state.bodyLogs||[]} onSave={log=>setState(p=>({...p,bodyLogs:[log,...(p.bodyLogs||[])]}))}/></main>}
+        {tab==='body'&&<main className="animate-enter"><BodyLab profile={state.profile} logs={state.bodyLogs||[]} onSave={log=>setState(p=>({...p,bodyLogs:[log,...(p.bodyLogs||[])]}))}/><PhysiqueJournal adult={Number(state.profile.age)>=18}/></main>}
         {/* ===================== TAB 4: PROGRESS ===================== */}
         {tab === 'progress' && (
           <main className="rc-page rc-progress space-y-4 animate-enter">
@@ -2833,6 +2845,7 @@ export default function App() {
               </div>
             </section>
 
+            <RewindPanel history={state.history}/>
             {/* Volume trend SVG */}
             <section className="glass-panel rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-2">
@@ -2961,6 +2974,7 @@ export default function App() {
           <main className="rc-page rc-profile space-y-4 animate-enter">
             <PremiumHeading eyebrow="03 / YOUR SPACE" title="Make it yours." subtitle={state.profile.name}/><section className="glass-panel p-4"><h3>Installed app version</h3><p className="text-sm mt-2">{BUILD_LABEL}</p><p className="text-xs mt-1">Compare this number with the APK build you downloaded.</p></section>
             <section className="glass-panel rounded-[24px] p-4"><h3 className="font-semibold">Personalization studio</h3><p className="text-xs mt-2">Seven design languages, accent, motion and flashlight mode.</p><button className="btn-accent w-full rounded-xl py-3 mt-3" onClick={()=>setStudioOpen(true)}>Open studio</button></section>
+            <section className="glass-panel rounded-[24px] p-4 space-y-3"><h3>Workout experience</h3><label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={state.haptics!==false} onChange={e=>setState(p=>({...p,haptics:e.target.checked}))}/> Native haptic feedback</label>{Capacitor.isNativePlatform()&&<><button className="glass-soft rc-mode w-full" onClick={()=>{if(nativeAlerts){setNativeAlerts(false);setState(p=>({...p,nativeAlerts:false}))}else enableNativeAlerts()}}>{nativeAlerts?'Disable background rest alerts':'Enable background rest alerts'}</button><p className="text-xs">Android can deliver a local rest-complete notification while the app is backgrounded. Battery restrictions can delay it; the in-app countdown uses the actual deadline.</p>{nativeAlertError&&<p role="alert" className="rc-ai-error">{nativeAlertError}</p>}</>}</section>
             {/* Theme Studio */}
             <section className="glass-panel rounded-[24px] p-4">
               <div className="flex items-center gap-2 mb-3">
