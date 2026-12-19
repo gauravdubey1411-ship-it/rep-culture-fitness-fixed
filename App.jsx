@@ -2937,15 +2937,16 @@ export default function App() {
             {/* Equipment Profile */}
             <section className="glass-panel rounded-[24px] p-4">
               <h3 className="text-sm font-semibold mb-1">Equipment Access</h3>
-              <p className="text-[11px] mb-3" style={{ color: 'var(--text-muted)' }}>
-                Prioritizes matching gear in Gym Is Packed live swaps.
+              <p className="rc-equipment-help">
+                Select the equipment available to you. Your exercise swaps prioritize these choices.
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="rc-equipment-grid" role="group" aria-label="Available equipment">
                 {EQUIPMENT_LIST.map((eq) => {
                   const active = state.equipment.includes(eq);
                   return (
                     <button
                       key={eq}
+                      aria-pressed={active}
                       onClick={() => {
                         setState((prev) => {
                           const exists = prev.equipment.includes(eq);
@@ -2955,15 +2956,14 @@ export default function App() {
                           return { ...prev, equipment: next.length ? next : prev.equipment };
                         });
                       }}
-                      className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${
-                        active ? 'btn-accent' : 'glass-soft'
-                      }`}
+                      className="rc-equipment-choice"
                     >
-                      {eq}
+                      <span className="rc-equipment-check" aria-hidden="true">{active ? '✓' : '+'}</span><span>{eq}</span>
                     </button>
                   );
                 })}
               </div>
+              <p className="rc-equipment-help" role="status">{state.equipment.length} selected · At least one equipment type is required.</p>
             </section>
 
             {/* Today's Meals Log */}
