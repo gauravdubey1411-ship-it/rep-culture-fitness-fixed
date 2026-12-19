@@ -72,7 +72,7 @@ const EQUIPMENT_LIST = [
   'Cables',
   'Machines',
   'Smith',
-  'Bodyweight'
+  'Bodyweight', 'Resistance bands', 'Pull-up bar', 'Dip bars', 'Bench'
 ];
 
 const EXERCISE_DB = [
@@ -84,11 +84,11 @@ const EXERCISE_DB = [
   { id: 'machine_chest_press', name: 'Machine Chest Press', primary: 'Chest', secondary: ['Shoulders', 'Triceps'], equipment: 'Machines', tier: 'compound', defaultSets: 3, repRange: '10–12', restSec: 90, swapGroup: 'flat_press', cue: 'Seat height at mid-chest, pause briefly at stretch.' },
   { id: 'cable_fly', name: 'Cable Chest Fly', primary: 'Chest', secondary: ['Shoulders'], equipment: 'Cables', tier: 'isolation', defaultSets: 3, repRange: '12–15', restSec: 75, swapGroup: 'chest_fly', cue: 'Soft elbow lock, squeeze sternum at peak.' },
   { id: 'pec_deck', name: 'Pec Deck Fly', primary: 'Chest', secondary: ['Shoulders'], equipment: 'Machines', tier: 'isolation', defaultSets: 3, repRange: '12–15', restSec: 75, swapGroup: 'chest_fly', cue: 'Open wide without shoulder roll, drive elbows together.' },
-  { id: 'pushups', name: 'Weighted / Deficit Push-Ups', primary: 'Chest', secondary: ['Shoulders', 'Triceps', 'Abs'], equipment: 'Bodyweight', tier: 'compound', defaultSets: 3, repRange: '12–20', restSec: 75, swapGroup: 'flat_press', cue: 'Rigid torso, chest just off floor each rep.' },
+  { id: 'pushups', name: 'Push-Ups (optional added load)', primary: 'Chest', secondary: ['Shoulders', 'Triceps', 'Abs'], equipment: 'Bodyweight', tier: 'compound', defaultSets: 3, repRange: '12–20', restSec: 75, swapGroup: 'flat_press', cue: 'Rigid torso, chest just off floor each rep.' },
 
   // BACK
   { id: 'lat_pulldown', name: 'Lat Pulldown', primary: 'Back', secondary: ['Biceps'], equipment: 'Cables', tier: 'compound', defaultSets: 3, repRange: '8–12', restSec: 105, swapGroup: 'vert_pull', cue: 'Drive elbows toward hips, pause at upper chest.' },
-  { id: 'pullups', name: 'Pull-Ups', primary: 'Back', secondary: ['Biceps', 'Abs'], equipment: 'Bodyweight', tier: 'compound', defaultSets: 3, repRange: '6–12', restSec: 120, swapGroup: 'vert_pull', cue: 'Full dead hang, chest tall toward bar.' },
+  { id: 'pullups', name: 'Pull-Ups', primary: 'Back', secondary: ['Biceps', 'Abs'], equipment: 'Pull-up bar', tier: 'compound', defaultSets: 3, repRange: '6–12', restSec: 120, swapGroup: 'vert_pull', cue: 'Full dead hang, chest tall toward bar.' },
   { id: 'seated_cable_row', name: 'Seated Cable Row', primary: 'Back', secondary: ['Biceps', 'Shoulders'], equipment: 'Cables', tier: 'compound', defaultSets: 3, repRange: '10–12', restSec: 105, swapGroup: 'horiz_row', cue: 'Neutral spine, pull handle to navel, squeeze lats.' },
   { id: 'chest_supported_row', name: 'Chest-Supported DB Row', primary: 'Back', secondary: ['Biceps', 'Shoulders'], equipment: 'Dumbbells', tier: 'compound', defaultSets: 3, repRange: '10–12', restSec: 105, swapGroup: 'horiz_row', cue: 'No momentum, drive elbows back past ribs.' },
   { id: 'bb_row', name: 'Barbell Bent-Over Row', primary: 'Back', secondary: ['Biceps', 'Hamstrings', 'Glutes'], equipment: 'Barbell', tier: 'compound', defaultSets: 3, repRange: '6–10', restSec: 135, swapGroup: 'horiz_row', cue: 'Brace core, 45° hinge, pull into lower ribs.' },
@@ -115,7 +115,7 @@ const EXERCISE_DB = [
   { id: 'tricep_pushdown', name: 'Cable Triceps Pushdown', primary: 'Triceps', secondary: [], equipment: 'Cables', tier: 'isolation', defaultSets: 3, repRange: '10–15', restSec: 60, swapGroup: 'tri_push', cue: 'Keep elbows tucked, lock wrists straight.' },
   { id: 'overhead_tri_ext', name: 'Overhead Cable Extension', primary: 'Triceps', secondary: [], equipment: 'Cables', tier: 'isolation', defaultSets: 3, repRange: '10–15', restSec: 75, swapGroup: 'tri_oh', cue: 'Full stretch behind head, flare lightly at peak.' },
   { id: 'db_overhead_ext', name: 'DB Overhead Triceps Ext', primary: 'Triceps', secondary: [], equipment: 'Dumbbells', tier: 'isolation', defaultSets: 3, repRange: '10–12', restSec: 75, swapGroup: 'tri_oh', cue: 'Elbows narrow, smooth stretch on long head.' },
-  { id: 'dips', name: 'Parallel Bar Dips', primary: 'Triceps', secondary: ['Chest', 'Shoulders'], equipment: 'Bodyweight', tier: 'compound', defaultSets: 3, repRange: '8–12', restSec: 90, swapGroup: 'tri_push', cue: 'Upright torso for triceps bias, steady control.' },
+  { id: 'dips', name: 'Parallel Bar Dips', primary: 'Triceps', secondary: ['Chest', 'Shoulders'], equipment: 'Dip bars', tier: 'compound', defaultSets: 3, repRange: '8–12', restSec: 90, swapGroup: 'tri_push', cue: 'Upright torso for triceps bias, steady control.' },
 
   // LEGS / GLUTES / CALVES / ABS
   { id: 'bb_squat', name: 'Barbell Back Squat', primary: 'Quads', secondary: ['Glutes', 'Hamstrings', 'Abs'], equipment: 'Barbell', tier: 'compound', defaultSets: 3, repRange: '6–10', restSec: 180, swapGroup: 'squat', cue: 'Deep brace, track knees over toes, break parallel.' },
@@ -130,9 +130,44 @@ const EXERCISE_DB = [
   { id: 'standing_calf_raise', name: 'Standing Calf Raise', primary: 'Calves', secondary: [], equipment: 'Machines', tier: 'isolation', defaultSets: 3, repRange: '12–20', restSec: 60, swapGroup: 'calf', cue: '2s pause at full bottom stretch every rep.' },
   { id: 'db_calf_raise', name: 'Single-Leg DB Calf Raise', primary: 'Calves', secondary: [], equipment: 'Dumbbells', tier: 'isolation', defaultSets: 3, repRange: '12–18', restSec: 60, swapGroup: 'calf', cue: 'Full range off a step edge, no bouncing.' },
   { id: 'cable_crunch', name: 'Cable Rope Crunch', primary: 'Abs', secondary: [], equipment: 'Cables', tier: 'isolation', defaultSets: 3, repRange: '12–15', restSec: 60, swapGroup: 'abs', cue: 'Flex ribcage toward pelvis, keep hips stationary.' },
-  { id: 'hanging_leg_raise', name: 'Hanging Knee / Leg Raise', primary: 'Abs', secondary: [], equipment: 'Bodyweight', tier: 'isolation', defaultSets: 3, repRange: '10–15', restSec: 60, swapGroup: 'abs', cue: 'Curl tailbone up at top, avoid swinging.' }
+  { id: 'hanging_leg_raise', name: 'Hanging Knee / Leg Raise', primary: 'Abs', secondary: [], equipment: 'Pull-up bar', tier: 'isolation', defaultSets: 3, repRange: '10–15', restSec: 60, swapGroup: 'abs', cue: 'Curl tailbone up at top, avoid swinging.' }
 ];
 
+// Home-friendly options use only the declared equipment; no implicit machines.
+const homeMoves=[
+['floor_db_press','Dumbbell Floor Press','Chest',['Triceps','Shoulders'],'Dumbbells','compound','flat_press','Keep elbows controlled; stop gently at the floor.'],
+['db_row','Bent-Over Dumbbell Row','Back',['Biceps','Shoulders'],'Dumbbells','compound','row','Brace your trunk and pull toward the hip.'],
+['db_floor_fly','Dumbbell Floor Fly','Chest',[],'Dumbbells','isolation','chest_fly','Use a light load and soft elbows; stop at floor contact.'],
+['goblet_squat','Goblet Squat','Quads',['Glutes'],'Dumbbells','compound','squat','Sit between your hips and keep heels grounded.'],
+['db_glute_bridge','Dumbbell Glute Bridge','Glutes',['Hamstrings'],'Dumbbells','compound','glute','Place the weight securely at the hips; avoid arching the back.'],
+['db_ham_walkout','Hamstring Bridge Walkout','Hamstrings',['Glutes'],'Bodyweight','isolation','ham_iso','Walk heels out slowly from a bridge; use a small range initially.'],
+['air_squat','Bodyweight Squat','Quads',['Glutes'],'Bodyweight','compound','squat','Keep heels down and knees tracking comfortably.'],
+['reverse_lunge','Bodyweight Reverse Lunge','Quads',['Glutes'],'Bodyweight','compound','squat','Step back with control; keep front foot stable.'],
+['glute_bridge_bw','Floor Glute Bridge','Glutes',['Hamstrings'],'Bodyweight','compound','glute','Lift hips without arching the lower back.'],
+['hip_hinge_bw','Bodyweight Hip Hinge','Hamstrings',['Glutes'],'Bodyweight','compound','hinge','Push hips back with a soft knee bend.'],
+['calf_bw','Bodyweight Calf Raise','Calves',[],'Bodyweight','isolation','calf','Rise slowly and lower with control.'],
+['crunch_bw','Floor Crunch','Abs',[],'Bodyweight','isolation','abs','Curl ribs toward hips; avoid pulling your neck.'],
+['reverse_crunch','Reverse Crunch','Abs',[],'Bodyweight','isolation','abs','Curl the pelvis upward without swinging.'],
+['close_pushup','Close-Grip Push-Up','Triceps',['Chest','Shoulders'],'Bodyweight','compound','tricep_press','Keep hands comfortably narrow; use knees if needed.'],
+['pike_pushup','Pike Push-Up','Shoulders',['Triceps'],'Bodyweight','compound','vertical_press','Use a controlled range and stop if wrists or shoulders hurt.'],
+['prone_w','Prone W Raise','Shoulders',['Back'],'Bodyweight','isolation','rear_delt','Lift arms gently from the floor; do not force range.'],
+['band_row','Seated Band Row','Back',['Biceps'],'Resistance bands','compound','row','Loop band securely around feet; inspect band first.'],
+['band_press','Band Chest Press','Chest',['Triceps','Shoulders'],'Resistance bands','compound','flat_press','Run the band behind your upper back, not around the neck.'],
+['band_fly','Band Fly','Chest',[],'Resistance bands','isolation','chest_fly','Use a securely anchored band; control tension.'],
+['band_curl','Standing Band Curl','Biceps',[],'Resistance bands','isolation','curl','Stand on the band and keep elbows steady.'],
+['band_tri','Band Overhead Triceps Extension','Triceps',[],'Resistance bands','isolation','tricep_overhead','Anchor under a foot; avoid overstretching the band.'],
+['band_raise','Band Lateral Raise','Shoulders',[],'Resistance bands','isolation','lateral_raise','Use light tension; lift with control.'],
+['band_squat','Band Squat','Quads',['Glutes'],'Resistance bands','compound','squat','Stand securely on band; keep movement controlled.'],
+['band_hinge','Band Romanian Deadlift','Hamstrings',['Glutes'],'Resistance bands','compound','hinge','Stand on band and hinge with neutral spine.'],
+['band_glute','Band Glute Bridge','Glutes',['Hamstrings'],'Resistance bands','compound','glute','Use a loop above knees and press hips up.'],
+['band_calf','Band Calf Raise','Calves',[],'Resistance bands','isolation','calf','Maintain balance and control the band.'],
+['band_abs','Band Resisted Crunch','Abs',[],'Resistance bands','isolation','abs','Use secure band placement; curl trunk gently.']
+];
+for(const [id,name,primary,secondary,equipment,tier,swapGroup,cue] of homeMoves)EXERCISE_DB.push({id,name,primary,secondary,equipment,tier,swapGroup,cue,defaultSets:3,repRange:tier==='compound'?'8–15':'12–20',restSec:tier==='compound'?90:60});
+const benchMoves=new Set(['incline_db_press','flat_db_press','flat_bb_bench','smith_incline_press','chest_supported_row','incline_db_curl']);
+function exerciseAvailable(ex,equipment){return !!ex&&equipment.includes(ex.equipment)&&(!benchMoves.has(ex.id)||equipment.includes('Bench'))}
+function bodyweightExercise(ex){return ['Bodyweight','Pull-up bar','Dip bars'].includes(ex?.equipment)}
+function unweightedExercise(ex){return bodyweightExercise(ex)||ex?.equipment==='Resistance bands'}
 const EXERCISE_MAP = Object.fromEntries(EXERCISE_DB.map((ex) => [ex.id, ex]));
 
 const SPLIT_PRESETS = {
@@ -368,30 +403,35 @@ function recommendTrainingSplit(daysAvailable, goal, priority, experience = 'Int
   }
   const sessionCap = Number(sessionLength) || 60;
   const maxExercises = sessionCap <= 30 ? 4 : sessionCap <= 45 ? 5 : 7;
-  split.days = split.days.map((day) => ({ ...day, items: day.items.slice(0, maxExercises) }));
+  split.days = split.days.slice(0,days).map(day=>({...day,items:day.items.slice(0,maxExercises).map(item=>({...item,sets:experience==='Beginner'?Math.min(2,item.sets):item.sets}))}));
   const flexibilityNote = flexibility === 'Unpredictable' ? 'Use a rolling workout order: complete the next session when you can, rather than tying sessions to weekdays.' : flexibility === 'Fixed' ? 'Keep these sessions on consistent weekdays and protect the planned rest days.' : 'Move sessions within the week as needed while avoiding hard training for the same muscles on consecutive days.';
   const experienceNote = experience === 'Beginner' ? 'Start conservatively and focus on technique; leave about 2–3 reps in reserve.' : experience === 'Advanced' ? 'Use logged performance to manage volume and progression; avoid adding sets automatically.' : 'Start with controlled volume and progress when reps and technique are consistent.';
   return { ...adaptEquipment(split,equipment), recommendationReason: `${reasons[presetId]} ${flexibilityNote} ${experienceNote} Session target: ${sessionCap} minutes.`, priority, flexibility, experience, sessionLength: sessionCap, rirTarget: experience === 'Beginner' ? '2–3 RIR' : '1–3 RIR' };
 }
 
 // Preserve the intended routine so equipment changes are reversible.
-function adaptEquipment(split,equipment) {
-  const allowed=new Set(equipment);
+function adaptEquipment(split,equipment){
+  const allowed=[...new Set(equipment)];
   const source=split.equipmentSource||split.days;
+  let substitutions=0,omitted=0;
   const days=source.map(day=>{
-    const used=new Set();
+    const reserved=new Set(day.items.filter(it=>exerciseAvailable(EXERCISE_MAP[it.exerciseId],allowed)).map(it=>it.exerciseId)),used=new Set(),missing=[];
     const items=day.items.flatMap(item=>{
-      const base=EXERCISE_MAP[item.exerciseId];if(!base)return [];
-      const options=EXERCISE_DB.filter(ex=>allowed.has(ex.equipment)&&ex.primary===base.primary&&!used.has(ex.id));
-      options.sort((x,y)=>score(y)-score(x));
-      function score(ex){return (ex.id===base.id?100:0)+(ex.swapGroup===base.swapGroup?20:0)+(ex.tier===base.tier?5:0)}
-      const ex=options[0];if(!ex)return [];
-      used.add(ex.id);
+      const base=EXERCISE_MAP[item.exerciseId];if(!base){omitted++;return []}
+      let ex=exerciseAvailable(base,allowed)&&!used.has(base.id)?base:null;
+      if(!ex){
+        const options=EXERCISE_DB.filter(x=>exerciseAvailable(x,allowed)&&x.primary===base.primary&&!used.has(x.id)&&!reserved.has(x.id));
+        const score=x=>(x.swapGroup===base.swapGroup?100:0)+(x.tier===base.tier?10:0)+x.secondary.filter(m=>base.secondary.includes(m)).length;
+        options.sort((x,y)=>score(y)-score(x));
+        ex=options[0];
+      }
+      if(!ex){omitted++;missing.push(base.name+' ('+base.primary+')');return []}
+      used.add(ex.id);if(ex.id!==base.id)substitutions++;
       return [{...item,exerciseId:ex.id,repRange:ex.id===base.id?item.repRange:ex.repRange,restSec:ex.id===base.id?item.restSec:ex.restSec}];
     });
-    return {...day,items};
+    return {...day,items,missing,focus:[...new Set(items.map(it=>EXERCISE_MAP[it.exerciseId].primary))].join(' · ')||'No compatible exercises'};
   });
-  return {...split,days,equipmentSource:source,equipmentKey:[...allowed].sort().join('|')};
+  return {...split,days,equipmentSource:source,equipmentKey:[...allowed].sort().join('|'),equipmentRevision:2,substitutions,omitted};
 }
 function buildSplitFromPreset(presetId, defaultSetsOverride = null) {
   const preset = SPLIT_PRESETS[presetId] || SPLIT_PRESETS.hybrid6;
@@ -509,11 +549,10 @@ function getPackedSwaps(exerciseId, availableEquipment) {
   const base = EXERCISE_MAP[exerciseId];
   if (!base) return [];
   return EXERCISE_DB
-    .filter((cand) => cand.id !== base.id)
-    .filter((cand) => cand.swapGroup === base.swapGroup || cand.primary === base.primary)
+    .filter(cand=>cand.id!==base.id&&exerciseAvailable(cand,availableEquipment)&&cand.primary===base.primary)
     .map((cand) => {
       const sameGroup = cand.swapGroup === base.swapGroup;
-      const inEquip = availableEquipment.includes(cand.equipment);
+      const inEquip = true;
       const sameTier = cand.tier === base.tier;
       let score = 74;
       if (sameGroup) score += 16;
@@ -777,7 +816,7 @@ function generateCoachReply(prompt, state) {
   return {
     title: 'REP OS Coach Snapshot',
     body:
-      `Active split: ${state.split.name} (${state.split.days.length} days/wk) · Streak: ${currentStreak} days · Level ${Math.floor(state.xp / 250) + 1}.\n` +
+      `Active split: ${state.split.name} (${state.split.days.length} days/wk) · Streak: ${workoutStreak(state.history)} days · Level ${Math.floor(state.xp / 250) + 1}.\n` +
       `• Nutrition today: ${eatenCals} kcal, ${eatenPro} g protein logged.\n` +
       `• Over-cap muscles: ${over.length ? over.join(', ') : 'None'}.\n\n` +
       `Ask me about your weekly volume, protein gap, packed-gym swaps, 30-minute crunch plan, or when to increase weight.`
@@ -939,7 +978,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
       return;
     }
 
-    if (step === 3 && equipment.length === 0) {
+    if (step === 3 && !EXERCISE_DB.some(ex=>exerciseAvailable(ex,equipment))) {
       setError('Select at least one equipment option.');
       return;
     }
@@ -1357,7 +1396,7 @@ export default function App() {
   }, [state.profile]);
 
   // Build session rows when switching active split day (unless mid-session)
-  useEffect(()=>{if(!sessionActive&&state.split.equipmentKey!==[...state.equipment].sort().join('|'))setState(p=>({...p,split:adaptEquipment(p.split,p.equipment)}))},[state.equipment,state.split,sessionActive]);
+  useEffect(()=>{if(!sessionActive&&(state.split.equipmentRevision!==2||state.split.equipmentKey!==[...state.equipment].sort().join('|')))setState(p=>({...p,split:adaptEquipment(p.split,p.equipment)}))},[state.equipment,state.split,sessionActive]);
   const activeDay = state.split.days[state.activeDayIndex] || state.split.days[0];
 
   const buildRowsForDay = (day, crunchMode) => {
@@ -1366,7 +1405,7 @@ export default function App() {
     return comp.items.map((item) => {
       const prev = getLastExerciseLog(state.history, item.exerciseId);
       const prevDoneSets = prev ? prev.sets.filter((s) => s.done) : [];
-      const fallbackKg = item.meta.equipment === 'Bodyweight' ? 0 : null;
+      const fallbackKg = unweightedExercise(item.meta) ? 0 : null;
       return {
         rowId: `${item.id}_${uid()}`,
         exerciseId: item.exerciseId,
@@ -1496,7 +1535,7 @@ export default function App() {
     const row=sessionRows.find(r=>r.rowId===rowId),s=row?.sets.find(x=>x.id===setId);
     if(!s)return;
     const ex=EXERCISE_MAP[row.exerciseId];
-    if(!s.done&&!validSet(s,ex?.equipment==='Bodyweight')){showToast('Enter a valid weight and whole number of reps before completing the set');return;}
+    if(!s.done&&!validSet(s,unweightedExercise(ex))){showToast('Enter a valid weight and whole number of reps before completing the set');return;}
     setSessionRows(rows=>rows.map(r=>r.rowId===rowId?{...r,sets:r.sets.map(x=>x.id===setId?{...x,done:!x.done}:x)}:r));
     if(!s.done){
       if(!sessionActive){finishing.current=false;setSessionActive(true);setSessionStartMs(Date.now())}
@@ -1538,7 +1577,7 @@ export default function App() {
 
   const handleSwapExercise = (rowId, newExerciseId) => {
     const meta = EXERCISE_MAP[newExerciseId];
-    if (!meta||!state.equipment.includes(meta.equipment)) return;
+    if (!meta||!exerciseAvailable(meta,state.equipment)) return;
     if(sessionRows.find(r=>r.rowId===rowId)?.sets.some(s=>s.done)){showToast('Completed sets are protected. Add a different exercise instead.');return;}
     const prev = getLastExerciseLog(state.history, newExerciseId);
     const prevDone = prev ? prev.sets.filter((s) => s.done) : [];
@@ -1554,7 +1593,7 @@ export default function App() {
             const ps = prevDone[idx] || prevDone[prevDone.length - 1];
             return {
               ...s,
-              weightDisplay:ps?String(kgToDisplay(ps.weightKg,state.profile.unit)):meta.equipment==='Bodyweight'?'0':'',
+              weightDisplay:ps?String(kgToDisplay(ps.weightKg,state.profile.unit)):unweightedExercise(meta)?'0':'',
               reps:ps?String(ps.reps):'10',
               prevLabel: ps ? `${kgToDisplay(ps.weightKg, state.profile.unit)}×${ps.reps}` : '—',
               done: false
@@ -1569,7 +1608,7 @@ export default function App() {
 
   const handleAddExerciseToSession = (exId) => {
     const meta = EXERCISE_MAP[exId];
-    if (!meta||!state.equipment.includes(meta.equipment)) return;
+    if (!meta||!exerciseAvailable(meta,state.equipment)) return;
     const prev = getLastExerciseLog(state.history, exId);
     const prevDone = prev ? prev.sets.filter((s) => s.done) : [];
     const newRow = {
@@ -1582,7 +1621,7 @@ export default function App() {
         const ps = prevDone[idx];
         return {
           id: uid(),
-          weightDisplay: ps ? String(kgToDisplay(ps.weightKg, state.profile.unit)) : meta.equipment==='Bodyweight'?'0':'',
+          weightDisplay: ps ? String(kgToDisplay(ps.weightKg, state.profile.unit)) : unweightedExercise(meta)?'0':'',
           reps: ps ? String(ps.reps) : '10',
           rir: '2',
           done: false,
@@ -1598,7 +1637,7 @@ export default function App() {
 
   const handleFinishWorkout = () => {
     if(finishing.current)return;
-    if(sessionRows.some(row=>row.sets.some(s=>s.done&&!validSet(s,EXERCISE_MAP[row.exerciseId]?.equipment==='Bodyweight')))){showToast('Correct invalid completed sets before finishing');return;}
+    if(sessionRows.some(row=>row.sets.some(s=>s.done&&!validSet(s,unweightedExercise(EXERCISE_MAP[row.exerciseId]))))){showToast('Correct invalid completed sets before finishing');return;}
     const completedExercises = [];
     let totalSets = 0;
     let volumeKg = 0;
@@ -1957,14 +1996,15 @@ export default function App() {
 
   const filteredExercises = useMemo(() => {
     const q = exerciseSearch.trim().toLowerCase();
-    if (!q) return EXERCISE_DB;
-    return EXERCISE_DB.filter(
+    const available=EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment));
+    if (!q) return available;
+    return available.filter(
       (ex) =>
         ex.name.toLowerCase().includes(q) ||
         ex.primary.toLowerCase().includes(q) ||
         ex.equipment.toLowerCase().includes(q)
     );
-  }, [exerciseSearch]);
+  }, [exerciseSearch,state.equipment]);
 
   const handleOnboardingComplete = ({ profile, equipment }) => {
     const rec=recommendTrainingSplit(Number(profile.trainingDaysPerWeek),profile.goal,profile.priority,profile.experienceLevel,'Flexible',profile.sessionMinutes,profile.preferredSplit,equipment);
@@ -1973,7 +2013,7 @@ export default function App() {
       onboardingCompleted: true, onboardingDraft:null,
       prism:{...DEFAULT_PRISM,...prev.prism,language:profile.designLanguage||'glass'},
       activeDayIndex:0,
-      split:rec?.days?.length?{id:rec.id,name:rec.name,days:rec.days,equipmentSource:rec.equipmentSource,equipmentKey:rec.equipmentKey}:prev.split,
+      split:rec?.days?.length?rec:prev.split,
       profile: {
         ...prev.profile,
         ...profile
@@ -2010,7 +2050,7 @@ export default function App() {
         <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==='studio')setStudioOpen(true);else if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('home');setShowMealModal(true)}else if(id==='creator')setShowShareModal(true);else setTab(id)}}/>
         <BottomSheet open={studioOpen} title="Personalization studio" onClose={()=>setStudioOpen(false)}>{studioOpen&&<PrismStudio value={state.prism||DEFAULT_PRISM} onApply={prism=>{setState(p=>({...p,prism}));setStudioOpen(false);showToast('Design applied')}}/>}</BottomSheet>
         <BottomSheet open={calendarOpen} title="Training calendar" onClose={()=>setCalendarOpen(false)}><TrainingCalendar history={state.history} split={state.split} activeIndex={state.activeDayIndex} plan={state.calendarPlan||{}} onPlan={(d,entry)=>setState(p=>{let next={...p.calendarPlan};if(entry)next[d]=entry;else delete next[d];return {...p,calendarPlan:next}})} onSelectDay={id=>{if(sessionActive){showToast('Finish your active workout first');return}let idx=state.split.days.findIndex(d=>d.id===id);if(idx<0){showToast('That split day no longer exists');return}setState(p=>({...p,activeDayIndex:idx}));setCalendarOpen(false);setTab('workout')}}/></BottomSheet>
-        <BottomSheet open={splitEditorOpen} title="Custom split editor" onClose={()=>setSplitEditorOpen(false)}>{splitEditorOpen&&<SplitEditor split={state.split} exercises={EXERCISE_DB.filter(ex=>state.equipment.includes(ex.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
+        <BottomSheet open={splitEditorOpen} title="Custom split editor" onClose={()=>setSplitEditorOpen(false)}>{splitEditorOpen&&<SplitEditor split={state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
 
         {/* ===================== TAB 1: HOME ===================== */}
@@ -2025,6 +2065,7 @@ export default function App() {
                 </span>
               </div>
 
+              {activeDay.missing?.length>0&&<p className="rc-equipment-help" role="status">{activeDay.missing.length} original exercises unavailable. Plan adjusted to your equipment.</p>}
               <h2 className="text-[28px] font-bold tracking-tight leading-tight">
                 {activeDay.name}
               </h2>
@@ -2214,6 +2255,7 @@ export default function App() {
               })}
             </div>
 
+            {activeDay.missing?.length>0&&<section className="glass-soft p-3 rounded-xl"><details><summary className="text-xs">Equipment adjustment · {activeDay.missing.length} omitted</summary><p className="text-xs mt-2">{activeDay.missing.join(' · ')}</p></details></section>}
             {/* Session status & action controls */}
             <section className="glass-panel rounded-[24px] p-4">
               <div className="flex items-start justify-between gap-2 mb-3">
@@ -2955,7 +2997,7 @@ export default function App() {
             <section className="glass-panel rounded-[24px] p-4">
               <h3 className="text-sm font-semibold mb-1">Equipment Access</h3>
               <p className="rc-equipment-help">
-                Select available equipment. Your routine and exercise swaps adapt automatically. Some muscle groups may have no compatible exercise.
+                Select available equipment. Your routine and exercise swaps adapt automatically. Select Bench, Pull-up bar or Dip bars separately if available. Some muscle groups may have no compatible exercise.
               </p>
               <div className="rc-equipment-grid" role="group" aria-label="Available equipment">
                 {EQUIPMENT_LIST.map((eq) => {
@@ -2971,7 +3013,7 @@ export default function App() {
                           const next = exists
                             ? prev.equipment.filter((x) => x !== eq)
                             : [...prev.equipment, eq];
-                          if(!next.length)return prev;
+                          if(!EXERCISE_DB.some(ex=>exerciseAvailable(ex,next)))return prev;
                           return { ...prev, equipment: next, split:adaptEquipment(prev.split,next) };
                         });
                       }}
@@ -3223,7 +3265,7 @@ export default function App() {
         onClose={() => setSwapTargetRowId(null)}
       >
         <div className="space-y-2">
-          {swapCandidates.map((cand) => (
+          {!swapCandidates.length&&<p className="text-sm">No compatible alternative for your equipment. You can skip this exercise or update your equipment after the session.</p>}{swapCandidates.map((cand) => (
             <button
               key={cand.id}
               onClick={() => handleSwapExercise(swapTargetRowId, cand.id)}
@@ -3336,7 +3378,7 @@ export default function App() {
           />
         </div>
         <div className="space-y-1.5 max-h-[50dvh] overflow-y-auto no-scrollbar">
-          {filteredExercises.map((ex) => (
+          {!filteredExercises.length&&<p className="text-sm">No compatible exercise matches this search.</p>}{filteredExercises.map((ex) => (
             <button
               key={ex.id}
               onClick={() => handleAddExerciseToSession(ex.id)}
