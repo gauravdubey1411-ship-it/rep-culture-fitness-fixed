@@ -3,7 +3,7 @@ import {Capacitor} from '@capacitor/core';
 import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/camera';
 import {resizePhoto} from './src/online-ai.js';
 import {IntelligenceHero,IntelligenceTopics} from './src/rep-intelligence.jsx';
-import {LightStream, PrecisionHeading, ActivityOverview, RestDial, WorkoutArtwork} from './src/precision.jsx';
+import {LightStream, PrecisionHeading, ActivityOverview, RestDial, WorkoutArtwork, DashboardMetrics, WeightTrend, RecentMilestones} from './src/precision.jsx';
 import {progressionAdvice,recoveryAdvice} from './src/local-coach.js';
 import {remainingSeconds,validSet,workoutStreak,validateDraft,validateBackup} from './src/reliability.js';
 import { Menu, Scan } from 'lucide-react';
@@ -1210,7 +1210,7 @@ function ProgressBar({ value, max, tone = 'accent' }) {
   let barColor = 'var(--accent)';
   if (tone === 'warn') barColor = '#f59e0b';
   if (tone === 'danger') barColor = '#ef4444';
-  if (tone === 'ok') barColor = '#22c55e';
+  if (tone === 'ok') barColor = '#c6ff2e';
   if (tone === 'silver') barColor = 'var(--silver)';
   return (
     <div className="h-2 w-full rounded-full overflow-hidden" style={{ background: 'var(--surface-soft)' }}>
@@ -2108,6 +2108,9 @@ export default function App() {
               </div>
             </section>
 
+            <DashboardMetrics totals={macroTotals} profile={state.profile} streak={currentStreak} history={state.history}/>
+            <ActivityOverview history={state.history}/>
+            <RecentMilestones history={state.history} db={EXERCISE_MAP} unit={state.profile.unit} onView={()=>setTab('progress')}/>
             {/* XP & Gamification Strip */}
             <section className="glass-panel rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-2">
@@ -2301,6 +2304,7 @@ export default function App() {
               </div>
             </section>
 
+            <div className="precision-run-summary"><div><small>ELAPSED</small><strong>{formatTimer(elapsedSec)}</strong></div><div><small>EXERCISES</small><strong>{sessionRows.length}</strong></div><div><small>SETS COMPLETE</small><strong>{sessionRows.reduce((n,r)=>n+r.sets.filter(s=>s.done).length,0)} / {sessionRows.reduce((n,r)=>n+r.sets.length,0)}</strong></div></div>
             {/* Exercise logging cards */}
             {sessionRows.map((row) => {
               const ex = EXERCISE_MAP[row.exerciseId];
@@ -2688,6 +2692,8 @@ export default function App() {
         {/* ===================== TAB 4: PROGRESS ===================== */}
         {tab === 'progress' && (
           <main className="space-y-4 animate-enter"><PrecisionHeading kicker="05 / PERFORMANCE" first="Progress" accent="." subtitle="Compounding over time."/><ActivityOverview history={state.history}/>
+            <WeightTrend logs={state.bodyLogs||[]} profile={state.profile} onLog={()=>setTab("body")}/>
+            <RecentMilestones history={state.history} db={EXERCISE_MAP} unit={state.profile.unit}/>
             {/* KPI cards */}
             <section className="grid grid-cols-2 gap-2.5">
               <div className="glass-panel rounded-[22px] p-4">
