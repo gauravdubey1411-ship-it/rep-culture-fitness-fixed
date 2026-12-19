@@ -5,6 +5,8 @@ const amount=(m)=>Number(m?.[1]);
 export function parseCommand(input){
  const q=norm(input).replace(/^(?:hey rep[, ]+|rep[, ]+)/,'');
  let m;
+ if(/^(?:confirm|save)(?: this| my| the)? meal[.!]?$/.test(q))return {type:'confirmMeal'};
+ if(/^(?:cancel|discard)(?: this| my| the)? meal[.!]?$/.test(q))return {type:'cancelMeal'};
  if (/^(?:start|begin)(?: my| todays| today)? workout[.!]?$/i.test(q))return {type:'start'};
  if (/^(?:finish|end|complete)(?: my| todays)? workout[.!]?$/i.test(q))return {type:'finish'};
  if (/^undo(?: my| the)? last (?:set|entry|log)[.!]?$/.test(q))return {type:'undo'};
@@ -45,4 +47,25 @@ export function localInsights(state,day){
  const days=(state.history||[]).filter(h=>{let t=Date.parse(h.date);return Number.isFinite(t)&&t<=Date.now()&&Date.now()-t<7*86400000});
  result.push(days.length+' workouts in the past seven days.');
  return result;
+}
+
+// Limited food estimates based on generic reference portions, never silently assume missing portions.
+// Weight-based items require a preparation label where it materially changes the value.
+export function estimateVoiceMeal(description){
+ const foods=[
+  {re:/^(\d+(?:\.\d+)?) (?:whole )?eggs?$/,factor:1,macros:[72,6.3,.4,4.8]},
+  {re:/^(\d+(?:\.\d+)?) bananas?$/,factor:1,macros:[105,1.3,27,.4]},
+  {re:/^(\d+(?:\.\d+)?)\s*(?:g|grams?) (?:of )?cooked (?:white )?rice$/,factor:100,macros:[130,2.7,28.2,.3]},
+  {re:/^(\d+(?:\.\d+)?)\s*(?:ml|milliliters?) (?:of )?whole milk$/,factor:100,macros:[61,3.2,4.8,3.3]},
+  {re:/^(\d+(?:\.\d+)?)\s*(?:g|grams?) (?:of )?plain cooked chicken breast$/,factor:100,macros:[165,31,0,3.6]},
+ ];
+ const total=[0,0,0,0],parts=norm(description).split(/\s*(?:,|\band\b)\s*/).filter(Boolean);
+ if(!parts.length||parts.length>12)return null;
+ for(const part of parts){
+  const food=foods.find(x=>x.re.test(part));if(!food)return null;
+  const qty=Number(part.match(food.re)[1])/food.factor;if(!validNumber(qty,.01,50))return null;
+  food.macros.forEach((v,i)=>total[i]+=v*qty);
+ }
+ if(total[0]>10000)return null;
+ return {name:description,calories:Math.round(total[0]),protein:Math.round(total[1]*10)/10,carbs:Math.round(total[2]*10)/10,fat:Math.round(total[3]*10)/10,note:'Generic portion estimate; excludes added cooking oil and other ingredients.'};
 }
