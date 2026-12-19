@@ -330,7 +330,7 @@ const epley1RM = (weightKg, reps) => {
   return w * (1 + r / 30);
 };
 
-function recommendTrainingSplit(daysAvailable, goal, priority, experience = 'Intermediate', flexibility = 'Flexible', sessionLength = '60', preferredSplit = 'Auto') {
+function recommendTrainingSplit(daysAvailable, goal, priority, experience = 'Intermediate', flexibility = 'Flexible', sessionLength = '60', preferredSplit = 'Auto', equipment = EQUIPMENT_LIST) {
   const days = Math.min(6, Math.max(3, Number(daysAvailable) || 4));
   let presetId = days <= 3 ? 'fb3' : days === 4 ? 'ul4' : days === 5 ? 'ul5' : 'ppl6';
   if (days === 6 && (goal === 'Aesthetic physique' || priority === 'Arms' || priority === 'Chest' || priority === 'Shoulders')) presetId = 'hybrid6';
@@ -370,9 +370,28 @@ function recommendTrainingSplit(daysAvailable, goal, priority, experience = 'Int
   split.days = split.days.map((day) => ({ ...day, items: day.items.slice(0, maxExercises) }));
   const flexibilityNote = flexibility === 'Unpredictable' ? 'Use a rolling workout order: complete the next session when you can, rather than tying sessions to weekdays.' : flexibility === 'Fixed' ? 'Keep these sessions on consistent weekdays and protect the planned rest days.' : 'Move sessions within the week as needed while avoiding hard training for the same muscles on consecutive days.';
   const experienceNote = experience === 'Beginner' ? 'Start conservatively and focus on technique; leave about 2–3 reps in reserve.' : experience === 'Advanced' ? 'Use logged performance to manage volume and progression; avoid adding sets automatically.' : 'Start with controlled volume and progress when reps and technique are consistent.';
-  return { ...split, recommendationReason: `${reasons[presetId]} ${flexibilityNote} ${experienceNote} Session target: ${sessionCap} minutes.`, priority, flexibility, experience, sessionLength: sessionCap, rirTarget: experience === 'Beginner' ? '2–3 RIR' : '1–3 RIR' };
+  return { ...adaptEquipment(split,equipment), recommendationReason: `${reasons[presetId]} ${flexibilityNote} ${experienceNote} Session target: ${sessionCap} minutes.`, priority, flexibility, experience, sessionLength: sessionCap, rirTarget: experience === 'Beginner' ? '2–3 RIR' : '1–3 RIR' };
 }
 
+// Preserve the intended routine so equipment changes are reversible.
+function adaptEquipment(split,equipment) {
+  const allowed=new Set(equipment);
+  const source=split.equipmentSource||split.days;
+  const days=source.map(day=>{
+    const used=new Set();
+    const items=day.items.flatMap(item=>{
+      const base=EXERCISE_MAP[item.exerciseId];if(!base)return [];
+      const options=EXERCISE_DB.filter(ex=>allowed.has(ex.equipment)&&ex.primary===base.primary&&!used.has(ex.id));
+      options.sort((x,y)=>score(y)-score(x));
+      function score(ex){return (ex.id===base.id?100:0)+(ex.swapGroup===base.swapGroup?20:0)+(ex.tier===base.tier?5:0)}
+      const ex=options[0];if(!ex)return [];
+      used.add(ex.id);
+      return [{...item,exerciseId:ex.id,repRange:ex.id===base.id?item.repRange:ex.repRange,restSec:ex.id===base.id?item.restSec:ex.restSec}];
+    });
+    return {...day,items};
+  });
+  return {...split,days,equipmentSource:source,equipmentKey:[...allowed].sort().join('|')};
+}
 function buildSplitFromPreset(presetId, defaultSetsOverride = null) {
   const preset = SPLIT_PRESETS[presetId] || SPLIT_PRESETS.hybrid6;
   return {
@@ -1328,6 +1347,7 @@ export default function App() {
   }, [state.profile.name, state.profile.unit, state.profile.calorieTarget, state.profile.proteinTarget]);
 
   // Build session rows when switching active split day (unless mid-session)
+  useEffect(()=>{if(!sessionActive&&state.split.equipmentKey!==[...state.equipment].sort().join('|'))setState(p=>({...p,split:adaptEquipment(p.split,p.equipment)}))},[state.equipment,state.split,sessionActive]);
   const activeDay = state.split.days[state.activeDayIndex] || state.split.days[0];
 
   const buildRowsForDay = (day, crunchMode) => {
@@ -1364,7 +1384,7 @@ export default function App() {
     if (!sessionActive) {
       setSessionRows(buildRowsForDay(activeDay, timeCrunchMode));
     }
-  }, [state.activeDayIndex, state.split.id, state.profile.unit, timeCrunchMode]);
+  }, [state.activeDayIndex, state.split, state.profile.unit, timeCrunchMode]);
 
   // Session stopwatch
   useEffect(() => {
@@ -1440,6 +1460,7 @@ export default function App() {
 
   // Start workout
   const handleStartWorkout = () => {
+    if (!activeDay?.items?.length){showToast('No compatible exercises. Update equipment or choose another training day.');return;}
     if (!sessionActive) {
       setSessionActive(true);
       setSessionStartMs(Date.now());
@@ -1952,13 +1973,13 @@ export default function App() {
   }, [exerciseSearch]);
 
   const handleOnboardingComplete = ({ profile, equipment }) => {
-    const rec=recommendTrainingSplit(Number(profile.trainingDaysPerWeek),profile.goal,profile.priority,profile.experienceLevel,'Flexible',profile.sessionMinutes,profile.preferredSplit);
+    const rec=recommendTrainingSplit(Number(profile.trainingDaysPerWeek),profile.goal,profile.priority,profile.experienceLevel,'Flexible',profile.sessionMinutes,profile.preferredSplit,equipment);
     setState(prev => ({
       ...prev,
       onboardingCompleted: true, onboardingDraft:null,
       prism:{...DEFAULT_PRISM,...prev.prism,language:profile.designLanguage||'glass'},
       activeDayIndex:0,
-      split:rec?.days?.length?{id:rec.id,name:rec.name,days:rec.days}:prev.split,
+      split:rec?.days?.length?{id:rec.id,name:rec.name,days:rec.days,equipmentSource:rec.equipmentSource,equipmentKey:rec.equipmentKey}:prev.split,
       profile: {
         ...prev.profile,
         ...profile
@@ -1994,7 +2015,7 @@ export default function App() {
         <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==='studio')setStudioOpen(true);else if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('home');setShowMealModal(true)}else if(id==='creator')setShowShareModal(true);else setTab(id)}}/>
         <BottomSheet open={studioOpen} title="Personalization studio" onClose={()=>setStudioOpen(false)}>{studioOpen&&<PrismStudio value={state.prism||DEFAULT_PRISM} onApply={prism=>{setState(p=>({...p,prism}));setStudioOpen(false);showToast('Design applied')}}/>}</BottomSheet>
         <BottomSheet open={calendarOpen} title="Training calendar" onClose={()=>setCalendarOpen(false)}><TrainingCalendar history={state.history} split={state.split} activeIndex={state.activeDayIndex} plan={state.calendarPlan||{}} onPlan={(d,entry)=>setState(p=>{let next={...p.calendarPlan};if(entry)next[d]=entry;else delete next[d];return {...p,calendarPlan:next}})} onSelectDay={id=>{if(sessionActive){showToast('Finish your active workout first');return}let idx=state.split.days.findIndex(d=>d.id===id);if(idx<0){showToast('That split day no longer exists');return}setState(p=>({...p,activeDayIndex:idx}));setCalendarOpen(false);setTab('workout')}}/></BottomSheet>
-        <BottomSheet open={splitEditorOpen} title="Custom split editor" onClose={()=>setSplitEditorOpen(false)}>{splitEditorOpen&&<SplitEditor split={state.split} exercises={EXERCISE_DB} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split,activeDayIndex:0}));setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
+        <BottomSheet open={splitEditorOpen} title="Custom split editor" onClose={()=>setSplitEditorOpen(false)}>{splitEditorOpen&&<SplitEditor split={state.split} exercises={EXERCISE_DB.filter(ex=>state.equipment.includes(ex.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
 
         {/* ===================== TAB 1: HOME ===================== */}
@@ -2537,7 +2558,7 @@ export default function App() {
                       </select>
                     </label>
                   </div>
-                  <button onClick={() => setRecommendation(recommendTrainingSplit(recommendDays, recommendGoal, recommendPriority, recommendExperience, recommendFlexibility, recommendSessionLength, recommendPreferredSplit))} className="btn-accent w-full h-10 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+                  <button onClick={() => setRecommendation(recommendTrainingSplit(recommendDays, recommendGoal, recommendPriority, recommendExperience, recommendFlexibility, recommendSessionLength, recommendPreferredSplit,state.equipment))} className="btn-accent w-full h-10 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
                     <Sparkles className="w-3.5 h-3.5" /> Generate my split
                   </button>
                   {recommendation && <div className="glass-soft rounded-2xl p-3 space-y-2">
@@ -2545,7 +2566,7 @@ export default function App() {
                     <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{recommendation.recommendationReason} Goal: {recommendGoal}. Priority: {recommendPriority}. Target effort: {recommendation.rirTarget}.</p>
                     <div className="glass-soft rounded-xl p-2 text-[10px]" style={{ color: 'var(--text-secondary)' }}>Workout guidance: use controlled technique, stop sets with the target reps in reserve, and add reps before load. If the session runs short, use Time Crunch rather than rushing rest periods.</div>
                     <div className="space-y-1">{recommendation.days.map((day, i) => <div key={day.id} className="flex justify-between text-[10px]"><span>{i+1}. {day.name}</span><span style={{ color: 'var(--text-muted)' }}>{day.items.length} exercises</span></div>)}</div>
-                    <button onClick={() => { if(sessionActive){showToast('Finish the current workout first');return;} setState((prev) => ({ ...prev, activeDayIndex: 0, split: { id: recommendation.id, name: recommendation.name, days: recommendation.days } })); setRecommendation(null); showToast(`Applied ${recommendation.name}`); }} className="btn-accent w-full h-9 rounded-xl text-xs font-semibold">Apply this split</button>
+                    <button onClick={() => { if(sessionActive){showToast('Finish the current workout first');return;} setState((prev) => ({ ...prev, activeDayIndex: 0, split: adaptEquipment(recommendation,prev.equipment) })); setRecommendation(null); showToast(`Applied ${recommendation.name}`); }} className="btn-accent w-full h-9 rounded-xl text-xs font-semibold">Apply this split</button>
                   </div>}
                 </div>
 
@@ -2569,7 +2590,7 @@ export default function App() {
                             setState((prev) => ({
                               ...prev,
                               activeDayIndex: 0,
-                              split: buildSplitFromPreset(preset.id)
+                              split: adaptEquipment(buildSplitFromPreset(preset.id),prev.equipment)
                             }));
                             showToast(`Applied ${preset.name}`);
                           }}
@@ -2938,7 +2959,7 @@ export default function App() {
             <section className="glass-panel rounded-[24px] p-4">
               <h3 className="text-sm font-semibold mb-1">Equipment Access</h3>
               <p className="rc-equipment-help">
-                Select the equipment available to you. Your exercise swaps prioritize these choices.
+                Select available equipment. Your routine and exercise swaps adapt automatically. Some muscle groups may have no compatible exercise.
               </p>
               <div className="rc-equipment-grid" role="group" aria-label="Available equipment">
                 {EQUIPMENT_LIST.map((eq) => {
@@ -2947,13 +2968,15 @@ export default function App() {
                     <button
                       key={eq}
                       aria-pressed={active}
+                      disabled={sessionActive}
                       onClick={() => {
                         setState((prev) => {
                           const exists = prev.equipment.includes(eq);
                           const next = exists
                             ? prev.equipment.filter((x) => x !== eq)
                             : [...prev.equipment, eq];
-                          return { ...prev, equipment: next.length ? next : prev.equipment };
+                          if(!next.length)return prev;
+                          return { ...prev, equipment: next, split:adaptEquipment(prev.split,next) };
                         });
                       }}
                       className="rc-equipment-choice"
