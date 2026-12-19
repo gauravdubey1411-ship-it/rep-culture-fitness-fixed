@@ -9,13 +9,13 @@ export default function RepForm(){
  useEffect(()=>()=>stop(),[]);
  const start=async()=>{stop();const id=generation.current;S('loading');E('');counter.current=emptyCounter();C(0);A(null);lastTime.current=-1;
  try{
+  if(Capacitor.isNativePlatform())await speech.cameraPermission();if(generation.current!==id)return;
   if(!navigator.mediaDevices?.getUserMedia)throw Error('Live camera is unavailable on this device.');
   const {FilesetResolver,PoseLandmarker}=await import('@mediapipe/tasks-vision');
   const root=new URL(import.meta.env.BASE_URL,location.origin);
   const files=await FilesetResolver.forVisionTasks(new URL('rep-pose/wasm',root).href);
   const detector=await PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:new URL('rep-pose/pose.task',root).href,delegate:'CPU'},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.6,minPosePresenceConfidence:.6,minTrackingConfidence:.6});
   if(generation.current!==id){detector.close();return}model.current=detector;
-  if(Capacitor.isNativePlatform())await speech.cameraPermission();if(generation.current!==id)return;
   const feed=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
   if(generation.current!==id){feed.getTracks().forEach(t=>t.stop());return}stream.current=feed;video.current.srcObject=feed;await video.current.play();if(generation.current!==id)return;
   S('running');let last=0;
