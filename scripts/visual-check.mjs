@@ -1,0 +1,35 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {mkdir} from 'node:fs/promises';
+const server=spawn('python3',['-m','http.server','4173','--bind','127.0.0.1','--directory','packaged-web'],{stdio:'ignore'});
+let browser;
+try{
+ for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:4173')).ok)break}catch{}await new Promise(r=>setTimeout(r,200));}
+ browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await mkdir('visual-evidence',{recursive:true});await page.goto('http://127.0.0.1:4173');
+ await page.locator('.precision-onboard-form').waitFor();
+ assert.equal(await page.locator('.precision-onboarding').count(),1);
+ assert.equal(await page.locator('.cinematic-onboard-art img').evaluate(i=>i.complete&&i.naturalWidth>0),true,'Athlete artwork missing');
+ const accent=await page.locator('.precision-onboard-form h1 em').evaluate(e=>getComputedStyle(e).color);
+ assert.equal(accent,'rgb(198, 255, 46)');assert.match(await page.locator('.rc-build-label').innerText(),/PRECISION/);
+ await page.screenshot({path:'visual-evidence/01-onboarding.png',fullPage:true});
+ await page.getByPlaceholder('Enter your name').fill('Visual test athlete');
+ await page.getByPlaceholder('Your age').fill('24');
+ await page.locator('.precision-continue').click();
+ await page.getByPlaceholder('170',{exact:true}).fill('175');await page.getByPlaceholder('55',{exact:true}).fill('70');await page.getByPlaceholder('60',{exact:true}).fill('75');
+ await page.screenshot({path:'visual-evidence/02-body-metrics.png',fullPage:true});
+ await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();
+ await page.locator('.cinematic-shell').waitFor();await page.locator('.cinematic-mission').waitFor();
+ await page.screenshot({path:'visual-evidence/03-dashboard.png',fullPage:true});
+ for(const [tab,file] of [['Train','04-workout'],['REP AI','05-coach'],['Body Lab','06-body'],['Progress','07-progress']]){
+   await page.locator('nav').getByRole('button',{name:tab,exact:true}).click();
+   await page.waitForTimeout(250);await page.screenshot({path:'visual-evidence/'+file+'.png',fullPage:true});
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'Horizontal overflow '+tab)
+ }
+ await page.getByRole('button',{name:'Edit athlete profile'}).click();await page.screenshot({path:'visual-evidence/08-settings.png',fullPage:true});
+ assert.deepEqual(errors,[],'Uncaught errors');
+ console.log('Packaged web UI smoke test passed: onboarding completed and all primary routes rendered. Screenshots attached separately.');
+}finally{await browser?.close();server.kill()}

@@ -23,3 +23,6 @@
 
 # NEXOVATE-inspired intelligence update
 Local coaching replaces the consumer cloud connection UI. Website-inspired near-black hero, mint/violet mobile Canvas particles, daily tip and functional topic cards; original brand and seven styles retained. Recorded-set progression, recovery suggestions, local meal camera reference and editable text estimates; no automatic image recognition. Backend deployment is manual only; no provider dependency. Android testing pending.
+
+## 5.1.0 / Website-to-app visual correction
+Shared lime R mark, native launcher resource, generated athlete artwork from approved reference, animated onboarding hero and ambient light, dashboard art, scroll reveals and pointer lighting. Visible build label and monotonically increasing Android versionCode. CI compares every dist asset to the APK's bundled assets and runs a mobile Chromium onboarding/route smoke test on the extracted bundle. This is not physical Android verification. Existing app storage key and application ID are preserved. Do not uninstall without backup. Website's historical release is not the new APK.

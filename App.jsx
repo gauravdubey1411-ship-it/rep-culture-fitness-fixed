@@ -4,6 +4,7 @@ import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/c
 import {resizePhoto} from './src/online-ai.js';
 import {IntelligenceHero,IntelligenceTopics} from './src/rep-intelligence.jsx';
 import {LightStream, PrecisionHeading, ActivityOverview, RestDial, WorkoutArtwork, DashboardMetrics, WeightTrend, RecentMilestones} from './src/precision.jsx';
+import {CinematicOnboardingArt, MotionSurface, BUILD_LABEL} from './src/cinematic.jsx';
 import {progressionAdvice,recoveryAdvice} from './src/local-coach.js';
 import {remainingSeconds,validSet,workoutStreak,validateDraft,validateBackup} from './src/reliability.js';
 import { Menu, Scan } from 'lucide-react';
@@ -1020,6 +1021,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
           ))}
         </div>
 
+        <CinematicOnboardingArt step={step}/>
         <div className="precision-onboard-form" key={step}>
 
           {step === 0 && (
@@ -1200,7 +1202,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
           )}
         </div>
 
-        <p className="precision-onboard-foot">YOUR BODY. YOUR DISCIPLINE. YOUR CULTURE.</p>
+        <p className="precision-onboard-foot">YOUR BODY. YOUR DISCIPLINE. YOUR CULTURE.<br/><span className="rc-build-label">{BUILD_LABEL}</span></p>
       </div>
     </div>
   );
@@ -2028,7 +2030,7 @@ export default function App() {
   // ============================================================================
 
   return (
-    <div className="rc-shell flex justify-center"><LightStream/>
+    <div className="rc-shell cinematic-shell flex justify-center" data-build={BUILD_LABEL}><LightStream/><MotionSurface/>
       <Toast message={toast} />
       {storageError&&<div className="rc-storage-warning" role="alert">Unable to save locally. Keep the app open and export a backup before closing.</div>}
 
@@ -2045,7 +2047,7 @@ export default function App() {
         {tab === 'home' && (
           <main className="space-y-4 animate-enter">
             <PrecisionHeading kicker="01 / YOUR DAILY MISSION" first="Today’s" accent="Mission." subtitle={`Ready, ${state.profile.name}? Build your strongest self.`}/>
-            <section className="glass-panel rounded-[28px] p-5 prism-mission"><WorkoutArtwork/><p className="precision-ready"><span/> {sessionActive?"IN SESSION":"NEXT SESSION"}</p>
+            <section className="glass-panel rounded-[28px] p-5 prism-mission cinematic-mission"><WorkoutArtwork/><p className="precision-ready"><span/> {sessionActive?"IN SESSION":"NEXT SESSION"}</p>
               <div className="flex items-center justify-between text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                 <span className="uppercase tracking-[0.12em]">Up Next · {state.split.name}</span>
                 <span className="tabular-nums">
@@ -2849,7 +2851,7 @@ export default function App() {
         {tab === 'profile' && (
           <main className="space-y-4 animate-enter">
             <PrecisionHeading kicker="06 / ATHLETE PROFILE" first="Your" accent="identity." subtitle="Training preferences and app performance."/>
-            <section className="glass-panel p-4"><h3 className="text-base font-semibold">Motion & accessibility</h3><p className="text-sm mt-2 text-[var(--text-secondary)]">One signature design. Adjust motion and rendering for your device.</p><div className="grid grid-cols-2 gap-3 mt-3">{[['motion','Motion',['full','reduced','off']],['performance','Performance',['full','balanced','lite']]].map(([key,label,opts])=><label key={key} className="prism-field">{label}<select value={state.prism?.[key]||DEFAULT_PRISM[key]} onChange={e=>setState(v=>({...v,prism:{...DEFAULT_PRISM,...v.prism,[key]:e.target.value}}))}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}</div></section>
+            <section className="glass-panel p-4"><p className="rc-build-label">{BUILD_LABEL}</p><h3 className="text-base font-semibold">Motion & accessibility</h3><p className="text-sm mt-2 text-[var(--text-secondary)]">One signature design. Adjust motion and rendering for your device.</p><div className="grid grid-cols-2 gap-3 mt-3">{[['motion','Motion',['full','reduced','off']],['performance','Performance',['full','balanced','lite']]].map(([key,label,opts])=><label key={key} className="prism-field">{label}<select value={state.prism?.[key]||DEFAULT_PRISM[key]} onChange={e=>setState(v=>({...v,prism:{...DEFAULT_PRISM,...v.prism,[key]:e.target.value}}))}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}</div></section>
             {/* Athlete Settings */}
             <section className="glass-panel rounded-[24px] p-4 space-y-3">
               <div className="flex items-center justify-between">
