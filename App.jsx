@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import {remainingSeconds,validSet,workoutStreak,validateDraft,validateBackup} from './src/reliability.js';
 import { Menu, Scan } from 'lucide-react';
 import { PrismStudio, ChromeMark, PrismSplash, SideMenu, BodyLab, TrainingCalendar, Hydration, applyPrism, DEFAULT_PRISM, SplitEditor } from './src/prism.jsx';
 import {
@@ -608,7 +609,7 @@ function autoCapSplit(split, cap) {
     }
     if (!trimmed) break;
   }
-  return cloned;
+  return {...cloned,equipmentSource:cloned.days};
 }
 
 function estimateMealMacrosFromText(text) {
@@ -776,7 +777,7 @@ function generateCoachReply(prompt, state) {
   return {
     title: 'REP OS Coach Snapshot',
     body:
-      `Active split: ${state.split.name} (${state.split.days.length} days/wk) · Streak: ${state.streak} days · Level ${Math.floor(state.xp / 250) + 1}.\n` +
+      `Active split: ${state.split.name} (${state.split.days.length} days/wk) · Streak: ${currentStreak} days · Level ${Math.floor(state.xp / 250) + 1}.\n` +
       `• Nutrition today: ${eatenCals} kcal, ${eatenPro} g protein logged.\n` +
       `• Over-cap muscles: ${over.length ? over.join(', ') : 'None'}.\n\n` +
       `Ask me about your weekly volume, protein gap, packed-gym swaps, 30-minute crunch plan, or when to increase weight.`
@@ -1270,27 +1271,35 @@ export default function App() {
   useEffect(()=>applyPrism({...DEFAULT_PRISM,...state.prism}),[state.prism]);
   useEffect(()=>{const close=e=>{if(e.key==='Escape'){setMenuOpen(false);setStudioOpen(false);setCalendarOpen(false);setSplitEditorOpen(false)}};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close)},[]);
   const [aiSubTab, setAiSubTab] = useState('coach');
-  const [recommendDays, setRecommendDays] = useState('4');
-  const [recommendGoal, setRecommendGoal] = useState('Muscle gain');
-  const [recommendPriority, setRecommendPriority] = useState('Balanced');
-  const [recommendExperience, setRecommendExperience] = useState('Intermediate');
+  const [recommendDays, setRecommendDays] = useState(String(state.profile.trainingDaysPerWeek||4));
+  const [recommendGoal, setRecommendGoal] = useState(state.profile.goal||'Muscle gain');
+  const [recommendPriority, setRecommendPriority] = useState(state.profile.priority||'Balanced');
+  const [recommendExperience, setRecommendExperience] = useState(state.profile.experienceLevel||'Intermediate');
   const [recommendFlexibility, setRecommendFlexibility] = useState('Flexible');
-  const [recommendSessionLength, setRecommendSessionLength] = useState('60');
-  const [recommendPreferredSplit, setRecommendPreferredSplit] = useState('Auto');
+  const [recommendSessionLength, setRecommendSessionLength] = useState(String(state.profile.sessionMinutes||60));
+  const [recommendPreferredSplit, setRecommendPreferredSplit] = useState(state.profile.preferredSplit||'Auto');
   const [recommendation, setRecommendation] = useState(null);
   const [toast, setToast] = useState('');
 
   // Workout runtime state
-  const [sessionActive, setSessionActive] = useState(false);
-  const [sessionStartMs, setSessionStartMs] = useState(null);
-  const [elapsedSec, setElapsedSec] = useState(0);
-  const [timeCrunchMode, setTimeCrunchMode] = useState('full');
-  const [sessionRows, setSessionRows] = useState([]);
+  const recovered=useRef(validateDraft(state.activeSessionDraft,EXERCISE_MAP)&&state.activeSessionDraft.unit===state.profile.unit?state.activeSessionDraft:null).current;
+  const [sessionActive, setSessionActive] = useState(!!recovered);
+  const [sessionStartMs, setSessionStartMs] = useState(recovered?.startMs||null);
+  const [elapsedSec, setElapsedSec] = useState(recovered?Math.max(0,Math.floor((Date.now()-recovered.startMs)/1000)):0);
+  const [timeCrunchMode, setTimeCrunchMode] = useState(recovered?.mode||'full');
+  const [sessionRows, setSessionRows] = useState(recovered?.rows||[]);
+  const [storageError,setStorageError]=useState(false);
+  const finishing=useRef(false);
+  // Absolute deadline survives a suspended WebView. A native alarm is separate.
+  const [restDeadline,setRestDeadline]=useState(recovered?.restDeadline||0);
+  const [restRemaining,setRestRemaining]=useState(recovered?.restDeadline?remainingSeconds(recovered.restDeadline):recovered?.restPaused||0);
+  const [restTotal,setRestTotal]=useState(recovered?.restTotal||90);
+  const restRunning=restDeadline>0;
+  const stopRest=()=>{setRestDeadline(0);setRestRemaining(0)};
+  const adjustRest=n=>{const sec=Math.min(1800,Math.max(5,(restRunning?remainingSeconds(restDeadline):restRemaining)+n));setRestRemaining(sec);if(restRunning)setRestDeadline(Date.now()+sec*1000)};
+  const toggleRest=()=>{if(restRunning){setRestRemaining(remainingSeconds(restDeadline));setRestDeadline(0)}else if(restRemaining>0)setRestDeadline(Date.now()+restRemaining*1000)};
+  const snapshot=()=>({...state,activeSessionDraft:sessionActive?{startMs:sessionStartMs,unit:state.profile.unit,mode:timeCrunchMode,rows:sessionRows,restDeadline,restPaused:restRunning?0:restRemaining,restTotal}:null});
 
-  // Rest timer
-  const [restRemaining, setRestRemaining] = useState(0);
-  const [restTotal, setRestTotal] = useState(90);
-  const [restRunning, setRestRunning] = useState(false);
 
   // Modals / drawers
   const [showCrunchModal, setShowCrunchModal] = useState(false);
@@ -1335,16 +1344,17 @@ export default function App() {
   // Persist offline state
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot()));
+      setStorageError(false);
     } catch {
-      // Ignore storage quota exceptions gracefully
+      setStorageError(true);
     }
-  }, [state]);
+  }, [state,sessionActive,sessionStartMs,sessionRows,timeCrunchMode,restDeadline,restRunning?0:restRemaining,restTotal]);
 
   // Keep profile form synced when imported/reset
   useEffect(() => {
     setProfileForm(state.profile);
-  }, [state.profile.name, state.profile.unit, state.profile.calorieTarget, state.profile.proteinTarget]);
+  }, [state.profile]);
 
   // Build session rows when switching active split day (unless mid-session)
   useEffect(()=>{if(!sessionActive&&state.split.equipmentKey!==[...state.equipment].sort().join('|'))setState(p=>({...p,split:adaptEquipment(p.split,p.equipment)}))},[state.equipment,state.split,sessionActive]);
@@ -1356,7 +1366,7 @@ export default function App() {
     return comp.items.map((item) => {
       const prev = getLastExerciseLog(state.history, item.exerciseId);
       const prevDoneSets = prev ? prev.sets.filter((s) => s.done) : [];
-      const fallbackKg = item.meta.tier === 'compound' ? 30 : 12.5;
+      const fallbackKg = item.meta.equipment === 'Bodyweight' ? 0 : null;
       return {
         rowId: `${item.id}_${uid()}`,
         exerciseId: item.exerciseId,
@@ -1369,7 +1379,7 @@ export default function App() {
           const rVal = prevSet ? prevSet.reps : 10;
           return {
             id: uid(),
-            weightDisplay: String(kgToDisplay(wKg, state.profile.unit)),
+            weightDisplay: wKg===null?'':String(kgToDisplay(wKg, state.profile.unit)),
             reps: String(rVal),
             rir: '2',
             done: false,
@@ -1384,7 +1394,7 @@ export default function App() {
     if (!sessionActive) {
       setSessionRows(buildRowsForDay(activeDay, timeCrunchMode));
     }
-  }, [state.activeDayIndex, state.split, state.profile.unit, timeCrunchMode]);
+  }, [state.activeDayIndex, state.split, state.profile.unit, timeCrunchMode,sessionActive]);
 
   // Session stopwatch
   useEffect(() => {
@@ -1395,22 +1405,15 @@ export default function App() {
     return () => clearInterval(t);
   }, [sessionActive, sessionStartMs]);
 
-  // Rest timer countdown
-  useEffect(() => {
-    if (!restRunning) return;
-    const t = setInterval(() => {
-      setRestRemaining((prev) => {
-        if (prev <= 1) {
-          setRestRunning(false);
-          playTimerChime();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [restRunning]);
-
+  // Rest timer countdown using real elapsed time, not interval counts.
+  useEffect(()=>{
+    if(!restDeadline)return;
+    const tick=()=>{let n=remainingSeconds(restDeadline);setRestRemaining(n);if(n===0){setRestDeadline(0);playTimerChime()}};
+    tick();const t=setInterval(tick,250);document.addEventListener('visibilitychange',tick);
+    return()=>{clearInterval(t);document.removeEventListener('visibilitychange',tick)};
+  },[restDeadline]);
+  const [localDay,setLocalDay]=useState(todayISO);
+  useEffect(()=>{const sync=()=>setLocalDay(todayISO());const t=setInterval(sync,30000);document.addEventListener('visibilitychange',sync);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',sync)}},[]);
   // Scroll chat to end
   useEffect(() => {
     if (tab === 'ai' && aiSubTab === 'coach') {
@@ -1428,7 +1431,7 @@ export default function App() {
 
   // Derived metrics
   const fractionalVol = useMemo(() => calcFractionalVolume(state.split.days), [state.split.days]);
-  const todayMeals = useMemo(() => state.meals.filter((m) => m.date === todayISO()), [state.meals]);
+  const todayMeals = useMemo(() => state.meals.filter((m) => m.date === localDay), [state.meals,localDay]);
   const macroTotals = useMemo(() => todayMeals.reduce((acc, m) => ({
     calories: acc.calories + (Number(m.calories) || 0),
     protein: acc.protein + (Number(m.protein) || 0),
@@ -1436,6 +1439,7 @@ export default function App() {
     fat: acc.fat + (Number(m.fat) || 0)
   }), { calories: 0, protein: 0, carbs: 0, fat: 0 }), [todayMeals]);
 
+  const currentStreak=workoutStreak(state.history,new Date(localDay+'T12:00:00'));
   const level = Math.floor(state.xp / 250) + 1;
   const xpInLevel = state.xp % 250;
   const totalHistoryVolumeKg = useMemo(
@@ -1462,6 +1466,7 @@ export default function App() {
   const handleStartWorkout = () => {
     if (!activeDay?.items?.length){showToast('No compatible exercises. Update equipment or choose another training day.');return;}
     if (!sessionActive) {
+      finishing.current=false;
       setSessionActive(true);
       setSessionStartMs(Date.now());
       setElapsedSec(0);
@@ -1480,41 +1485,22 @@ export default function App() {
         if (row.rowId !== rowId) return row;
         return {
           ...row,
-          sets: row.sets.map((s) => (s.id === setId ? { ...s, [field]: value } : s))
+          sets: row.sets.map((s) => (s.id === setId && !s.done ? { ...s, [field]: value } : s))
         };
       })
     );
   };
 
   // Toggle set done + launch rest timer
-  const toggleSetDone = (rowId, setId) => {
-    let triggeredRest = 0;
-    let newlyCompleted = false;
-    setSessionRows((prev) =>
-      prev.map((row) => {
-        if (row.rowId !== rowId) return row;
-        return {
-          ...row,
-          sets: row.sets.map((s) => {
-            if (s.id !== setId) return s;
-            const nextDone = !s.done;
-            if (nextDone) {
-              newlyCompleted = true;
-              triggeredRest = row.restSec || 90;
-            }
-            return { ...s, done: nextDone };
-          })
-        };
-      })
-    );
-    if (!sessionActive && newlyCompleted) {
-      setSessionActive(true);
-      setSessionStartMs(Date.now());
-    }
-    if (newlyCompleted && triggeredRest > 0) {
-      setRestTotal(triggeredRest);
-      setRestRemaining(triggeredRest);
-      setRestRunning(true);
+  const toggleSetDone = (rowId,setId) => {
+    const row=sessionRows.find(r=>r.rowId===rowId),s=row?.sets.find(x=>x.id===setId);
+    if(!s)return;
+    const ex=EXERCISE_MAP[row.exerciseId];
+    if(!s.done&&!validSet(s,ex?.equipment==='Bodyweight')){showToast('Enter a valid weight and whole number of reps before completing the set');return;}
+    setSessionRows(rows=>rows.map(r=>r.rowId===rowId?{...r,sets:r.sets.map(x=>x.id===setId?{...x,done:!x.done}:x)}:r));
+    if(!s.done){
+      if(!sessionActive){finishing.current=false;setSessionActive(true);setSessionStartMs(Date.now())}
+      const sec=row.restSec||90;setRestTotal(sec);setRestRemaining(sec);setRestDeadline(Date.now()+sec*1000);
     }
   };
 
@@ -1529,7 +1515,7 @@ export default function App() {
             ...row.sets,
             {
               id: uid(),
-              weightDisplay: last ? last.weightDisplay : '20',
+              weightDisplay: last ? last.weightDisplay : '',
               reps: last ? last.reps : '10',
               rir: '2',
               done: false,
@@ -1544,7 +1530,7 @@ export default function App() {
   const removeSetFromRow = (rowId, setId) => {
     setSessionRows((prev) =>
       prev.map((row) => {
-        if (row.rowId !== rowId || row.sets.length <= 1) return row;
+        if (row.rowId !== rowId || row.sets.length <= 1 || row.sets.find(s=>s.id===setId)?.done) return row;
         return { ...row, sets: row.sets.filter((s) => s.id !== setId) };
       })
     );
@@ -1552,7 +1538,8 @@ export default function App() {
 
   const handleSwapExercise = (rowId, newExerciseId) => {
     const meta = EXERCISE_MAP[newExerciseId];
-    if (!meta) return;
+    if (!meta||!state.equipment.includes(meta.equipment)) return;
+    if(sessionRows.find(r=>r.rowId===rowId)?.sets.some(s=>s.done)){showToast('Completed sets are protected. Add a different exercise instead.');return;}
     const prev = getLastExerciseLog(state.history, newExerciseId);
     const prevDone = prev ? prev.sets.filter((s) => s.done) : [];
     setSessionRows((rows) =>
@@ -1567,6 +1554,8 @@ export default function App() {
             const ps = prevDone[idx] || prevDone[prevDone.length - 1];
             return {
               ...s,
+              weightDisplay:ps?String(kgToDisplay(ps.weightKg,state.profile.unit)):meta.equipment==='Bodyweight'?'0':'',
+              reps:ps?String(ps.reps):'10',
               prevLabel: ps ? `${kgToDisplay(ps.weightKg, state.profile.unit)}×${ps.reps}` : '—',
               done: false
             };
@@ -1580,7 +1569,7 @@ export default function App() {
 
   const handleAddExerciseToSession = (exId) => {
     const meta = EXERCISE_MAP[exId];
-    if (!meta) return;
+    if (!meta||!state.equipment.includes(meta.equipment)) return;
     const prev = getLastExerciseLog(state.history, exId);
     const prevDone = prev ? prev.sets.filter((s) => s.done) : [];
     const newRow = {
@@ -1589,11 +1578,11 @@ export default function App() {
       repRange: meta.repRange,
       restSec: meta.restSec,
       supersetGroup: null,
-      sets: Array.from({ length: 3 }).map((_, idx) => {
+      sets: Array.from({ length: meta.defaultSets }).map((_, idx) => {
         const ps = prevDone[idx];
         return {
           id: uid(),
-          weightDisplay: ps ? String(kgToDisplay(ps.weightKg, state.profile.unit)) : '20',
+          weightDisplay: ps ? String(kgToDisplay(ps.weightKg, state.profile.unit)) : meta.equipment==='Bodyweight'?'0':'',
           reps: ps ? String(ps.reps) : '10',
           rir: '2',
           done: false,
@@ -1608,6 +1597,8 @@ export default function App() {
   };
 
   const handleFinishWorkout = () => {
+    if(finishing.current)return;
+    if(sessionRows.some(row=>row.sets.some(s=>s.done&&!validSet(s,EXERCISE_MAP[row.exerciseId]?.equipment==='Bodyweight')))){showToast('Correct invalid completed sets before finishing');return;}
     const completedExercises = [];
     let totalSets = 0;
     let volumeKg = 0;
@@ -1635,7 +1626,8 @@ export default function App() {
       return;
     }
 
-    const durationMin = Math.max(5, Math.round(elapsedSec / 60) || crunchMeta.estMinutes);
+    finishing.current=true;
+    const durationMin = Math.max(1, Math.round(Math.max(0,Date.now()-(sessionStartMs||Date.now()))/60000));
     const xpEarned = totalSets * 10 + prs * 45 + 30;
     const entry = {
       id: `w_${uid()}`,
@@ -1654,15 +1646,15 @@ export default function App() {
       ...prev,
       history: [entry, ...prev.history],
       xp: prev.xp + xpEarned,
-      streak: prev.streak + 1,
+      streak: workoutStreak([entry,...prev.history]),
+      activeSessionDraft:null,
       activeDayIndex: nextDayIdx
     }));
 
     setSessionActive(false);
     setSessionStartMs(null);
     setElapsedSec(0);
-    setRestRunning(false);
-    setRestRemaining(0);
+    stopRest();
     setTimeCrunchMode('full');
     setFinishSummary({ ...entry, xpEarned });
   };
@@ -1822,7 +1814,7 @@ export default function App() {
 
     // 2x2 stat grid
     const stats = [
-      { label: 'STREAK', value: `${state.streak} DAYS` },
+      { label: 'STREAK', value: `${currentStreak} DAYS` },
       { label: 'LEVEL', value: `LVL ${level}` },
       { label: 'LATEST VOL', value: latest ? `${Math.round(kgToDisplay(latest.volumeKg, state.profile.unit))} ${state.profile.unit}` : '0' },
       { label: 'TOTAL PRs', value: `${totalPRs}` }
@@ -1898,7 +1890,7 @@ export default function App() {
 
   // Backup export / import
   const exportBackupJSON = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -1911,12 +1903,14 @@ export default function App() {
   const importBackupJSON = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if(sessionActive){showToast('Finish the active workout before restoring');e.target.value='';return;}
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        if (!parsed.split || !parsed.profile) throw new Error('Invalid');
-        setState((prev) => ({ ...prev, ...parsed }));
+        if (!validateBackup(parsed,EXERCISE_MAP)) throw new Error('Invalid');
+        if(!confirm('Replace local records with this backup?'))return;
+        setState({...getDefaultState(),...parsed,activeSessionDraft:null});
         showToast('Backup restored');
       } catch {
         showToast('Invalid JSON backup file');
@@ -2008,6 +2002,7 @@ export default function App() {
   return (
     <div className="rc-shell flex justify-center">
       <Toast message={toast} />
+      {storageError&&<div className="rc-storage-warning" role="alert">Unable to save locally. Keep the app open and export a backup before closing.</div>}
 
       <div className="w-full max-w-[460px] min-h-[100dvh] relative px-4 pt-3 pb-36">
         {/* Top Bar */}
@@ -2345,19 +2340,19 @@ export default function App() {
                           type="number"
                           step="0.5"
                           inputMode="decimal"
-                          value={s.weightDisplay}
+                          value={s.weightDisplay} disabled={s.done} min="0" aria-label={'Weight for set '+(idx+1)} placeholder="—"
                           onChange={(e) => updateSetField(row.rowId, s.id, 'weightDisplay', e.target.value)}
                           className="glass-soft h-9 w-full rounded-lg text-center text-xs font-semibold tabular-nums bg-transparent outline-none focus:ring-1 focus:ring-white/40"
                         />
                         <input
                           type="number"
                           inputMode="numeric"
-                          value={s.reps}
+                          value={s.reps} disabled={s.done} min="1" max="500" aria-label={'Reps for set '+(idx+1)}
                           onChange={(e) => updateSetField(row.rowId, s.id, 'reps', e.target.value)}
                           className="glass-soft h-9 w-full rounded-lg text-center text-xs font-semibold tabular-nums bg-transparent outline-none focus:ring-1 focus:ring-white/40"
                         />
                         <select
-                          value={s.rir}
+                          value={s.rir} disabled={s.done} aria-label={'Reps in reserve for set '+(idx+1)}
                           onChange={(e) => updateSetField(row.rowId, s.id, 'rir', e.target.value)}
                           className="glass-soft h-9 w-full rounded-lg text-center text-[11px] font-medium bg-transparent outline-none"
                         >
@@ -2371,7 +2366,7 @@ export default function App() {
                           className={`h-9 w-9 rounded-lg flex items-center justify-center transition active:scale-90 ${
                             s.done ? 'bg-emerald-400 text-black' : 'glass-soft'
                           }`}
-                          aria-label="Complete set"
+                          aria-label={s.done?"Undo completed set":"Complete set"} aria-pressed={s.done}
                         >
                           <Check className="w-4 h-4" />
                         </button>
@@ -2637,6 +2632,7 @@ export default function App() {
 
                   <button
                     onClick={() => {
+                      if(sessionActive){showToast('Finish your active workout first');return;}
                       setState((prev) => ({
                         ...prev,
                         split: autoCapSplit(prev.split, prev.volumeCap)
@@ -2892,7 +2888,7 @@ export default function App() {
                   {['kg', 'lb'].map((u) => (
                     <button
                       key={u}
-                      onClick={() => setState((prev) => ({ ...prev, profile: { ...prev.profile, unit: u } }))}
+                      disabled={sessionActive} onClick={() => setState((prev) => ({ ...prev, profile: { ...prev.profile, unit: u } }))}
                       className={`px-3 py-1 rounded-full text-[11px] font-semibold uppercase ${
                         state.profile.unit === u ? 'btn-accent' : 'glass-soft'
                       }`}
@@ -3068,6 +3064,7 @@ export default function App() {
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={() => {
+                      if(sessionActive){showToast('Finish the active workout before resetting');return;}
                       const clean = getDefaultState();
                       clean.history = [];
                       clean.meals = [];
@@ -3107,27 +3104,26 @@ export default function App() {
               </div>
               <div className="flex items-center gap-1.5">
                 <button
-                  onClick={() => setRestRemaining((r) => Math.max(5, r - 15))}
+                  onClick={() => adjustRest(-15)}
                   className="glass-soft h-8 px-2 rounded-lg text-[10px] font-semibold tabular-nums"
                 >
                   −15s
                 </button>
                 <button
-                  onClick={() => setRestRemaining((r) => r + 15)}
+                  onClick={() => adjustRest(15)}
                   className="glass-soft h-8 px-2 rounded-lg text-[10px] font-semibold tabular-nums"
                 >
                   +15s
                 </button>
                 <button
-                  onClick={() => setRestRunning((v) => !v)}
+                  onClick={toggleRest} aria-label={restRunning?'Pause rest timer':'Resume rest timer'}
                   className="btn-accent h-8 w-8 rounded-lg flex items-center justify-center"
                 >
                   {restRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                 </button>
                 <button
                   onClick={() => {
-                    setRestRunning(false);
-                    setRestRemaining(0);
+                    stopRest();
                   }}
                   className="glass-soft h-8 w-8 rounded-lg flex items-center justify-center"
                 >
@@ -3188,6 +3184,7 @@ export default function App() {
               <button
                 key={String(mode)}
                 onClick={() => {
+                  if(sessionActive){showToast('Finish the active workout before changing Time Crunch');return;}
                   setTimeCrunchMode(mode);
                   setSessionRows(buildRowsForDay(activeDay, mode));
                   setShowCrunchModal(false);
