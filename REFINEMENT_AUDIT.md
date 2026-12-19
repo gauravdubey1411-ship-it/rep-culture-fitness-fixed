@@ -9,3 +9,7 @@
 
 - Equipment availability now includes bench, pull-up bar, dip bars and resistance bands. Expanded floor/dumbbell/bodyweight options, explicit omitted-exercise messages, strict swap and search filtering, reversible plan adaptation. Missing muscle coverage is not fabricated.
 - Fixed local coach streak scope and capped recommended sessions to available days; beginner volume reduced. Tests evaluate actual app planning code against 10,230 equipment/template combinations, plus reversibility, swaps and recommended days. CI result pending.
+
+# Refinement pass 3
+
+- Fixed duplicate quick-meal IDs, added diet-compatible suggestions and basic affordable-food presets (illustrative nutrition estimates, not verified prices), profile edits with explicit plan rebuild, validation and corrupt-storage recovery. Backup restore can resume a valid saved session. Plate calculator rejects impossible and extreme input; Time Crunch never increases set counts; auto-cap no longer claims guaranteed success. Ivory contrast and cross-theme styles tightened. No claim of real-device testing.

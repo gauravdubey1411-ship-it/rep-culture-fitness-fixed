@@ -322,8 +322,13 @@ const MEAL_PRESETS = [
   { id: 'mp3', name: 'Whey Shake (Milk)', calories: 270, protein: 30, carbs: 16, fat: 8 },
   { id: 'mp4', name: 'Rice, Dal & Curd Bowl', calories: 580, protein: 20, carbs: 86, fat: 14 },
   { id: 'mp5', name: 'Chicken & Rice Bowl', calories: 610, protein: 46, carbs: 68, fat: 14 },
-  { id: 'mp6', name: 'Peanut Butter Banana Shake', calories: 520, protein: 16, carbs: 66, fat: 22 }
+  { id: 'mp6', name: 'Peanut Butter Banana Shake (milk)', calories: 520, protein: 16, carbs: 66, fat: 22 },
+  { id:'mp7', name:'Rice & dal bowl', calories:420,protein:14,carbs:75,fat:7 },
+  { id:'mp8', name:'Roasted chana (50 g)',calories:185,protein:10,carbs:30,fat:3 },
+  { id:'mp9', name:'Sattu & water (50 g flour)',calories:190,protein:10,carbs:30,fat:3 },
+  { id:'mp10', name:'Soy chunks & rice bowl',calories:410,protein:26,carbs:62,fat:6 }
 ];
+function eligibleMeals(diet,budget){const vegan=['mp7','mp8','mp9','mp10'],veg=[...vegan,'mp1','mp3','mp4','mp6'];let allowed=diet==='Vegan'?vegan:diet==='Vegetarian'?veg:diet==='Eggetarian'?[...veg,'mp2']:MEAL_PRESETS.map(p=>p.id);let meals=MEAL_PRESETS.filter(p=>allowed.includes(p.id));if(Number(budget)>0){meals.sort((a,b)=>Number(!vegan.includes(a.id))-Number(!vegan.includes(b.id)))}return meals;}
 
 // ============================================================================
 // UTILITY FUNCTIONS
@@ -514,7 +519,7 @@ function compressSessionItems(items, modeMinutes) {
       ...compounds.map((x) => ({ ...x, sets: Math.min(x.sets, 3), restSec: Math.min(x.restSec, 105) })),
       ...keepIso.map((x, i) => ({
         ...x,
-        sets: 2,
+        sets: Math.min(x.sets,2),
         restSec: 60,
         supersetGroup: keepIso.length === 2 ? 'A' : null
       }))
@@ -529,7 +534,7 @@ function compressSessionItems(items, modeMinutes) {
       ...keepComp.map((x) => ({ ...x, sets: Math.min(x.sets, 2), restSec: 75 })),
       ...keepIso.map((x) => ({
         ...x,
-        sets: 2,
+        sets: Math.min(x.sets,2),
         restSec: 45,
         supersetGroup: keepIso.length === 2 ? 'A' : null
       }))
@@ -540,7 +545,7 @@ function compressSessionItems(items, modeMinutes) {
   kept.sort((a, b) => a.originalIndex - b.originalIndex);
   const totalSets = kept.reduce((s, x) => s + x.sets, 0);
   const estBase = kept.reduce((s, x) => s + x.sets * (modeMinutes === 30 ? 1.55 : modeMinutes === 45 ? 1.85 : 2.2), 0);
-  const estMinutes = Math.max(18, Math.round(estBase + (supersetCount ? -4 : 0) + 4));
+  const estMinutes = kept.length?Math.max(1,Math.round(estBase + 4)):0;
 
   return { items: kept, totalSets, estMinutes, droppedCount, supersetCount };
 }
@@ -570,11 +575,10 @@ function getPackedSwaps(exerciseId, availableEquipment) {
 
 function calcPlatesPerSide(targetDisplay, barDisplay, unit) {
   const denoms = unit === 'lb' ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25];
-  const target = Number(targetDisplay) || 0;
-  const bar = Number(barDisplay) || 0;
-  if (target <= bar) {
-    return { plates: [], perSide: 0, achieved: bar, remainder: Math.max(0, target - bar), exact: true };
-  }
+  const target = Number(targetDisplay);
+  const bar = Number(barDisplay);
+  if(String(targetDisplay).trim()===''||!Number.isFinite(target)||!Number.isFinite(bar)||bar<=0||target<bar||target>1000){return {plates:[],perSide:0,achieved:0,remainder:0,exact:false,invalid:true};}
+  if (target === bar) return {plates:[],perSide:0,achieved:bar,remainder:0,exact:true};
   const perSide = (target - bar) / 2;
   let rem = perSide;
   const plates = [];
@@ -648,7 +652,7 @@ function autoCapSplit(split, cap) {
     }
     if (!trimmed) break;
   }
-  return {...cloned,equipmentSource:cloned.days};
+  const counts=new Map(cloned.days.flatMap(d=>d.items.map(i=>[i.id,i.sets])));return {...cloned,equipmentSource:(split.equipmentSource||split.days).map(d=>({...d,items:d.items.map(i=>counts.has(i.id)?{...i,sets:counts.get(i.id)}:i)}))};
 }
 
 function estimateMealMacrosFromText(text) {
@@ -764,7 +768,7 @@ function generateCoachReply(prompt, state) {
         `• Remaining protein: ${proGap} g\n` +
         `• Remaining calories: ${calGap} kcal\n\n` +
         (proGap > 20
-          ? `A whey scoop + milk or 3 eggs + rice bowl closes a big chunk of that ${proGap} g gap.`
+          ? `Consider a protein-containing meal that fits your ${state.profile.diet||'diet'} preference, such as ${eligibleMeals(state.profile.diet,state.profile.budget).filter(p=>p.protein>=10).slice(0,3).map(p=>p.name).join(', ')}. Portion estimates vary.`
           : `Solid protein pacing today — keep hydration steady and prioritize carbs before lifting.`)
     };
   }
@@ -873,7 +877,7 @@ function loadState() {
       chat: Array.isArray(parsed.chat) && parsed.chat.length ? parsed.chat : def.chat
     };
   } catch {
-    return getDefaultState();
+    return {...getDefaultState(),storageReadError:true};
   }
 }
 
@@ -936,8 +940,8 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
     name: saved?.draft?.name ?? (initialProfile.name === 'Athlete' ? '' : initialProfile.name || ''),
     age: saved?.draft?.age ?? initialProfile.age ?? '',
     gender: saved?.draft?.gender ?? initialProfile.gender ?? '',
-    heightCm: saved?.draft?.heightCm ?? initialProfile.heightCm ?? '',
-    bodyWeightKg: saved?.draft?.bodyWeightKg ?? initialProfile.bodyWeightKg ?? '',
+    heightCm: saved?.draft?.heightCm ?? (initialProfile.name==='Athlete'?'':initialProfile.heightCm??''),
+    bodyWeightKg: saved?.draft?.bodyWeightKg ?? (initialProfile.name==='Athlete'?'':initialProfile.bodyWeightKg??''),
     targetBodyWeightKg: saved?.draft?.targetBodyWeightKg ?? initialProfile.targetBodyWeightKg ?? '',
     goal: saved?.draft?.goal || 'Aesthetic physique',
     experienceLevel: saved?.draft?.experienceLevel || 'Beginner',
@@ -964,15 +968,13 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
   const next = () => {
     setError('');
 
-    if (step === 0 && (!draft.name.trim() || Number(draft.age) < 13)) {
+    if (step === 0 && (!draft.name.trim() || !Number.isInteger(Number(draft.age)) || Number(draft.age) < 13 || Number(draft.age)>120)) {
       setError('Enter your name and a valid age (13 or above).');
       return;
     }
 
     if (step === 1 && (
-      Number(draft.heightCm) <= 0 ||
-      Number(draft.bodyWeightKg) <= 0 ||
-      Number(draft.targetBodyWeightKg) <= 0
+      ![draft.heightCm,draft.bodyWeightKg,draft.targetBodyWeightKg].every(v=>String(v).trim()!==''&&Number.isFinite(Number(v))&&Number(v)>0) || Number(draft.heightCm)>260 || Number(draft.bodyWeightKg)>500 || Number(draft.targetBodyWeightKg)>500
     )) {
       setError('Please enter your height and both weight values.');
       return;
@@ -989,6 +991,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
       return;
     }
 
+    if(step===4&&((draft.budget!==''&&(!Number.isFinite(Number(draft.budget))||Number(draft.budget)<0))||(draft.sleepHours!==''&&(!Number.isFinite(Number(draft.sleepHours))||Number(draft.sleepHours)<0||Number(draft.sleepHours)>24)))){setError('Check your optional budget and sleep values.');return;}
     onComplete({
       profile: {
         ...draft,
@@ -1369,6 +1372,7 @@ export default function App() {
 
   // Profile edit state
   const [profileForm, setProfileForm] = useState(state.profile);
+  useEffect(()=>{setRecommendDays(String(state.profile.trainingDaysPerWeek||4));setRecommendGoal(state.profile.goal||'Muscle gain');setRecommendPriority(state.profile.priority||'Balanced');setRecommendExperience(state.profile.experienceLevel||'Intermediate');setRecommendSessionLength(String(state.profile.sessionMinutes||60));setRecommendPreferredSplit(state.profile.preferredSplit||'Auto');setRecommendation(null)},[state.profile,state.equipment]);
 
   // Sync theme attributes to <html>
   useEffect(() => {
@@ -1382,6 +1386,7 @@ export default function App() {
 
   // Persist offline state
   useEffect(() => {
+    if(state.storageReadError)return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot()));
       setStorageError(false);
@@ -1722,7 +1727,7 @@ export default function App() {
       ...prev,
       xp: prev.xp + 10,
       meals: [
-        { id: uid(), date: todayISO(), ...preset, time: timeStr },
+        { ...preset, id: uid(), presetId:preset.id, date: todayISO(), time: timeStr },
         ...prev.meals
       ]
     }));
@@ -1730,7 +1735,8 @@ export default function App() {
   };
 
   const handleEstimateMeal = () => {
-    const est = estimateMealMacrosFromText(mealText || mealPhotoName);
+    if(!mealText.trim()){showToast('Describe the meal and portions first. Photos are not analyzed automatically.');return;}
+    const est = estimateMealMacrosFromText(mealText);
     setMealDraft({
       name: mealText.trim() || (mealPhotoName ? mealPhotoName.replace(/\.[^.]+$/, '') : 'Estimated Meal'),
       calories: String(est.calories),
@@ -1742,8 +1748,9 @@ export default function App() {
   };
 
   const handleSaveCustomMeal = () => {
-    const cals = Math.max(0, parseInt(mealDraft.calories, 10) || 0);
-    const pro = Math.max(0, parseInt(mealDraft.protein, 10) || 0);
+    if(['calories','protein','carbs','fat'].some(k=>!Number.isFinite(Number(mealDraft[k]))||Number(mealDraft[k])<0||Number(mealDraft[k])>10000)){showToast('Enter valid, non-negative nutrition values');return;}
+    const cals = Number(mealDraft.calories)||0;
+    const pro = Number(mealDraft.protein)||0;
     if (!mealDraft.name.trim() && cals === 0) {
       showToast('Enter a meal name or calories');
       return;
@@ -1760,8 +1767,8 @@ export default function App() {
           name: mealDraft.name.trim() || 'Logged Meal',
           calories: cals,
           protein: pro,
-          carbs: Math.max(0, parseInt(mealDraft.carbs, 10) || 0),
-          fat: Math.max(0, parseInt(mealDraft.fat, 10) || 0),
+          carbs: Number(mealDraft.carbs)||0,
+          fat: Number(mealDraft.fat)||0,
           time: timeStr
         },
         ...prev.meals
@@ -1769,6 +1776,7 @@ export default function App() {
     }));
     setMealText('');
     setMealPhotoName('');
+    if(mealPhotoUrl)URL.revokeObjectURL(mealPhotoUrl);
     setMealPhotoUrl('');
     setMealDraft({ name: '', calories: '', protein: '', carbs: '', fat: '', note: '' });
     setShowMealModal(false);
@@ -1949,7 +1957,9 @@ export default function App() {
         const parsed = JSON.parse(String(reader.result));
         if (!validateBackup(parsed,EXERCISE_MAP)) throw new Error('Invalid');
         if(!confirm('Replace local records with this backup?'))return;
-        setState({...getDefaultState(),...parsed,activeSessionDraft:null});
+        const draft=validateDraft(parsed.activeSessionDraft,EXERCISE_MAP)&&parsed.activeSessionDraft.unit===parsed.profile.unit?parsed.activeSessionDraft:null;
+        setState({...getDefaultState(),...parsed,storageReadError:false,activeSessionDraft:draft});
+        finishing.current=false;setSessionActive(!!draft);setSessionStartMs(draft?.startMs||null);setTimeCrunchMode(draft?.mode||'full');setSessionRows(draft?.rows||[]);setRestDeadline(draft?.restDeadline||0);setRestRemaining(draft?.restDeadline?remainingSeconds(draft.restDeadline):draft?.restPaused||0);setRestTotal(draft?.restTotal||90);
         showToast('Backup restored');
       } catch {
         showToast('Invalid JSON backup file');
@@ -2022,6 +2032,7 @@ export default function App() {
     }));
   };
 
+  if(state.storageReadError)return <div className="rc-shell p-5"><section className="glass-panel p-5 rounded-2xl max-w-lg mx-auto"><h1 className="text-xl font-bold">Local data could not be read</h1><p className="text-sm mt-3">Your stored record has not been overwritten. Save a copy before resetting.</p><button className="btn-accent prism-wide" onClick={()=>{try{const raw=localStorage.getItem(STORAGE_KEY);if(raw===null){showToast('No readable record');return}const u=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='rep-culture-recovery.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch{showToast('Storage access failed')}}}>Export recovery copy</button><button className="glass-soft prism-wide" onClick={()=>location.reload()}>Retry reading data</button><button className="glass-soft prism-wide" onClick={()=>{if(confirm('Erase the unreadable local record? This cannot be undone.'))setState(getDefaultState())}}>Reset local data</button><Toast message={toast}/></section></div>;
   if (splash && state.prism?.motion!=='off' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) return <PrismSplash onSkip={()=>setSplash(false)}/>;
   if (!state.onboardingCompleted) {
     return (
@@ -2172,7 +2183,7 @@ export default function App() {
               </div>
 
               <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-                {MEAL_PRESETS.slice(0, 4).map((p) => (
+                {eligibleMeals(state.profile.diet,state.profile.budget).slice(0,6).map((p) => (
                   <button
                     key={p.id}
                     onClick={() => quickAddMealPreset(p)}
@@ -2679,7 +2690,7 @@ export default function App() {
                         ...prev,
                         split: autoCapSplit(prev.split, prev.volumeCap)
                       }));
-                      showToast(`Trimmed excess volume to ≤${state.volumeCap} sets`);
+                      showToast('Volume reduced where possible; check remaining over-cap groups');
                     }}
                     className="btn-accent w-full h-10 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 my-3"
                   >
@@ -2978,19 +2989,20 @@ export default function App() {
                 </label>
               </div>
 
+              <div className="grid grid-cols-2 gap-3 rc-profile-fields">{[['heightCm','Height (cm)'],['bodyWeightKg','Current weight (kg)'],['targetBodyWeightKg','Target weight (kg)'],['budget','Daily food budget (₹)'],['sleepHours','Sleep hours']].map(([k,l])=><label key={k} className="prism-field">{l}<input type="number" min="0" step="any" value={profileForm[k]??''} onChange={e=>setProfileForm(f=>({...f,[k]:e.target.value}))}/></label>)}{[['trainingDaysPerWeek','Days per week',['3','4','5','6']],['experienceLevel','Experience',['Beginner','Intermediate','Advanced']],['priority','Priority',['Balanced','Chest','Back','Shoulders','Arms','Legs']],['sessionMinutes','Session minutes',['30','45','60','75']],['preferredSplit','Preferred split',['Auto','Push / Pull / Legs','Upper / Lower','Arnold-style','Full Body']],['diet','Diet',['No preference','Vegetarian','Vegan','Eggetarian','Non-vegetarian']]].map(([k,l,opts])=><label key={k} className="prism-field">{l}<select className="glass-soft p-2 rounded-xl" value={profileForm[k]??opts[0]} onChange={e=>setProfileForm(f=>({...f,[k]:e.target.value}))}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}</div>
+              <p className="rc-equipment-help">Nutrition targets are user-set; food portions are estimates. Save your preferences, then rebuild your routine to apply training changes.</p>
               <button
                 onClick={() => {
-                  setState((prev) => ({
-                    ...prev,
-                    profile: { ...prev.profile, ...profileForm }
-                  }));
+                  if(!profileForm.name.trim()||['calorieTarget','proteinTarget'].some(k=>!Number.isFinite(Number(profileForm[k]))||Number(profileForm[k])<=0)||['heightCm','bodyWeightKg','targetBodyWeightKg'].some(k=>profileForm[k]!==undefined&&(!Number.isFinite(Number(profileForm[k]))||Number(profileForm[k])<=0))){showToast('Enter valid name, measurements and nutrition targets');return;}
+                  setState((prev) => ({ ...prev, profile: { ...prev.profile, ...profileForm, unit:prev.profile.unit } }));
                   showToast('Profile updated');
                 }}
                 className="btn-accent w-full h-10 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
               >
                 <Save className="w-3.5 h-3.5" />
-                <span>Save Targets</span>
+                <span>Save Profile</span>
               </button>
+              <button className="glass-soft prism-wide" disabled={sessionActive} onClick={()=>{if(!confirm('Build a new routine from saved training preferences? Your existing custom plan will be replaced, not your workout history.'))return;setState(p=>({...p,split:recommendTrainingSplit(p.profile.trainingDaysPerWeek,p.profile.goal,p.profile.priority,p.profile.experienceLevel,'Flexible',p.profile.sessionMinutes,p.profile.preferredSplit,p.equipment),activeDayIndex:0}));showToast('Personalized routine rebuilt')}}>Rebuild from saved preferences</button>
             </section>
 
             {/* Equipment Profile */}
@@ -3330,7 +3342,7 @@ export default function App() {
               <span className="font-bold">{plateCalcResult.perSide} {state.profile.unit}</span>
             </div>
 
-            {plateCalcResult.plates.length === 0 ? (
+            {plateCalcResult.invalid?<p className="text-sm text-center">Enter a valid total weight at least equal to the bar (maximum 1000).</p>:plateCalcResult.plates.length === 0 ? (
               <div className="text-center text-xs py-4" style={{ color: 'var(--text-muted)' }}>
                 Empty bar ({kgToDisplay(state.profile.barWeightKg || 20, state.profile.unit)} {state.profile.unit})
               </div>
@@ -3353,7 +3365,7 @@ export default function App() {
               </div>
             )}
 
-            <div className="text-[11px] text-center mt-2 tabular-nums" style={{ color: 'var(--text-muted)' }}>
+            <div className="text-[11px] text-center mt-2 tabular-nums" hidden={plateCalcResult.invalid} style={{ color: 'var(--text-muted)' }}>
               Total achieved: <strong>{plateCalcResult.achieved} {state.profile.unit}</strong>
               {!plateCalcResult.exact && ` (remainder ${plateCalcResult.remainder}/side)`}
             </div>
