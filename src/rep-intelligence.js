@@ -46,9 +46,9 @@ export function weightTrend(logs){
 }
 export function previewSchedule(state,day,days=7){
  const plan=state.calendarPlan||{},split=state.split?.days||[],out=[];if(!split.length)return out;
- const max=Math.min(6,Math.max(1,Number(state.profile?.trainingDaysPerWeek)||3));let next=(state.activeDayIndex||0)%split.length,used=0;
- for(let i=0;i<days;i++){const d=new Date(day+'T12:00:00');d.setDate(d.getDate()+i);const key=dateKey(d);if(plan[key]||state.history?.some(h=>dateKey(h.date)===key))continue;
- const rec=i===0?recoverySnapshot(state,key):null;const rest=used>=max||(i===0&&rec?.trainedToday)||(i===0&&(rec?.soreness>=3||(rec?.energy!==null&&rec?.energy<=2)))||(max<=3&&i%2===1);
+ const max=Math.min(6,Math.max(1,Number(state.profile?.trainingDaysPerWeek)||3));let next=(state.activeDayIndex||0)%split.length,used=Array.from({length:days},(_,i)=>{const d=new Date(day+'T12:00:00');d.setDate(d.getDate()+i);const k=dateKey(d);return plan[k]?.kind==='workout'||state.history?.some(h=>dateKey(h.date)===k)?1:0}).reduce((a,b)=>a+b,0);
+ for(let i=0;i<days;i++){const d=new Date(day+'T12:00:00');d.setDate(d.getDate()+i);const key=dateKey(d);if(plan[key]||state.history?.some(h=>dateKey(h.date)===key)){const idx=split.findIndex(x=>x.id===plan[key]?.dayId);if(idx>=0)next=(idx+1)%split.length;continue;}
+ const rec=i===0?recoverySnapshot(state,key):null;const rest=used>=max||(i===0&&rec?.trainedToday)||(i===0&&(rec?.soreness>=3||(rec?.energy!==null&&rec?.energy<=2)||(rec?.sleep!==null&&rec?.sleep<(Number(state.profile?.age)<18?8:7))))||(max<=3&&i%2===1);
  if(rest){out.push({date:key,entry:{kind:'rest'}});continue}
  let attempts=0;while(attempts<split.length&&!split[next]?.items?.length){next=(next+1)%split.length;attempts++}
  if(attempts===split.length){out.push({date:key,entry:{kind:'rest'}});continue}
