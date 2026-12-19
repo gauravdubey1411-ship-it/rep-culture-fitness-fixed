@@ -902,7 +902,7 @@ function BottomSheet({ open, title, subtitle, onClose, children }) {
       onClick={onClose}
     >
       <div
-        className="glass-panel-strong animate-sheet w-full max-w-[460px] max-h-[86dvh] overflow-y-auto no-scrollbar rounded-[28px] p-5 pb-7"
+        className="glass-panel-strong rc-sheet animate-sheet w-full max-w-[460px] max-h-[86dvh] overflow-y-auto no-scrollbar rounded-[28px] p-5 pb-7" role="dialog" aria-modal="true" aria-label={title}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25" />
@@ -1020,20 +1020,18 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
   const labelClass = 'block text-xs text-white/60 mb-2';
 
   return (
-    <div className="min-h-[100dvh] w-full flex items-center justify-center bg-[#08090b] text-white px-4 py-8">
+    <div className="rc-onboard min-h-[100dvh] w-full flex items-center justify-center bg-[#08090b] text-white px-4 py-8">
       <div className="w-full max-w-[460px] space-y-6">
 
         <div className="flex items-center gap-2">
-          <div className="h-10 w-10 rounded-xl bg-white/10 flex items-center justify-center">
-            <Dumbbell className="w-5 h-5" />
-          </div>
+          <div className="rc-onboard-logo"><ChromeMark/></div>
           <div>
             <p className="text-sm font-bold tracking-widest">REP CULTURE</p>
             <p className="text-[10px] text-white/40">ATHLETE ONBOARDING</p>
           </div>
         </div>
 
-        <div className="flex gap-2">
+        <div className="rc-onboard-step"><span>ATHLETE SETUP</span><strong>0{step+1} / 05</strong></div><div className="flex gap-2">
           {[0, 1, 2, 3, 4].map(n => (
             <div
               key={n}
@@ -1044,7 +1042,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
           ))}
         </div>
 
-        <div className="glass-panel rounded-[28px] p-5 space-y-5">
+        <div key={step} className="rc-onboard-card glass-panel rounded-[28px] p-5 space-y-5">
 
           {step === 0 && (
             <>
@@ -2213,6 +2211,7 @@ export default function App() {
               </div>
             </section>
 
+            <button className="glass-panel rc-ai-shortcut" onClick={()=>{setAiSubTab('coach');setTab('ai');window.scrollTo({top:0,behavior:'auto'})}}><div className="prism-ai-orb" aria-hidden="true"/><div><p className="prism-kicker">REP AI</p><strong>Ask your coach</strong><small>Training, nutrition and voice logging</small></div><ChevronRight size={19}/></button>
             {/* XP & Gamification Strip */}
             <section className="glass-panel rc-discipline rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-2">
