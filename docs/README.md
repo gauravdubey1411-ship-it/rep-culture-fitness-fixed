@@ -1,0 +1,2 @@
+# REP CULTURE landing page
+Static responsive landing page. GitHub Pages must use GitHub Actions as its source. The preview job publishes the APK from the already successful Android build 50333452558; the website checks the release asset before presenting a direct download. The development preview is not production-certified. No third-party analytics or tracking scripts. The original Instagram Reel could not be viewed, so this design uses the existing Obsidian Prism direction instead of claiming a match.

@@ -1,0 +1,52 @@
+name: Publish REP CULTURE website and Android preview
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/publish-website.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: REP-CULTURE-APK
+          run-id: 50333452558
+          github-token: ${{ github.token }}
+          path: preview
+      - name: Publish verified-build development preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -s preview/app-debug.apk
+          cp preview/app-debug.apk REP-CULTURE.apk
+          sha256sum REP-CULTURE.apk > SHA256SUMS.txt
+          if gh release view android-preview-120b756 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload android-preview-120b756 REP-CULTURE.apk SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create android-preview-120b756 REP-CULTURE.apk SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target 120b7560b137215d3629e0b6cae5a5409ba09da0 --title "REP CULTURE Android development preview" --prerelease --notes "APK from successful build 50333452558. Debug-signed development preview, not production-certified. Back up local records before upgrading; signing may differ across builds."
+          fi
+  pages:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deployment
+        uses: actions/deploy-pages@v4
