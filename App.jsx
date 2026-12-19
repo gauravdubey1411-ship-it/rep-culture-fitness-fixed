@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import {Capacitor} from '@capacitor/core';
+import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/camera';
+import {endpointURL,contextFor,conversation,requestAI,resizePhoto,validMeal} from './src/online-ai.js';
 import {remainingSeconds,validSet,workoutStreak,validateDraft,validateBackup} from './src/reliability.js';
 import { Menu, Scan } from 'lucide-react';
 import { PrismStudio, ChromeMark, PrismSplash, SideMenu, BodyLab, TrainingCalendar, Hydration, applyPrism, DEFAULT_PRISM, SplitEditor } from './src/prism.jsx';
@@ -1361,6 +1364,13 @@ export default function App() {
 
   // AI chat input
   const [chatInput, setChatInput] = useState('');
+  const [network,setNetwork]=useState(navigator.onLine),[aiMode,setAiMode]=useState('local'),[aiConfig,setAiConfig]=useState({url:import.meta.env.VITE_REP_AI_URL||'',code:''}),[shareContext,setShareContext]=useState(false),[connected,setConnected]=useState(false),[aiBusy,setAiBusy]=useState(false),[aiError,setAiError]=useState(''),[photoData,setPhotoData]=useState(''),[photoBusy,setPhotoBusy]=useState(false),[photoResult,setPhotoResult]=useState(null),[photoError,setPhotoError]=useState('');
+  const aiLock=useRef(false),photoLock=useRef(false),mealSaveLock=useRef(false),cameraInputRef=useRef(null);
+  useEffect(()=>{const sync=()=>{setNetwork(navigator.onLine);if(!navigator.onLine)setConnected(false)};window.addEventListener('online',sync);window.addEventListener('offline',sync);return()=>{window.removeEventListener('online',sync);window.removeEventListener('offline',sync)}},[]);
+  useEffect(()=>{if(!network)setAiMode('local')},[network]);
+  const configureAI=(key,value)=>{setConnected(false);setAiConfig(p=>({...p,[key]:value}))};
+  const connectAI=async()=>{if(aiLock.current)return;aiLock.current=true;setAiBusy(true);setAiError('');try{await requestAI(aiConfig,'health',{});setConnected(true);setAiMode('online')}catch(e){setConnected(false);setAiError(e.message||'Connection failed.')}finally{aiLock.current=false;setAiBusy(false)}};
+
   const chatEndRef = useRef(null);
   const fileImportRef = useRef(null);
   const photoInputRef = useRef(null);
@@ -1704,19 +1714,21 @@ export default function App() {
   };
 
   // Coach send
-  const sendCoachPrompt = (overrideText = null) => {
+  const sendCoachPrompt = async (overrideText = null) => {
     const text = (overrideText ?? chatInput).trim();
-    if (!text) return;
-    const reply = generateCoachReply(text, state);
-    setState((prev) => ({
-      ...prev,
-      chat: [
-        ...prev.chat,
-        { id: uid(), role: 'user', body: text },
-        { id: uid(), role: 'ai', title: reply.title, body: reply.body }
-      ]
-    }));
-    setChatInput('');
+    if(!text||aiLock.current)return;
+    if(text.length>3500){setAiError('Keep each message under 3500 characters.');return}
+    if(aiMode==='local'){const reply=generateCoachReply(text,state);setState(p=>({...p,chat:[...p.chat,{id:uid(),role:'user',body:text,mode:'local'},{id:uid(),role:'ai',title:reply.title,body:reply.body,mode:'local'}]}));setChatInput('');return}
+    if(!network||!connected){setAiError('Connect to the online AI service first.');return}
+    aiLock.current=true;setAiBusy(true);setAiError('');
+    const message={id:uid(),role:'user',body:text,mode:'online'};
+    try{
+      const messages=[...conversation(state.chat),{role:'user',content:text}];
+      const data=await requestAI(aiConfig,'chat',{messages,context:shareContext?contextFor(state):{under18:Number(state.profile.age)<18}});
+      if(typeof data.answer!=='string'||!data.answer.trim())throw Error('No answer returned.');
+      setState(p=>({...p,chat:[...p.chat,message,{id:uid(),role:'ai',title:'REP AI · Online',body:data.answer,mode:'online'}]}));setChatInput('');
+    }catch(e){setAiError(e.message||'Online AI failed. Your message was not lost.');setChatInput(text)}
+    finally{aiLock.current=false;setAiBusy(false)}
   };
 
   // Meal helpers
@@ -1748,6 +1760,8 @@ export default function App() {
   };
 
   const handleSaveCustomMeal = () => {
+    if(photoLock.current||mealSaveLock.current)return;
+    if(photoResult&&!photoResult.isMeal){showToast('No identifiable meal. Enter nutrition manually or choose another photo.');return;}
     if(['calories','protein','carbs','fat'].some(k=>!Number.isFinite(Number(mealDraft[k]))||Number(mealDraft[k])<0||Number(mealDraft[k])>10000)){showToast('Enter valid, non-negative nutrition values');return;}
     const cals = Number(mealDraft.calories)||0;
     const pro = Number(mealDraft.protein)||0;
@@ -1755,6 +1769,7 @@ export default function App() {
       showToast('Enter a meal name or calories');
       return;
     }
+    mealSaveLock.current=true;
     const now = new Date();
     const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     setState((prev) => ({
@@ -1769,6 +1784,7 @@ export default function App() {
           protein: pro,
           carbs: Number(mealDraft.carbs)||0,
           fat: Number(mealDraft.fat)||0,
+          source:photoResult?.isMeal?'ai-photo-estimate-reviewed':'manual-or-text-estimate',
           time: timeStr
         },
         ...prev.meals
@@ -1777,19 +1793,23 @@ export default function App() {
     setMealText('');
     setMealPhotoName('');
     if(mealPhotoUrl)URL.revokeObjectURL(mealPhotoUrl);
-    setMealPhotoUrl('');
+    setMealPhotoUrl('');setPhotoData('');setPhotoResult(null);setPhotoError('');
     setMealDraft({ name: '', calories: '', protein: '', carbs: '', fat: '', note: '' });
     setShowMealModal(false);
-    showToast('Meal saved (+15 XP)');
+    showToast('Meal saved (+15 XP)');setTimeout(()=>{mealSaveLock.current=false},500);
   };
 
-  const handleMealPhotoPick = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setMealPhotoName(file.name);
-    if (mealPhotoUrl) URL.revokeObjectURL(mealPhotoUrl);
-    setMealPhotoUrl(URL.createObjectURL(file));
-    showToast('Photo loaded locally — describe portion to estimate');
+  const loadMealPhoto=async(blob,name)=>{
+    if(photoLock.current)return;photoLock.current=true;setPhotoBusy(true);setPhotoError('');
+    try{const data=await resizePhoto(blob);if(mealPhotoUrl)URL.revokeObjectURL(mealPhotoUrl);setMealPhotoName(name||'Meal photo');setMealPhotoUrl(data);setPhotoData(data);setPhotoResult(null);setMealDraft({name:'',calories:'',protein:'',carbs:'',fat:'',note:''})}catch(err){setPhotoError(err.message||'Photo could not be opened.')}finally{photoLock.current=false;setPhotoBusy(false)}
+  };
+  const handleMealPhotoPick=async e=>{const file=e.target.files?.[0];e.target.value='';if(file)await loadMealPhoto(file,file.name)};
+  const takeMealPhoto=async()=>{if(photoLock.current)return;if(!Capacitor.isNativePlatform()){cameraInputRef.current?.click();return}try{const p=await NativeCamera.getPhoto({quality:80,width:1280,height:1280,resultType:CameraResultType.DataUrl,source:CameraSource.Camera,saveToGallery:false,correctOrientation:true});if(p.dataUrl){const b=await (await fetch(p.dataUrl)).blob();await loadMealPhoto(b,'Camera photo')}}catch(err){setPhotoError('Camera cancelled or unavailable. You can choose a photo instead.')}};
+  const clearPhoto=()=>{setPhotoData('');setMealPhotoUrl('');setMealPhotoName('');setPhotoResult(null);setPhotoError('');setMealDraft({name:'',calories:'',protein:'',carbs:'',fat:'',note:''})};
+  const analyzeMealPhoto=async()=>{if(photoLock.current||!photoData)return;if(!network||!connected){setPhotoError('Connect REP AI in its Online tab before analyzing a photo.');return}
+    if(!confirm('Send this meal photo and portion notes to the REP AI service for analysis? Nutrition will be estimated, not measured.'))return;
+    photoLock.current=true;setPhotoBusy(true);setPhotoError('');setPhotoResult(null);
+    try{const result=await requestAI(aiConfig,'meal',{image:photoData,description:mealText.trim().slice(0,600)});if(!validMeal(result))throw Error('The nutrition response was invalid.');setPhotoResult(result);if(!result.isMeal){setMealDraft({name:'',calories:'',protein:'',carbs:'',fat:'',note:result.note});setPhotoError('No identifiable meal. Try another photo.');return}setMealDraft({name:result.name,calories:String(Math.round(result.calories)),protein:String(Math.round(result.protein*10)/10),carbs:String(Math.round(result.carbs*10)/10),fat:String(Math.round(result.fat*10)/10),note:result.note})}catch(err){setPhotoError(err.message||'Meal analysis failed. Try again or enter nutrition manually.')}finally{photoLock.current=false;setPhotoBusy(false)}
   };
 
   // Share Card Canvas rendering
@@ -2465,7 +2485,7 @@ export default function App() {
         {/* ===================== TAB 3: REP AI ===================== */}
         {tab === 'ai' && (
           <main className="space-y-3.5 animate-enter">
-            <div className="prism-coach-head"><div className="prism-ai-orb" aria-hidden="true"/><div><p className="prism-kicker">REP COACH</p><h2>Train with intent.</h2><small>Local rule-based coaching</small></div></div>
+            <div className="prism-coach-head"><div className="prism-ai-orb" aria-hidden="true"/><div><p className="prism-kicker">REP COACH</p><h2>Train with intent.</h2><small>{network?'Online AI and local coaching':'Local coaching · internet unavailable'}</small></div></div>
             {/* Segmented switch */}
             <div className="glass-panel rounded-full p-1 grid grid-cols-2 gap-1">
               <button
@@ -2490,10 +2510,9 @@ export default function App() {
 
             {aiSubTab === 'coach' ? (
               <section className="space-y-3">
-                <div className="glass-soft rounded-2xl px-3.5 py-2 flex items-center gap-2 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                  <span>Offline Local Engine — reads your real logged split, PRs & meals with zero cloud calls.</span>
-                </div>
+                {network&&<div className="glass-panel p-3 rounded-2xl space-y-3"><div className="grid grid-cols-2 gap-2"><button className={'rc-mode '+(aiMode==='local'?'btn-accent':'glass-soft')} disabled={aiBusy} onClick={()=>setAiMode('local')}>Local Coach</button><button className={'rc-mode '+(aiMode==='online'?'btn-accent':'glass-soft')} disabled={aiBusy} onClick={()=>setAiMode('online')}>Online REP AI</button></div>{aiMode==='online'&&<><p className="text-xs">Open-ended model-powered chat. Messages are sent to the AI provider. No live web search is configured.</p>{!connected?<><label className="prism-field">AI service URL<input type="url" value={aiConfig.url} disabled={aiBusy} placeholder="https://your-service.workers.dev" onChange={e=>configureAI('url',e.target.value)}/></label><label className="prism-field">Preview access code<input type="password" autoComplete="off" value={aiConfig.code} disabled={aiBusy} onChange={e=>configureAI('code',e.target.value)}/></label><button className="btn-accent prism-wide" disabled={aiBusy} onClick={connectAI}>{aiBusy?'Connecting…':'Connect online AI'}</button></>:<><p className="text-xs text-emerald-400">Service connected</p><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={shareContext} disabled={aiBusy} onChange={e=>setShareContext(e.target.checked)}/> Include goal, equipment, training summary and nutrition targets (adults only)</label><button className="glass-soft prism-wide" disabled={aiBusy||photoBusy} onClick={()=>{setConnected(false);setAiConfig(p=>({...p,code:''}))}}>Disconnect</button></>}</>}</div>}
+                {aiMode==='local'&&<div className="glass-soft rounded-2xl p-3 text-xs"><ShieldCheck className="w-4 h-4 inline mr-2"/>Local rules for training and nutrition. No cloud calls.</div>}
+                {aiError&&<p role="alert" className="rc-ai-error">{aiError}</p>}
 
                 {/* Quick Chips */}
                 <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -2516,7 +2535,7 @@ export default function App() {
 
                 {/* Messages */}
                 <div className="space-y-2.5 max-h-[52dvh] overflow-y-auto no-scrollbar pr-0.5">
-                  {state.chat.map((msg) => (
+                  {state.chat.filter(msg=>aiMode==='online'?msg.mode==='online':msg.mode!=='online').map((msg) => (
                     <div
                       key={msg.id}
                       className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
@@ -2536,6 +2555,7 @@ export default function App() {
                       </div>
                     </div>
                   ))}
+                  {aiBusy&&connected&&<p role="status" className="text-xs p-3">REP AI is thinking…</p>}
                   <div ref={chatEndRef} />
                 </div>
 
@@ -2546,13 +2566,13 @@ export default function App() {
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && sendCoachPrompt()}
-                    placeholder="Ask about volume, swaps, protein..."
+                    maxLength={3500} disabled={aiBusy} placeholder={aiMode==="online"?"Ask anything…":"Ask about volume, swaps, protein…"}
                     className="flex-1 bg-transparent text-xs outline-none"
                   />
                   <button
                     onClick={() => sendCoachPrompt()}
                     className="btn-accent h-9 w-9 rounded-full flex items-center justify-center shrink-0"
-                    aria-label="Send message"
+                    disabled={aiBusy||(aiMode==='online'&&!connected)} aria-label="Send message"
                   >
                     <Send className="w-3.5 h-3.5" />
                   </button>
@@ -3412,8 +3432,8 @@ export default function App() {
       <BottomSheet
         open={showMealModal}
         title="Log Meal & Macro Estimate"
-        subtitle="Runs 100% offline using keyword portion rules. Photos stay on your device."
-        onClose={() => setShowMealModal(false)}
+        subtitle="Take a meal photo for online AI estimates, or enter food manually offline."
+        onClose={() => {if(!photoBusy)setShowMealModal(false)}}
       >
         <div className="space-y-3">
           <div className="flex gap-2">
@@ -3424,43 +3444,17 @@ export default function App() {
               className="glass-soft flex-1 h-10 rounded-xl px-3 text-xs bg-transparent outline-none"
             />
             <button
-              onClick={handleEstimateMeal}
+              onClick={()=>{setPhotoResult(null);handleEstimateMeal()}} disabled={photoBusy}
               className="btn-accent h-10 px-3 rounded-xl text-xs font-semibold shrink-0"
             >
               Estimate
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => photoInputRef.current?.click()}
-              className="glass-soft h-9 px-3 rounded-xl text-xs font-medium flex items-center gap-1.5"
-            >
-              <Camera className="w-3.5 h-3.5" />
-              <span>Attach Meal Photo (Local)</span>
-            </button>
-            {mealPhotoName && (
-              <span className="text-[10px] truncate" style={{ color: 'var(--text-muted)' }}>
-                {mealPhotoName}
-              </span>
-            )}
-            <input
-              ref={photoInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleMealPhotoPick}
-              className="hidden"
-            />
-          </div>
-
-          {mealPhotoUrl && (
-            <img
-              src={mealPhotoUrl}
-              alt="Meal preview"
-              className="w-full h-32 object-cover rounded-2xl border border-white/15"
-            />
-          )}
-
+          <div className="grid grid-cols-2 gap-2"><button disabled={photoBusy} className="glass-soft rc-mode" onClick={takeMealPhoto}><Camera className="w-4 h-4"/> Take photo</button><button disabled={photoBusy} className="glass-soft rc-mode" onClick={()=>photoInputRef.current?.click()}>Choose photo</button><input ref={photoInputRef} type="file" accept="image/*" onChange={handleMealPhotoPick} className="hidden"/><input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleMealPhotoPick} className="hidden"/></div>
+          {mealPhotoUrl&&<div className="space-y-2"><img src={mealPhotoUrl} alt="Selected meal" className="w-full max-h-64 object-contain rounded-2xl"/><p className="text-xs">Optional: describe the quantity, ingredients or cooking oil above.</p><button className="btn-accent prism-wide" disabled={photoBusy||!network||!connected} onClick={analyzeMealPhoto}>{photoBusy?'Analyzing…':'Analyze meal with REP AI'}</button>{(!network||!connected)&&<button className="glass-soft prism-wide" onClick={()=>{setShowMealModal(false);setTab('ai');setAiSubTab('coach');if(network)setAiMode('online')}}>Connect online AI to analyze photo</button>}<button className="glass-soft prism-wide" disabled={photoBusy} onClick={clearPhoto}>Remove photo / enter manually</button></div>}
+          {photoError&&<p role="alert" className="rc-ai-error">{photoError}</p>}
+          {photoResult?.isMeal&&<div className="glass-panel rounded-2xl p-3 space-y-2"><h3 className="font-semibold text-sm">Estimated foods & portions</h3>{photoResult.items.map((item,i)=><p key={i} className="text-xs">{item.name} — {item.portion}</p>)}<p className="text-xs">Photo-based estimates may be inaccurate, particularly for hidden ingredients and serving size. Adjust values below before saving.</p></div>}
           {mealDraft.note && (
             <div className="glass-soft rounded-xl p-2.5 text-[11px] flex items-start gap-1.5" style={{ color: 'var(--text-secondary)' }}>
               <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
@@ -3516,7 +3510,7 @@ export default function App() {
           </div>
 
           <button
-            onClick={handleSaveCustomMeal}
+            onClick={handleSaveCustomMeal} disabled={photoBusy||(photoResult&&!photoResult.isMeal)}
             className="btn-accent w-full h-11 rounded-2xl text-xs font-semibold"
           >
             Save Meal to Today

@@ -1,0 +1,11 @@
+name = "rep-culture-ai"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+[vars]
+AI_MODEL = "gpt-6.1-terra"
+ALLOWED_ORIGINS = ""
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "2026121901"
+simple = { limit = 8, period = 60 }

@@ -1,0 +1,30 @@
+name: Deploy REP AI backend (owner only)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment: rep-ai-preview
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy authenticated Worker with server-side secrets
+        working-directory: server
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PREVIEW_ACCESS_CODE: ${{ secrets.PREVIEW_ACCESS_CODE }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$OPENAI_API_KEY"
+          test "${#PREVIEW_ACCESS_CODE}" -ge 24
+          umask 077
+          node --input-type=module -e 'import fs from "node:fs"; fs.writeFileSync("/tmp/rep-secrets.json",JSON.stringify({OPENAI_API_KEY:process.env.OPENAI_API_KEY,PREVIEW_ACCESS_CODE:process.env.PREVIEW_ACCESS_CODE}))'
+          trap 'rm -f /tmp/rep-secrets.json' EXIT
+          npx --yes wrangler@4 deploy --secrets-file /tmp/rep-secrets.json
