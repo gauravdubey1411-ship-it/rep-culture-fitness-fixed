@@ -1,15 +1,20 @@
-# REP AI hybrid agent — integration branch
-This is an initial working-code integration, not a trained foundation model or a public AI release. Existing Cloudflare/OpenAI private preview supplies cloud chat and meal image estimates; see server/README.md for credentials and deployment. Do not embed API secrets in the APK.
+# REP AI — integration and verification
+Working source integration on rep-ai-hybrid-agent, not a trained foundation model or a verified public release.
 
-## User flows
-- REP AI > Auto / Online: connect to an authorized preview service. Clear supported actions execute locally, even online. Open-ended questions use the configured service when available; otherwise the local rule-based coach handles them. The user can select Local Coach to avoid cloud chat.
-- Speak: choose a recognition language, grant microphone access, review the transcript, then Send. Optional auto-send is off by default; enable it to execute recognized commands without typing. Spoken replies are optional.
-- Android 12+ offline speech requires available on-device recognition and installed language support. Online recognition may use the device speech provider. Desktop browser speech is supported only where Web Speech is available. Offline command parsing is English only.
-- Start workout; I completed flat barbell bench press, 60 kg, 12 reps for 3 sets; second set, same weight, 10 reps; undo last set; finish workout. Use the exact exercise name if ambiguous. Existing workout rows must contain enough uncompleted sets.
-- My weight today is 55 kg; I drank 500 ml of water; I slept for seven hours; my arms are 12 inches; start a 90-second rest timer.
-- I ate 6 eggs and 200 g cooked rice; confirm meal. Only explicitly portioned supported foods receive a local estimate; other meals open the editable review dialog. Estimates omit unreported oils and ingredients.
-- Workouts, hydration, measurements and meals update existing local storage. Actions do not send the command to the online model. Undo is limited to the last voice-logged set during the active session. Sleep is self-reported, not sensor-derived.
+## App features
+- Auto routes supported logging actions locally and uses the connected private provider for general questions. If a provider call fails, a visibly labeled local answer is returned; unsupported local questions receive a limitation notice.
+- Voice recognition and TTS require device support; Android 12+ on-device recognition is conditional on installed language packs. Selected Hindi, Telugu and Hinglish commands map to the same validated actions; this is not full multilingual conversation offline. Voice auto-send is opt-in. Speech can be interrupted; spoken responses are optional.
+- Workouts, explicit set counts, rest timers, hydration, weight, sleep and measurements use the existing data store. Rapid identical commands are blocked for 2.5 seconds. Review meal estimates before saving. Undo only covers the last voice-logged active-session set. Test storage failures and duplicate prevention on hardware.
+- REP AI > Intelligence: actual logged workout totals, recovery check-ins, Epley estimates from comparable loaded sets, descriptive weight trends (adult only), and a seven-day calendar preview. Nothing predicts medical outcomes or guarantees future progress. Existing scheduled/completed sessions are preserved. User confirms the calendar plan.
+- Coach tone is supplied to the online provider; chat retention is locally controlled. The app can clear AI conversations without clearing workout history. Cloud profile context remains opt-in.
+- REP Form beta: the build downloads a pinned MediaPipe pose model and packages it with its runtime. The camera is opt-in; no frames saved or uploaded by REP CULTURE. MediaPipe may send usage metrics (see https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker). Counts/angles are approximate for curls, squats and push-ups. No form safety score, diagnosis or automatic workout save. Android camera compatibility, offline operation, rep counting accuracy and battery impact require physical-device testing.
+- REP Research provides curated resource links, not live citation retrieval.
 
-## Verification and remaining scope
-Run npm test, npm run build, and npm run cap:sync (after creating the Android project if necessary). CI builds an Android debug APK. Verify microphone permission, on-device speech, language availability, offline/online switching, spoken confirmation, duplicate prevention, storage failures, and actual cloud provider calls on physical Android hardware before public release.
-Not included: custom model training, public multi-user authentication/quotas, cloud sync, general online model function calling, Hindi/Telugu command parsing, continuous wake-word listening, live exercise form tracking, predictive digital twin, wearables, or research retrieval. These require independent implementation and validation. No claim of medical accuracy.
+## Backend and admin activation
+See server/README.md. Deploy the new Worker only after owner secrets and provider billing controls are configured. The Durable Object reserves requests globally per UTC day, with default cap 100; it is a request count, not a monetary spending guarantee. No prompts, images, athlete identifiers or local workout logs are stored in aggregate metrics. Set a distinct ADMIN_METRICS_TOKEN (32+ random characters) as a Worker secret and allow the exact authenticated admin website origin via ALLOWED_ORIGINS. Never embed either token in app or admin source. The separate private rep-culture-admin repo has the metrics panel; it needs the existing Supabase owner configuration and the deployed Worker. Preview credentials do not authorize admin metrics.
+
+## Custom model
+See training/README.md. The seed dataset is synthetic and only for smoke testing. No GPU training or proprietary inference deployment was performed. Do not ship smoke weights.
+
+## Release gate
+Run npm test and npm run build, then verify Android debug APK. The initial voice foundation build passed; the larger upgrade needs its own successful build. Test on physical Android devices with supported and unsupported speech/camera capabilities, airplane mode, reconnects, provider failure, permissions, rotation/backgrounding, storage, private admin access, and camera count accuracy. Public service requires per-user authentication, quotas, privacy review, and abuse safeguards; wearable/Health Connect integration, continuous conversation, live research retrieval, independent model serving and production release verification are outstanding.
