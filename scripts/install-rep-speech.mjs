@@ -9,7 +9,10 @@ if(!code.includes('registerPlugin(RepSpeechPlugin.class)')){
  writeFileSync(main,code);
 }
 copyFileSync('native/RepSpeechPlugin.java',base+'/java/com/repculture/app/RepSpeechPlugin.java');
+copyFileSync('native/RepRestReceiver.java',base+'/java/com/repculture/app/RepRestReceiver.java');
 let xml=readFileSync(manifest,'utf8');
+if(!xml.includes('android.permission.POST_NOTIFICATIONS'))xml=xml.replace('</manifest>','    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>');
+if(!xml.includes('RepRestReceiver'))xml=xml.replace('</application>','    <receiver android:name=".RepRestReceiver" android:exported="false" />\n</application>');
 if(!xml.includes('android.permission.CAMERA'))xml=xml.replace('</manifest>','    <uses-permission android:name="android.permission.CAMERA" />\n</manifest>');
 if(!xml.includes('android.permission.RECORD_AUDIO'))xml=xml.replace('</manifest>','    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n</manifest>');
 if(!xml.includes('android.speech.RecognitionService')){
