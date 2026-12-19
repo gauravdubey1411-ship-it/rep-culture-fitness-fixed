@@ -1708,14 +1708,9 @@ export default function App() {
     };
 
     const nextDayIdx = (state.activeDayIndex + 1) % state.split.days.length;
-    setState((prev) => ({
-      ...prev,
-      history: [entry, ...prev.history],
-      xp: prev.xp + xpEarned,
-      streak: workoutStreak([entry,...prev.history]),
-      activeSessionDraft:null,
-      activeDayIndex: nextDayIdx
-    }));
+    const finished={history:[entry,...state.history],xp:state.xp+xpEarned,streak:workoutStreak([entry,...state.history]),activeSessionDraft:null,activeDayIndex:nextDayIdx};
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify({...snapshot(),...finished}));setStorageError(false)}catch{finishing.current=false;setStorageError(true);showToast('Workout could not be saved. Retry before leaving.');return false;}
+    setState(prev=>({...prev,...finished}));
 
     setSessionActive(false);
     setSessionStartMs(null);
@@ -1723,6 +1718,7 @@ export default function App() {
     stopRest();
     setTimeCrunchMode('full');
     setFinishSummary({ ...entry, xpEarned });
+    return true;
   };
 
   // REP Action: write the same state used by the workout, nutrition and progress screens.
@@ -1737,7 +1733,7 @@ export default function App() {
     if(cmd.type==='today')return activeDay?.name+': '+(activeDay?.items||[]).map(i=>EXERCISE_MAP[i.exerciseId]?.name).filter(Boolean).join(', ');
     if(cmd.type==='nutrition')return localInsights(state,day).join(' ');
     if(cmd.type==='start'){if(!activeDay?.items?.length)return 'No compatible exercises. Update your equipment first.';if(sessionActive)return 'Your workout is already active.';const rows=sessionRows.length?sessionRows:buildRowsForDay(activeDay,timeCrunchMode),start=Date.now();commit({}, {draft:{startMs:start,unit:state.profile.unit,mode:timeCrunchMode,rows,restDeadline:0,restPaused:0,restTotal},rows});finishing.current=false;setSessionStartMs(start);setElapsedSec(0);setSessionActive(true);return activeDay.name+' started.'}
-    if(cmd.type==='finish'){if(!sessionActive)return 'No active workout.';if(!sessionRows.some(r=>r.sets.some(x=>x.done)))return 'Complete at least one set first.';setTab('workout');return 'Your workout is ready to finish. Use Finish workout to review and save it.'}
+    if(cmd.type==='finish'){if(!sessionActive)return 'No active workout.';if(!sessionRows.some(r=>r.sets.some(x=>x.done)))return 'Complete at least one set first.';return handleFinishWorkout()?'Workout completed and saved to your history.':'Workout was not saved. Check completed sets or storage and retry.'}
     if(cmd.type==='timer'||cmd.type==='stopTimer'){const seconds=cmd.type==='stopTimer'?0:cmd.seconds;if(!validNumber(seconds,cmd.type==='stopTimer'?0:5,1800,true))return 'Choose a rest timer from 5 seconds to 30 minutes.';const deadline=seconds?Date.now()+seconds*1000:0;const draft=sessionActive?{...snapshot().activeSessionDraft,restDeadline:deadline,restPaused:0,restTotal:seconds||restTotal}:null;commit({}, {draft,deadline,seconds});return seconds?'Rest timer started for '+seconds+' seconds.':'Rest timer stopped.'}
     if(cmd.type==='weight'||cmd.type==='measurement'){const weight=cmd.type==='weight';const value=weight?cmd.kg:cmd.cm;if(!validNumber(value,weight?15:5,weight?500:300))return 'That measurement is outside the supported range. Check your units.';const log={id:uid(),date:day,[weight?'weight':cmd.field]:Math.round(value*100)/100};commit({bodyLogs:[log,...(state.bodyLogs||[])],...(weight?{profile:{...state.profile,bodyWeightKg:log.weight}}:{})});return 'Saved '+(weight?'body weight: '+log.weight+' kg':cmd.field+': '+log[cmd.field]+' cm')+'.'}
     if(cmd.type==='water'){if(!validNumber(cmd.ml,1,3000))return 'Enter the water amount between 1 and 3000 ml.';const total=(Number(state.hydration?.[day])||0)+cmd.ml;commit({hydration:{...state.hydration,[day]:total}});return 'Logged '+cmd.ml+' ml water. Today: '+total+' ml.'}
