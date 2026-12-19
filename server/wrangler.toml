@@ -5,7 +5,18 @@ workers_dev = true
 [vars]
 AI_MODEL = "gpt-6.1-terra"
 ALLOWED_ORIGINS = ""
+DAILY_REQUEST_LIMIT = "100"
+CLIENT_DAILY_LIMIT = "10"
+ENABLE_CONSUMER_BETA = "false"
+ENABLE_WEB_SEARCH = "false"
 [[ratelimits]]
 name = "LIMIT"
 namespace_id = "2026121901"
 simple = { limit = 8, period = 60 }
+
+[[durable_objects.bindings]]
+name = "BUDGET"
+class_name = "RepBudget"
+[[migrations]]
+tag = "v1-budget"
+new_sqlite_classes = ["RepBudget"]

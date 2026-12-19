@@ -1,7 +1,14 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import {Capacitor} from '@capacitor/core';
+import {Capacitor,registerPlugin} from '@capacitor/core';
+import {parseCommand,resolveRow,validNumber,localInsights,estimateVoiceMeal} from './src/rep-agent.js';
+import {DEFAULT_COACH,recoverySnapshot,digitalTwin,duplicateAction,isSafetyQuestion,localQuestion} from './src/rep-intelligence.js';
+import {IntelligencePanel} from './src/rep-intelligence-panel.jsx';
+import {PremiumFuel,PremiumHeading,PremiumSessionMeter,PremiumVoiceWave} from './src/rep-signature.jsx';
+import {PhysiqueJournal,FuelPlanner,RewindPanel} from './src/rep-lifestyle.jsx';
+import {Mic,AudioLines} from 'lucide-react';
+const RepSpeech=registerPlugin('RepSpeech');
 import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/camera';
-import {endpointURL,contextFor,conversation,requestAI,resizePhoto,validMeal} from './src/online-ai.js';
+import {endpointURL,contextFor,conversation,requestAI,resizePhoto,validMeal,clearAISession} from './src/online-ai.js';
 import {remainingSeconds,validSet,workoutStreak,validateDraft,validateBackup} from './src/reliability.js';
 import { Menu, Scan } from 'lucide-react';
 import { PrismStudio, ChromeMark, PrismSplash, SideMenu, BodyLab, TrainingCalendar, Hydration, applyPrism, DEFAULT_PRISM, SplitEditor } from './src/prism.jsx';
@@ -54,6 +61,7 @@ import {
 // CONSTANTS & EXERCISE DATABASE
 // ============================================================================
 
+const BUILD_LABEL='Signature 4.4 · build '+(import.meta.env.VITE_REP_BUILD_NUMBER||'local');
 const STORAGE_KEY = 'rep_culture_os_v4_state';
 
 const MUSCLES = [
@@ -855,7 +863,7 @@ function getDefaultState() {
     split: buildSplitFromPreset('hybrid6'),
     activeSessionDraft: null,
     sampleSeeded: false,
-    prism: {...DEFAULT_PRISM}, hydration: {}, bodyLogs: [], calendarPlan: {},
+    prism: {...DEFAULT_PRISM}, hydration: {}, bodyLogs: [], calendarPlan: {}, recoveryLogs:{}, coachSettings:{...DEFAULT_COACH},
     history: [], meals: [],
     chat: [{id:'welcome',role:'ai',title:'Your local coach',body:'Ask about training, exercise substitutions or nutrition. Coaching uses local rules and your logged information.'}]
 
@@ -896,7 +904,7 @@ function BottomSheet({ open, title, subtitle, onClose, children }) {
       onClick={onClose}
     >
       <div
-        className="glass-panel-strong animate-sheet w-full max-w-[460px] max-h-[86dvh] overflow-y-auto no-scrollbar rounded-[28px] p-5 pb-7"
+        className="glass-panel-strong rc-sheet animate-sheet w-full max-w-[460px] max-h-[86dvh] overflow-y-auto no-scrollbar rounded-[28px] p-5 pb-7" role="dialog" aria-modal="true" aria-label={title}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25" />
@@ -1014,20 +1022,18 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
   const labelClass = 'block text-xs text-white/60 mb-2';
 
   return (
-    <div className="min-h-[100dvh] w-full flex items-center justify-center bg-[#08090b] text-white px-4 py-8">
+    <div className="rc-onboard min-h-[100dvh] w-full flex items-center justify-center bg-[#08090b] text-white px-4 py-8">
       <div className="w-full max-w-[460px] space-y-6">
 
         <div className="flex items-center gap-2">
-          <div className="h-10 w-10 rounded-xl bg-white/10 flex items-center justify-center">
-            <Dumbbell className="w-5 h-5" />
-          </div>
+          <div className="rc-onboard-logo"><ChromeMark/></div>
           <div>
             <p className="text-sm font-bold tracking-widest">REP CULTURE</p>
             <p className="text-[10px] text-white/40">ATHLETE ONBOARDING</p>
           </div>
         </div>
 
-        <div className="flex gap-2">
+        <div className="rc-onboard-step"><span>ATHLETE SETUP</span><strong>0{step+1} / 05</strong></div><div className="flex gap-2">
           {[0, 1, 2, 3, 4].map(n => (
             <div
               key={n}
@@ -1038,7 +1044,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
           ))}
         </div>
 
-        <div className="glass-panel rounded-[28px] p-5 space-y-5">
+        <div key={step} className="rc-onboard-card glass-panel rounded-[28px] p-5 space-y-5">
 
           {step === 0 && (
             <>
@@ -1311,6 +1317,10 @@ function VolumeLineChart({ history, unit }) {
 export default function App() {
   const [state, setState] = useState(() => loadState());
   const [tab, setTab] = useState('home');
+  const [permissionState,setPermissionState]=useState(null),[permissionError,setPermissionError]=useState(''),[permissionBusy,setPermissionBusy]=useState(false);
+  const refreshPermissions=async()=>{if(!Capacitor.isNativePlatform())return;try{setPermissionState(await RepSpeech.permissionStatus())}catch(e){setPermissionError('Native permission bridge unavailable. Verify the installed build.')}};
+  useEffect(()=>{refreshPermissions();const fn=()=>{if(!document.hidden)refreshPermissions()};document.addEventListener('visibilitychange',fn);return()=>document.removeEventListener('visibilitychange',fn)},[]);
+  const grantPermission=async(kind)=>{if(permissionBusy)return;setPermissionBusy(true);setPermissionError('');try{if(!Capacitor.isNativePlatform())throw Error('Browser permission is requested when you start the camera or voice feature.');await (kind==='camera'?RepSpeech.cameraPermission():RepSpeech.microphonePermission());}catch(e){setPermissionError(e.message||'Permission request failed. Check Android app settings.')}finally{await refreshPermissions();setPermissionBusy(false)}};
   const [menuOpen,setMenuOpen]=useState(false),[splash,setSplash]=useState(true),[studioOpen,setStudioOpen]=useState(false),[calendarOpen,setCalendarOpen]=useState(false),[splitEditorOpen,setSplitEditorOpen]=useState(false);
   useEffect(()=>{const t=setTimeout(()=>setSplash(false),1350);return()=>clearTimeout(t)},[]);
   useEffect(()=>applyPrism({...DEFAULT_PRISM,...state.prism}),[state.prism]);
@@ -1340,10 +1350,14 @@ export default function App() {
   const [restRemaining,setRestRemaining]=useState(recovered?.restDeadline?remainingSeconds(recovered.restDeadline):recovered?.restPaused||0);
   const [restTotal,setRestTotal]=useState(recovered?.restTotal||90);
   const restRunning=restDeadline>0;
+  const [nativeAlerts,setNativeAlerts]=useState(state.nativeAlerts===true),[nativeAlertError,setNativeAlertError]=useState('');
+  const nativeHaptic=()=>{if(state.haptics!==false&&Capacitor.isNativePlatform())RepSpeech.haptic().catch(()=>{})};
+  useEffect(()=>{if(!Capacitor.isNativePlatform())return;let mounted=true;const task=nativeAlerts&&restDeadline>Date.now()?RepSpeech.scheduleRest({deadline:restDeadline}):RepSpeech.cancelRest();task.catch(e=>{if(mounted)setNativeAlertError(e.message||'Background alert unavailable.')});return()=>{mounted=false}},[restDeadline,nativeAlerts]);
+  const enableNativeAlerts=async()=>{try{setNativeAlertError('');if(!Capacitor.isNativePlatform())throw Error('Android app required.');await RepSpeech.notificationPermission();setState(p=>({...p,nativeAlerts:true}));setNativeAlerts(true)}catch(e){setNativeAlertError(e.message||'Notifications unavailable.')}};
   const stopRest=()=>{setRestDeadline(0);setRestRemaining(0)};
   const adjustRest=n=>{const sec=Math.min(1800,Math.max(5,(restRunning?remainingSeconds(restDeadline):restRemaining)+n));setRestRemaining(sec);if(restRunning)setRestDeadline(Date.now()+sec*1000)};
   const toggleRest=()=>{if(restRunning){setRestRemaining(remainingSeconds(restDeadline));setRestDeadline(0)}else if(restRemaining>0)setRestDeadline(Date.now()+restRemaining*1000)};
-  const snapshot=()=>({...state,activeSessionDraft:sessionActive?{startMs:sessionStartMs,unit:state.profile.unit,mode:timeCrunchMode,rows:sessionRows,restDeadline,restPaused:restRunning?0:restRemaining,restTotal}:null});
+  const snapshot=()=>({...state,chat:state.coachSettings?.memory===false?[]:state.chat,activeSessionDraft:sessionActive?{startMs:sessionStartMs,unit:state.profile.unit,mode:timeCrunchMode,rows:sessionRows,restDeadline,restPaused:restRunning?0:restRemaining,restTotal}:null});
 
 
   // Modals / drawers
@@ -1364,12 +1378,30 @@ export default function App() {
 
   // AI chat input
   const [chatInput, setChatInput] = useState('');
-  const [network,setNetwork]=useState(navigator.onLine),[aiMode,setAiMode]=useState('local'),[aiConfig,setAiConfig]=useState({url:import.meta.env.VITE_REP_AI_URL||'',code:''}),[shareContext,setShareContext]=useState(false),[connected,setConnected]=useState(false),[aiBusy,setAiBusy]=useState(false),[aiError,setAiError]=useState(''),[photoData,setPhotoData]=useState(''),[photoBusy,setPhotoBusy]=useState(false),[photoResult,setPhotoResult]=useState(null),[photoError,setPhotoError]=useState('');
+  const [voiceBusy,setVoiceBusy]=useState(false),[voiceLanguage,setVoiceLanguage]=useState(state.coachSettings?.language||'en-IN'),[voiceReply,setVoiceReply]=useState(state.coachSettings?.spoken??false),[voiceAuto,setVoiceAuto]=useState(false),[pendingVoiceMeal,setPendingVoiceMeal]=useState(null);
+  const [liveEnabled,setLiveEnabled]=useState(false);const liveRef=useRef(false),liveTimer=useRef(null),listenRef=useRef(null);
+  const voiceLock=useRef(false),lastVoiceRow=useRef(null),lastVoiceUndo=useRef(null),latestSend=useRef(null),lastAction=useRef(null),voiceRecognition=useRef(null);
+  const speakReply=async text=>{if(!voiceReply||liveRef.current)return;try{if(Capacitor.isNativePlatform())await RepSpeech.speak({text,language:voiceLanguage});else if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(text);u.lang=voiceLanguage;window.speechSynthesis.speak(u)}}catch{/* speech output optional */}};
+  const listenVoice=async()=>{if(voiceLock.current||aiLock.current)return;voiceLock.current=true;setVoiceBusy(true);setAiError('');try{
+    let text;
+    if(Capacitor.isNativePlatform()){const r=await RepSpeech.listen({language:voiceLanguage,offline:!navigator.onLine});text=r.text}
+    else {const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech)throw Error('Speech recognition is not supported here. Use the Android app or type your command.');if(!navigator.onLine)throw Error('Offline speech is available only on supported Android devices.');text=await new Promise((resolve,reject)=>{const r=new Speech();voiceRecognition.current=r;r.lang=voiceLanguage;r.interimResults=false;r.maxAlternatives=1;r.onresult=e=>resolve(e.results[0][0].transcript);r.onerror=e=>reject(Error('Voice recognition: '+e.error));r.onend=()=>reject(Error('No speech detected.'));r.start()})}
+    if(!text?.trim())throw Error('No speech detected.');setChatInput(text);if(voiceAuto||liveRef.current){voiceLock.current=false;await latestSend.current?.(text)} // Opt-in hands-free mode; meal estimates still require confirmation.
+  }catch(e){setAiError(e.message||'Microphone unavailable.');liveRef.current=false;setLiveEnabled(false)}finally{voiceRecognition.current=null;voiceLock.current=false;setVoiceBusy(false);if(liveRef.current&&!document.hidden){clearTimeout(liveTimer.current);liveTimer.current=setTimeout(()=>{if(liveRef.current&&!document.hidden)listenRef.current?.()},1200)}}};
+  listenRef.current=listenVoice;
+  const stopVoice=async()=>{liveRef.current=false;setLiveEnabled(false);clearTimeout(liveTimer.current);try{if(Capacitor.isNativePlatform())await RepSpeech.stop();else{voiceRecognition.current?.abort();window.speechSynthesis?.cancel()}}catch{}};
+  const startLive=()=>{if(voiceLock.current||aiLock.current||document.hidden)return;liveRef.current=true;setLiveEnabled(true);listenRef.current?.()};
+  useEffect(()=>{const pause=()=>{if(document.hidden&&liveRef.current)stopVoice()};document.addEventListener('visibilitychange',pause);return()=>{document.removeEventListener('visibilitychange',pause);clearTimeout(liveTimer.current);if(liveRef.current){liveRef.current=false;if(Capacitor.isNativePlatform())RepSpeech.stop().catch(()=>{})}}},[]);
+  const saveCoachState=next=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify({...snapshot(),...next,chat:next.coachSettings?.memory===false?[]:next.chat??snapshot().chat}));setState(p=>({...p,...next}));setStorageError(false)}catch{setStorageError(true);throw Error('Local storage failed. Changes were not saved.')}};
+
+  const [network,setNetwork]=useState(navigator.onLine),[aiMode,setAiMode]=useState(state.cloudAI===false?'local':'auto'),[aiConfig]=useState({url:import.meta.env.VITE_REP_AI_URL||''}),[shareContext,setShareContext]=useState(false),[connected,setConnected]=useState(false),[aiBusy,setAiBusy]=useState(false),[aiError,setAiError]=useState(''),[photoData,setPhotoData]=useState(''),[photoBusy,setPhotoBusy]=useState(false),[photoResult,setPhotoResult]=useState(null),[photoError,setPhotoError]=useState('');
   const aiLock=useRef(false),photoLock=useRef(false),mealSaveLock=useRef(false),cameraInputRef=useRef(null);
-  useEffect(()=>{const sync=()=>{setNetwork(navigator.onLine);if(!navigator.onLine)setConnected(false)};window.addEventListener('online',sync);window.addEventListener('offline',sync);return()=>{window.removeEventListener('online',sync);window.removeEventListener('offline',sync)}},[]);
-  useEffect(()=>{if(!network)setAiMode('local')},[network]);
-  const configureAI=(key,value)=>{setConnected(false);setAiConfig(p=>({...p,[key]:value}))};
-  const connectAI=async()=>{if(aiLock.current)return;aiLock.current=true;setAiBusy(true);setAiError('');try{await requestAI(aiConfig,'health',{});setConnected(true);setAiMode('online')}catch(e){setConnected(false);setAiError(e.message||'Connection failed.')}finally{aiLock.current=false;setAiBusy(false)}};
+  useEffect(()=>{const sync=()=>{setNetwork(navigator.onLine);};window.addEventListener('online',sync);window.addEventListener('offline',sync);return()=>{window.removeEventListener('online',sync);window.removeEventListener('offline',sync)}},[]);
+  
+  const [researchMode,setResearchMode]=useState(false);
+  const cloudConsent=()=>{if(state.cloudConsent===true)return true;if(!confirm('Allow REP AI to send your questions to its online AI service? Workout logging remains on your device. You can disable cloud AI in privacy settings.'))return false;setState(p=>({...p,cloudConsent:true}));return true};
+  const cloudAvailable=network&&!!aiConfig.url&&aiMode!=='local';
+  useEffect(()=>{if(!network||aiMode==='local')setConnected(false)},[network,aiMode]);
 
   const chatEndRef = useRef(null);
   const fileImportRef = useRef(null);
@@ -1467,6 +1499,7 @@ export default function App() {
     return()=>{clearInterval(t);document.removeEventListener('visibilitychange',tick)};
   },[restDeadline]);
   const [localDay,setLocalDay]=useState(todayISO);
+  useEffect(()=>{if(Capacitor.isNativePlatform()){const enabled=state.widgetTraining===true;RepSpeech.updateWidget({enabled,status:enabled?(sessionActive?'Workout in progress':('Next: '+(activeDay?.name||'Open REP CULTURE'))):''}).catch(()=>{})}},[state.widgetTraining,sessionActive,activeDay?.name]);
   useEffect(()=>{const sync=()=>setLocalDay(todayISO());const t=setInterval(sync,30000);document.addEventListener('visibilitychange',sync);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',sync)}},[]);
   // Scroll chat to end
   useEffect(() => {
@@ -1527,7 +1560,7 @@ export default function App() {
       if (sessionRows.length === 0) {
         setSessionRows(buildRowsForDay(activeDay, timeCrunchMode));
       }
-      showToast(`${activeDay.name} started`);
+      nativeHaptic();showToast(`${activeDay.name} started`);
     }
     setTab('workout');
   };
@@ -1553,6 +1586,7 @@ export default function App() {
     if(!s.done&&!validSet(s,unweightedExercise(ex))){showToast('Enter a valid weight and whole number of reps before completing the set');return;}
     setSessionRows(rows=>rows.map(r=>r.rowId===rowId?{...r,sets:r.sets.map(x=>x.id===setId?{...x,done:!x.done}:x)}:r));
     if(!s.done){
+      nativeHaptic();
       if(!sessionActive){finishing.current=false;setSessionActive(true);setSessionStartMs(Date.now())}
       const sec=row.restSec||90;setRestTotal(sec);setRestRemaining(sec);setRestDeadline(Date.now()+sec*1000);
     }
@@ -1696,14 +1730,9 @@ export default function App() {
     };
 
     const nextDayIdx = (state.activeDayIndex + 1) % state.split.days.length;
-    setState((prev) => ({
-      ...prev,
-      history: [entry, ...prev.history],
-      xp: prev.xp + xpEarned,
-      streak: workoutStreak([entry,...prev.history]),
-      activeSessionDraft:null,
-      activeDayIndex: nextDayIdx
-    }));
+    const finished={history:[entry,...state.history],xp:state.xp+xpEarned,streak:workoutStreak([entry,...state.history]),activeSessionDraft:null,activeDayIndex:nextDayIdx};
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify({...snapshot(),...finished}));setStorageError(false)}catch{finishing.current=false;setStorageError(true);showToast('Workout could not be saved. Retry before leaving.');return false;}
+    setState(prev=>({...prev,...finished}));nativeHaptic();
 
     setSessionActive(false);
     setSessionStartMs(null);
@@ -1711,25 +1740,74 @@ export default function App() {
     stopRest();
     setTimeCrunchMode('full');
     setFinishSummary({ ...entry, xpEarned });
+    return true;
   };
 
-  // Coach send
+  // REP Action: write the same state used by the workout, nutrition and progress screens.
+  const executeRepAction=(cmd)=>{
+    const day=todayISO();
+    const commit=(next,patch={})=>{const saved={...snapshot(),...next};if('draft' in patch)saved.activeSessionDraft=patch.draft;
+      try{localStorage.setItem(STORAGE_KEY,JSON.stringify(saved));setStorageError(false)}catch{setStorageError(true);throw Error('Could not save data. No entry was committed.')}
+      if(next)setState(p=>({...p,...next}));
+      if(patch.rows)setSessionRows(patch.rows);
+      if('deadline' in patch){setRestDeadline(patch.deadline);setRestRemaining(patch.seconds||0);if(patch.seconds)setRestTotal(patch.seconds)}
+    };
+    if(cmd.type==='navigate'){const d=cmd.destination;if(d==='calendar')setCalendarOpen(true);else if(d==='camera')setShowMealModal(true);else setTab(d==='history'?'progress':d==='nutrition'?'home':d);return 'Opened '+d+'.'}
+    if(cmd.type==='recovery')return recoverySnapshot(state,day).guidance;
+    if(cmd.type==='progress'){const t=digitalTwin(state,day,selectedExId);return t.strength.message+(Number(state.profile.age)>=18?' '+t.weight.message:'');}
+    if(cmd.type==='soreness'||cmd.type==='energy'){if(!validNumber(cmd.value,cmd.type==='soreness'?0:1,cmd.type==='soreness'?4:5,true))return 'Enter soreness 0–4 or energy 1–5.';commit({recoveryLogs:{...state.recoveryLogs,[day]:{...state.recoveryLogs?.[day],[cmd.type]:cmd.value}}});return 'Saved '+cmd.type+' check-in.'}
+    if(cmd.type==='today')return activeDay?.name+': '+(activeDay?.items||[]).map(i=>EXERCISE_MAP[i.exerciseId]?.name).filter(Boolean).join(', ');
+    if(cmd.type==='nutrition')return localInsights(state,day).join(' ');
+    if(cmd.type==='start'){if(!activeDay?.items?.length)return 'No compatible exercises. Update your equipment first.';if(sessionActive)return 'Your workout is already active.';const rows=sessionRows.length?sessionRows:buildRowsForDay(activeDay,timeCrunchMode),start=Date.now();commit({}, {draft:{startMs:start,unit:state.profile.unit,mode:timeCrunchMode,rows,restDeadline:0,restPaused:0,restTotal},rows});finishing.current=false;setSessionStartMs(start);setElapsedSec(0);setSessionActive(true);return activeDay.name+' started.'}
+    if(cmd.type==='finish'){if(!sessionActive)return 'No active workout.';if(!sessionRows.some(r=>r.sets.some(x=>x.done)))return 'Complete at least one set first.';return handleFinishWorkout()?'Workout completed and saved to your history.':'Workout was not saved. Check completed sets or storage and retry.'}
+    if(cmd.type==='timer'||cmd.type==='stopTimer'){const seconds=cmd.type==='stopTimer'?0:cmd.seconds;if(!validNumber(seconds,cmd.type==='stopTimer'?0:5,1800,true))return 'Choose a rest timer from 5 seconds to 30 minutes.';const deadline=seconds?Date.now()+seconds*1000:0;const draft=sessionActive?{...snapshot().activeSessionDraft,restDeadline:deadline,restPaused:0,restTotal:seconds||restTotal}:null;commit({}, {draft,deadline,seconds});return seconds?'Rest timer started for '+seconds+' seconds.':'Rest timer stopped.'}
+    if(cmd.type==='weight'||cmd.type==='measurement'){const weight=cmd.type==='weight';const value=weight?cmd.kg:cmd.cm;if(!validNumber(value,weight?15:5,weight?500:300))return 'That measurement is outside the supported range. Check your units.';const log={id:uid(),date:day,[weight?'weight':cmd.field]:Math.round(value*100)/100};commit({bodyLogs:[log,...(state.bodyLogs||[])],...(weight?{profile:{...state.profile,bodyWeightKg:log.weight}}:{})});return 'Saved '+(weight?'body weight: '+log.weight+' kg':cmd.field+': '+log[cmd.field]+' cm')+'.'}
+    if(cmd.type==='water'){if(!validNumber(cmd.ml,1,3000))return 'Enter the water amount between 1 and 3000 ml.';const total=(Number(state.hydration?.[day])||0)+cmd.ml;commit({hydration:{...state.hydration,[day]:total}});return 'Logged '+cmd.ml+' ml water. Today: '+total+' ml.'}
+    if(cmd.type==='sleep'){if(!validNumber(cmd.hours,0,24))return 'Enter sleep hours from 0 to 24.';commit({recoveryLogs:{...state.recoveryLogs,[day]:{...state.recoveryLogs?.[day],sleepHours:cmd.hours}},profile:{...state.profile,sleepHours:cmd.hours}});return 'Logged '+cmd.hours+' hours of sleep for today.'}
+    if(cmd.type==='confirmMeal'){if(!pendingVoiceMeal)return 'There is no pending meal estimate.';const m=pendingVoiceMeal;const now=new Date();commit({meals:[{...m,id:uid(),date:day,time:now.toTimeString().slice(0,5),source:'voice-estimate-reviewed'},...state.meals],xp:state.xp+15});setPendingVoiceMeal(null);return 'Meal saved: '+m.name+', estimated '+m.calories+' calories and '+m.protein+' grams protein.'}
+    if(cmd.type==='cancelMeal'){setPendingVoiceMeal(null);return 'Meal estimate discarded.'}
+    if(cmd.type==='meal'){setPendingVoiceMeal(null);const estimate=estimateVoiceMeal(cmd.description);if(estimate){setPendingVoiceMeal(estimate);return 'Estimated '+estimate.calories+' calories, '+estimate.protein+' g protein, '+estimate.carbs+' g carbs and '+estimate.fat+' g fat. '+estimate.note+' Say confirm meal or cancel meal.'}setMealText(cmd.description);setMealDraft({name:cmd.description,calories:'',protein:'',carbs:'',fat:'',note:'Review portions and nutrition before saving.'});setPhotoResult(null);setPhotoData('');setMealPhotoUrl('');setMealPhotoName('');setShowMealModal(true);return 'Opened your meal for review. Estimate or enter its nutrition, then save.'}
+    if(cmd.type==='undo'){const last=lastVoiceUndo.current;if(!sessionActive||!last)return 'No voice-logged set to undo in this session.';const row=sessionRows.find(r=>r.rowId===last.rowId);if(!row||last.sets.some(x=>!row.sets.some(y=>y.id===x.id&&y.done&&y.weightDisplay===x.after.weightDisplay&&y.reps===x.after.reps)))return 'The set has changed. Edit it in Workout instead.';const rows=sessionRows.map(r=>r.rowId!==row.rowId?r:{...r,sets:r.sets.map(x=>last.sets.find(y=>y.id===x.id)?.before||x)});commit({}, {rows,draft:{...snapshot().activeSessionDraft,rows}});lastVoiceUndo.current=null;return 'Undid the last voice-logged set entry.'}
+    if(cmd.type==='set'){
+      if(!sessionActive)return 'Start your workout first, then tell me the exercise, weight and reps.';
+      if(!validNumber(cmd.reps,1,300,true)||!validNumber(cmd.count,1,20,true))return 'Tell me a valid whole number of reps and sets.';
+      const row=resolveRow(sessionRows,cmd.exercise,EXERCISE_MAP,lastVoiceRow.current);
+      if(!row)return 'Which exercise? Use the full name from your active workout.';
+      const targets=row.sets.filter(x=>!x.done).slice(0,cmd.count);if(targets.length!==cmd.count)return 'Not enough open sets. Add sets in Workout first.';
+      const ex=EXERCISE_MAP[row.exerciseId];const prior=row.sets.filter(x=>x.done).at(-1);
+      const kg=cmd.kg===null?(cmd.same&&prior?displayToKg(prior.weightDisplay,state.profile.unit):unweightedExercise(ex)?0:null):cmd.kg;
+      if(!validNumber(kg,0,1000))return 'Tell me the weight in kg or lb, or say same weight after a completed set.';
+      const weightDisplay=String(kgToDisplay(kg,state.profile.unit));const updated=targets.map(x=>({...x,weightDisplay,reps:String(cmd.reps),done:true}));
+      if(updated.some(x=>!validSet(x,unweightedExercise(ex))))return 'Invalid set. Check load and repetitions.';
+      const rows=sessionRows.map(r=>r.rowId!==row.rowId?r:{...r,sets:r.sets.map(x=>updated.find(y=>y.id===x.id)||x)});
+      const seconds=row.restSec||90,deadline=Date.now()+seconds*1000;commit({}, {rows,draft:{...snapshot().activeSessionDraft,rows,restDeadline:deadline,restPaused:0,restTotal:seconds},deadline,seconds});
+      nativeHaptic();lastVoiceRow.current=row.rowId;lastVoiceUndo.current={rowId:row.rowId,sets:targets.map((before,i)=>({id:before.id,before,after:updated[i]}))};
+      return 'Logged '+cmd.count+' set(s) of '+ex.name+', '+weightDisplay+' '+state.profile.unit+' × '+cmd.reps+' reps. Rest timer started.';
+    }
+    return 'This action is not supported yet.';
+  };
   const sendCoachPrompt = async (overrideText = null) => {
     const text = (overrideText ?? chatInput).trim();
-    if(!text||aiLock.current)return;
+    if(!text||aiLock.current||voiceLock.current)return;
     if(text.length>3500){setAiError('Keep each message under 3500 characters.');return}
-    if(aiMode==='local'){const reply=generateCoachReply(text,state);setState(p=>({...p,chat:[...p.chat,{id:uid(),role:'user',body:text,mode:'local'},{id:uid(),role:'ai',title:reply.title,body:reply.body,mode:'local'}]}));setChatInput('');return}
-    if(!network||!connected){setAiError('Connect to the online AI service first.');return}
-    aiLock.current=true;setAiBusy(true);setAiError('');
-    const message={id:uid(),role:'user',body:text,mode:'online'};
+    setAiError('');
+    const append=(title,body,mode='local',sources=[])=>{setState(p=>({...p,chat:[...p.chat,{id:uid(),role:'user',body:text,mode},{id:uid(),role:'ai',title,body,mode,sources}]}));setChatInput('');if(voiceReply)speakReply(body)};
+    const command=parseCommand(text);
+    if(command){if(duplicateAction(lastAction.current,text)){setAiError('Repeated command ignored. Try again if you intended a new entry.');return;}lastAction.current={text:text.toLowerCase(),at:Date.now()};try{append('REP Action',executeRepAction(command))}catch(e){lastAction.current=null;setAiError(e.message||'Action failed. No success was recorded.')}return}
+    if(isSafetyQuestion(text)){append('REP Guardian','Stop exercise if you have concerning symptoms. I cannot diagnose injuries. Seek urgent medical help for chest pain, fainting, difficulty breathing or severe symptoms; for persistent pain, consult a qualified clinician.');return;}
+    const offlineReply=()=>{if(!localQuestion(text))return {title:'Local mode',body:'I can handle supported logging commands, training volume, exercise swaps, nutrition and recovery offline. This question needs an active online AI connection.'};if(Number(state.profile.age)<18&&/calorie|protein|macro|meal|weight loss|diet/i.test(text))return {title:'Fuel for training',body:'Eat regular balanced meals, stay hydrated and speak with a qualified health professional for personalized nutrition advice.'};if(/recovery|sleep|soreness/i.test(text))return {title:'Recovery',body:recoverySnapshot(state,todayISO()).guidance};return generateCoachReply(text,state)};
+    if(!cloudAvailable||!cloudConsent()){if(researchMode){append('REP Research','Live research needs an available online service and permission to send your question.');return}const reply=offlineReply();append('REP Core · '+reply.title,reply.body);return}
+    aiLock.current=true;setAiBusy(true);
     try{
-      const messages=[...conversation(state.chat),{role:'user',content:text}];
-      const data=await requestAI(aiConfig,'chat',{messages,context:shareContext?contextFor(state):{under18:Number(state.profile.age)<18}});
+      const messages=[...(researchMode||state.coachSettings?.memory===false?[]:conversation(state.chat)),{role:'user',content:text}];
+      const data=await requestAI(aiConfig,'chat',{messages,research:researchMode,context:researchMode?{under18:!(Number(state.profile.age)>=18)}:{...(shareContext?contextFor(state):{under18:!(Number(state.profile.age)>=18)}),coachStyle:state.coachSettings?.style||'Professional'}});setConnected(true);
       if(typeof data.answer!=='string'||!data.answer.trim())throw Error('No answer returned.');
-      setState(p=>({...p,chat:[...p.chat,message,{id:uid(),role:'ai',title:'REP AI · Online',body:data.answer,mode:'online'}]}));setChatInput('');
-    }catch(e){setAiError(e.message||'Online AI failed. Your message was not lost.');setChatInput(text)}
+      append(researchMode?'REP Research · Online':'REP Neural · Online',data.answer,'online',Array.isArray(data.sources)?data.sources.filter(x=>typeof x.url==='string'&&x.url.startsWith('https://')).slice(0,20):[]);
+    }catch(e){setConnected(false);if(researchMode)append('REP Research','Live search is unavailable. No sources were retrieved.');else{const reply=offlineReply();append('REP Core · '+reply.title,reply.body)}setAiError('Online AI unavailable. Local logging remains available.');}
     finally{aiLock.current=false;setAiBusy(false)}
   };
+
+  latestSend.current=sendCoachPrompt;
 
   // Meal helpers
   const quickAddMealPreset = (preset) => {
@@ -1804,12 +1882,12 @@ export default function App() {
     try{const data=await resizePhoto(blob);if(mealPhotoUrl)URL.revokeObjectURL(mealPhotoUrl);setMealPhotoName(name||'Meal photo');setMealPhotoUrl(data);setPhotoData(data);setPhotoResult(null);setMealDraft({name:'',calories:'',protein:'',carbs:'',fat:'',note:''})}catch(err){setPhotoError(err.message||'Photo could not be opened.')}finally{photoLock.current=false;setPhotoBusy(false)}
   };
   const handleMealPhotoPick=async e=>{const file=e.target.files?.[0];e.target.value='';if(file)await loadMealPhoto(file,file.name)};
-  const takeMealPhoto=async()=>{if(photoLock.current)return;if(!Capacitor.isNativePlatform()){cameraInputRef.current?.click();return}try{const p=await NativeCamera.getPhoto({quality:80,width:1280,height:1280,resultType:CameraResultType.DataUrl,source:CameraSource.Camera,saveToGallery:false,correctOrientation:true});if(p.dataUrl){const b=await (await fetch(p.dataUrl)).blob();await loadMealPhoto(b,'Camera photo')}}catch(err){setPhotoError('Camera cancelled or unavailable. You can choose a photo instead.')}};
+  const takeMealPhoto=async()=>{if(photoLock.current)return;if(!Capacitor.isNativePlatform()){cameraInputRef.current?.click();return}try{await RepSpeech.cameraPermission();await refreshPermissions();const p=await NativeCamera.getPhoto({quality:80,width:1280,height:1280,resultType:CameraResultType.DataUrl,source:CameraSource.Camera,saveToGallery:false,correctOrientation:true});if(p.dataUrl){const b=await (await fetch(p.dataUrl)).blob();await loadMealPhoto(b,'Camera photo')}}catch(err){setPhotoError(err?.message||'Camera cancelled or unavailable. You can choose a photo instead.');await refreshPermissions()}};
   const clearPhoto=()=>{setPhotoData('');setMealPhotoUrl('');setMealPhotoName('');setPhotoResult(null);setPhotoError('');setMealDraft({name:'',calories:'',protein:'',carbs:'',fat:'',note:''})};
-  const analyzeMealPhoto=async()=>{if(photoLock.current||!photoData)return;if(!network||!connected){setPhotoError('Connect REP AI in its Online tab before analyzing a photo.');return}
+  const analyzeMealPhoto=async()=>{if(photoLock.current||!photoData)return;if(!cloudAvailable){setPhotoError('Online meal analysis is unavailable. You can enter meal nutrition manually.');return}
     if(!confirm('Send this meal photo and portion notes to the REP AI service for analysis? Nutrition will be estimated, not measured.'))return;
     photoLock.current=true;setPhotoBusy(true);setPhotoError('');setPhotoResult(null);
-    try{const result=await requestAI(aiConfig,'meal',{image:photoData,description:mealText.trim().slice(0,600)});if(!validMeal(result))throw Error('The nutrition response was invalid.');setPhotoResult(result);if(!result.isMeal){setMealDraft({name:'',calories:'',protein:'',carbs:'',fat:'',note:result.note});setPhotoError('No identifiable meal. Try another photo.');return}setMealDraft({name:result.name,calories:String(Math.round(result.calories)),protein:String(Math.round(result.protein*10)/10),carbs:String(Math.round(result.carbs*10)/10),fat:String(Math.round(result.fat*10)/10),note:result.note})}catch(err){setPhotoError(err.message||'Meal analysis failed. Try again or enter nutrition manually.')}finally{photoLock.current=false;setPhotoBusy(false)}
+    try{const result=await requestAI(aiConfig,'meal',{image:photoData,description:mealText.trim().slice(0,600)});setConnected(true);if(!validMeal(result))throw Error('The nutrition response was invalid.');setPhotoResult(result);if(!result.isMeal){setMealDraft({name:'',calories:'',protein:'',carbs:'',fat:'',note:result.note});setPhotoError('No identifiable meal. Try another photo.');return}setMealDraft({name:result.name,calories:String(Math.round(result.calories)),protein:String(Math.round(result.protein*10)/10),carbs:String(Math.round(result.carbs*10)/10),fat:String(Math.round(result.fat*10)/10),note:result.note})}catch(err){setPhotoError(err.message||'Meal analysis failed. Try again or enter nutrition manually.')}finally{photoLock.current=false;setPhotoBusy(false)}
   };
 
   // Share Card Canvas rendering
@@ -2075,20 +2153,21 @@ export default function App() {
       <Toast message={toast} />
       {storageError&&<div className="rc-storage-warning" role="alert">Unable to save locally. Keep the app open and export a backup before closing.</div>}
 
-      <div className="w-full max-w-[460px] min-h-[100dvh] relative px-4 pt-3 pb-36">
+      <div className="rc-app-frame w-full min-h-[100dvh] relative px-4 pt-3 pb-36">
         {/* Top Bar */}
-        <header className="prism-header"><button className="prism-icon glass-soft" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={22}/></button><div className="prism-brand"><ChromeMark/><div><h1>REP CULTURE</h1><small>More than a workout.</small></div></div><button className="prism-icon glass-soft" aria-label="Edit athlete profile" onClick={()=>setTab('profile')}>{String(state.profile.name||'A').trim().slice(0,1).toUpperCase()}</button></header>
+        <header className="prism-header"><button className="prism-icon glass-soft" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={22}/></button><div className="prism-brand"><ChromeMark/><div><h1>REP CULTURE</h1><small>More than a workout.</small><small className="rc-build-id">{BUILD_LABEL}</small></div></div><button className="prism-icon glass-soft" aria-label="Edit athlete profile" onClick={()=>setTab('profile')}>{String(state.profile.name||'A').trim().slice(0,1).toUpperCase()}</button></header>
         <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==='studio')setStudioOpen(true);else if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('home');setShowMealModal(true)}else if(id==='creator')setShowShareModal(true);else setTab(id)}}/>
         <BottomSheet open={studioOpen} title="Personalization studio" onClose={()=>setStudioOpen(false)}>{studioOpen&&<PrismStudio value={state.prism||DEFAULT_PRISM} onApply={prism=>{setState(p=>({...p,prism}));setStudioOpen(false);showToast('Design applied')}}/>}</BottomSheet>
         <BottomSheet open={calendarOpen} title="Training calendar" onClose={()=>setCalendarOpen(false)}><TrainingCalendar history={state.history} split={state.split} activeIndex={state.activeDayIndex} plan={state.calendarPlan||{}} onPlan={(d,entry)=>setState(p=>{let next={...p.calendarPlan};if(entry)next[d]=entry;else delete next[d];return {...p,calendarPlan:next}})} onSelectDay={id=>{if(sessionActive){showToast('Finish your active workout first');return}let idx=state.split.days.findIndex(d=>d.id===id);if(idx<0){showToast('That split day no longer exists');return}setState(p=>({...p,activeDayIndex:idx}));setCalendarOpen(false);setTab('workout')}}/></BottomSheet>
         <BottomSheet open={splitEditorOpen} title="Custom split editor" onClose={()=>setSplitEditorOpen(false)}>{splitEditorOpen&&<SplitEditor split={state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
 
+        {liveEnabled&&<div className="glass-panel rc-live-banner" role="status"><span><AudioLines size={18}/> REP Live · listening between turns</span><button className="btn-accent rc-mode" onClick={stopVoice}>Stop</button></div>}
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
-          <main className="space-y-4 animate-enter">
-            <div className="prism-greeting"><p className="prism-kicker">TODAY / YOUR DISCIPLINE</p><h2>Ready, {state.profile.name}?</h2><small>{new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</small></div>
-            <section className="glass-panel rounded-[28px] p-5 prism-mission"><div className="prism-orbit" aria-hidden="true"><i/><i/><i/></div><p className="prism-kicker">TODAY'S MISSION</p>
+          <main className="rc-page rc-home space-y-4 animate-enter">
+            <div className="prism-greeting"><p className="prism-kicker">YOUR TRAINING SYSTEM <span className="rc-kicker-dot" aria-hidden="true"/></p><h2>Ready, {state.profile.name}?</h2><small>{new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</small></div>
+            <section className="glass-panel rounded-[28px] p-5 prism-mission"><div className="prism-orbit" aria-hidden="true"><i/><i/><i/></div><p className="prism-kicker rc-mission-tag"><span className="rc-kicker-dot" aria-hidden="true"/> {sessionActive?'SESSION IN PROGRESS':'TODAY’S MISSION'}</p>
               <div className="flex items-center justify-between text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                 <span className="uppercase tracking-[0.12em]">Up Next · {state.split.name}</span>
                 <span className="tabular-nums">
@@ -2097,14 +2176,14 @@ export default function App() {
               </div>
 
               {activeDay.missing?.length>0&&<p className="rc-equipment-help" role="status">{activeDay.missing.length} original exercises unavailable. Plan adjusted to your equipment.</p>}
-              <h2 className="text-[28px] font-bold tracking-tight leading-tight">
+              <h2 className="rc-mission-title text-[28px] font-bold tracking-tight leading-tight">
                 {activeDay.name}
               </h2>
               <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
                 {activeDay.focus}
               </p>
 
-              <div className="grid grid-cols-3 gap-2 my-4">
+              <div className="rc-mission-metrics grid grid-cols-3 gap-2 my-4">
                 <div className="glass-soft rounded-2xl p-2.5 text-center">
                   <div className="text-sm font-semibold tabular-nums">{crunchMeta.items.length}</div>
                   <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Exercises</div>
@@ -2121,10 +2200,10 @@ export default function App() {
 
               <button
                 onClick={handleStartWorkout}
-                className="btn-accent w-full h-12 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2"
+                className="btn-accent rc-primary-action w-full h-12 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2"
               >
                 <Play className="w-4 h-4 fill-current" />
-                <span>{sessionActive ? 'Resume Live Session' : `Start ${activeDay.name}`}</span>
+                <span>{sessionActive ? 'Resume Live Session' : `Start ${activeDay.name}`}</span><ChevronRight className="rc-action-arrow w-4 h-4" aria-hidden="true"/>
               </button>
 
               <div className="grid grid-cols-2 gap-2 mt-2.5">
@@ -2151,8 +2230,9 @@ export default function App() {
               </div>
             </section>
 
+            <button className="glass-panel rc-ai-shortcut" onClick={()=>{setAiSubTab('coach');setTab('ai');window.scrollTo({top:0,behavior:'auto'})}}><div className="prism-ai-orb" aria-hidden="true"/><div><p className="prism-kicker">REP AI</p><strong>Ask your coach</strong><small>Training, nutrition and voice logging</small></div><ChevronRight size={19}/></button>
             {/* XP & Gamification Strip */}
-            <section className="glass-panel rounded-[24px] p-4">
+            <section className="glass-panel rc-discipline rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <Award className="w-4 h-4" />
@@ -2163,10 +2243,7 @@ export default function App() {
                 </span>
               </div>
               <ProgressBar value={xpInLevel} max={250} />
-              <div className="flex items-center justify-between mt-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                <span>{state.history.length} logged sessions</span>
-                <span>{totalPRs} PRs earned</span>
-              </div>
+              <div className="rc-discipline-stats"><div><strong>{state.history.length}</strong><small>Sessions</small></div><div><strong>{totalPRs}</strong><small>Personal records</small></div><div><strong>{currentStreak}</strong><small>Day streak</small></div></div>
             </section>
 
             {/* Quick Nutrition Glass Card */}
@@ -2185,24 +2262,9 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 mb-3">
-                <div>
-                  <div className="flex justify-between text-[11px] mb-1 tabular-nums">
-                    <span style={{ color: 'var(--text-secondary)' }}>Calories</span>
-                    <span className="font-semibold">{macroTotals.calories} / {state.profile.calorieTarget}</span>
-                  </div>
-                  <ProgressBar value={macroTotals.calories} max={state.profile.calorieTarget} />
-                </div>
-                <div>
-                  <div className="flex justify-between text-[11px] mb-1 tabular-nums">
-                    <span style={{ color: 'var(--text-secondary)' }}>Protein</span>
-                    <span className="font-semibold">{macroTotals.protein}g / {state.profile.proteinTarget}g</span>
-                  </div>
-                  <ProgressBar value={macroTotals.protein} max={state.profile.proteinTarget} tone="ok" />
-                </div>
-              </div>
+              <PremiumFuel totals={macroTotals} profile={state.profile}/>
 
-              <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+              <div className="rc-chip-rail flex gap-2 overflow-x-auto no-scrollbar pb-1">
                 {eligibleMeals(state.profile.diet,state.profile.budget).slice(0,6).map((p) => (
                   <button
                     key={p.id}
@@ -2219,6 +2281,7 @@ export default function App() {
             </section>
 
             <Hydration value={state.hydration?.[todayISO()]||0} onChange={ml=>setState(p=>({...p,hydration:{...p.hydration,[todayISO()]:ml}}))}/>
+            <details className="glass-panel p-3 rounded-2xl rc-ai-config"><summary><span><Utensils size={16}/> REP Fuel planner</span><ChevronDown size={16}/></summary><FuelPlanner meals={eligibleMeals(state.profile.diet,state.profile.budget)} profile={state.profile} onAdd={quickAddMealPreset}/></details>
             {/* Weekly Fractional Volume Snapshot */}
             <section className="glass-panel rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-3">
@@ -2261,7 +2324,8 @@ export default function App() {
 
         {/* ===================== TAB 2: WORKOUT ===================== */}
         {tab === 'workout' && (
-          <main className="space-y-3.5 animate-enter">
+          <main className="rc-page rc-workout space-y-3.5 animate-enter">
+            <PremiumHeading eyebrow="01 / TRAIN" title="Make every rep count." subtitle={state.split.name}/>
             {/* Day selector pills */}
             <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
               {state.split.days.map((d, idx) => {
@@ -2288,7 +2352,7 @@ export default function App() {
 
             {activeDay.missing?.length>0&&<section className="glass-soft p-3 rounded-xl"><details><summary className="text-xs">Equipment adjustment · {activeDay.missing.length} omitted</summary><p className="text-xs mt-2">{activeDay.missing.join(' · ')}</p></details></section>}
             {/* Session status & action controls */}
-            <section className="glass-panel rounded-[24px] p-4">
+            <section className="glass-panel rc-session-header rounded-[24px] p-4">
               <div className="flex items-start justify-between gap-2 mb-3">
                 <div>
                   <h2 className="text-xl font-bold tracking-tight">{activeDay.name}</h2>
@@ -2305,6 +2369,7 @@ export default function App() {
                 )}
               </div>
 
+              <PremiumSessionMeter rows={sessionRows} active={sessionActive}/>
               <div className="flex flex-wrap gap-2">
                 {!sessionActive ? (
                   <button
@@ -2345,15 +2410,15 @@ export default function App() {
             </section>
 
             {/* Exercise logging cards */}
-            {sessionRows.map((row) => {
+            {sessionRows.map((row,exerciseIndex) => {
               const ex = EXERCISE_MAP[row.exerciseId];
               if (!ex) return null;
               return (
-                <section key={row.rowId} className="glass-panel rounded-[24px] p-4">
+                <section key={row.rowId} className="glass-panel rc-exercise-card rounded-[24px] p-4" data-complete={row.sets.every(x=>x.done)}>
                   <div className="flex items-start justify-between gap-2 mb-1">
                     <div>
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <h3 className="text-[15px] font-semibold leading-snug">{ex.name}</h3>
+                        <span className="rc-exercise-index">{String(exerciseIndex+1).padStart(2,'0')}</span><h3 className="text-[15px] font-semibold leading-snug">{ex.name}</h3>
                         {row.supersetGroup && (
                           <span className="glass-soft rounded-full px-2 py-0.5 text-[10px] font-semibold">
                             Superset {row.supersetGroup}
@@ -2484,10 +2549,10 @@ export default function App() {
 
         {/* ===================== TAB 3: REP AI ===================== */}
         {tab === 'ai' && (
-          <main className="space-y-3.5 animate-enter">
-            <div className="prism-coach-head"><div className="prism-ai-orb" aria-hidden="true"/><div><p className="prism-kicker">REP COACH</p><h2>Train with intent.</h2><small>{network?'Online AI and local coaching':'Local coaching · internet unavailable'}</small></div></div>
+          <main className="rc-page rc-ai-page space-y-3.5 animate-enter">
+            <div className="prism-coach-head rc-ai-hero"><div className="prism-ai-orb" style={voiceBusy?{animation:'repVoicePulse .8s ease-in-out infinite alternate'}:undefined} aria-hidden="true"/><div><p className="prism-kicker">REP INTELLIGENCE</p><h2>Train with intent.</h2><small>Your personal training intelligence.</small><PremiumVoiceWave active={voiceBusy||aiBusy}/></div></div><section className="glass-panel rc-device-actions"><p className="prism-kicker">DEVICE ACCESS · REP AI</p><div className="glass-soft p-3 rounded-xl"><div className="flex items-center justify-between gap-2"><strong className="text-sm">REP Live · beta</strong><button className="btn-accent rc-mode px-3" disabled={!liveEnabled&&(voiceBusy||aiBusy)} onClick={liveEnabled?stopVoice:startLive}>{liveEnabled?'Stop Live':'Start Live'}</button></div><p className="text-xs mt-2">Opt-in foreground voice loop. Recognized commands auto-send; replies are displayed silently to avoid microphone echo. Stops when the app is hidden or recognition fails.</p></div><div className="grid grid-cols-2 gap-2"><button className="btn-accent rc-mode" disabled={voiceBusy||aiBusy||permissionBusy} onClick={listenVoice}><Mic size={18}/> Speak to AI</button><button className="glass-soft rc-mode" disabled={photoBusy} onClick={()=>setShowMealModal(true)}><Camera size={18}/> Meal camera</button><button className="glass-soft rc-mode" onClick={()=>{setAiSubTab('intelligence');setTimeout(()=>document.getElementById('rep-form-camera')?.scrollIntoView({block:'start',behavior:'auto'}),100)}}><Scan size={18}/> REP Form</button><button className="glass-soft rc-mode" onClick={refreshPermissions}><ShieldCheck size={18}/> Check access</button></div>{Capacitor.isNativePlatform()&&<><div className="grid grid-cols-2 gap-2"><button className="glass-soft rc-mode" disabled={permissionBusy} onClick={()=>grantPermission('microphone')}>{permissionState?.microphone?'Mic allowed':'Allow microphone'}</button><button className="glass-soft rc-mode" disabled={permissionBusy} onClick={()=>grantPermission('camera')}>{permissionState?.camera?'Camera allowed':'Allow camera'}</button></div><p className="text-xs">Permissions are requested only when you choose a feature. If denied permanently, enable them in Android Settings → Apps → REP CULTURE → Permissions.</p></>}{permissionError&&<p className="rc-ai-error" role="alert">{permissionError}</p>}</section>
             {/* Segmented switch */}
-            <div className="glass-panel rounded-full p-1 grid grid-cols-2 gap-1">
+            <div className="glass-panel rc-segment rounded-full p-1 grid grid-cols-3 gap-1">
               <button
                 onClick={() => setAiSubTab('coach')}
                 className={`h-9 rounded-full text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
@@ -2495,7 +2560,7 @@ export default function App() {
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>REP AI Coach</span>
+                <span>Coach</span>
               </button>
               <button
                 onClick={() => setAiSubTab('split')}
@@ -2504,14 +2569,14 @@ export default function App() {
                 }`}
               >
                 <Sliders className="w-3.5 h-3.5" />
-                <span>Build My Split</span>
-              </button>
+                <span>Split Studio</span>
+              </button><button onClick={()=>setAiSubTab('intelligence')} className={'h-9 rounded-full text-xs font-semibold '+(aiSubTab==='intelligence'?'btn-accent':'')}>Intelligence</button>
             </div>
 
-            {aiSubTab === 'coach' ? (
+            {aiSubTab==='intelligence'?<IntelligencePanel key={localDay} state={state} day={localDay} library={EXERCISE_MAP} exerciseId={selectedExId} sessionActive={sessionActive} onCheckin={v=>saveCoachState({recoveryLogs:{...state.recoveryLogs,[localDay]:{...state.recoveryLogs?.[localDay],...v}}})} onSchedule={calendarPlan=>saveCoachState({calendarPlan})} onSettings={coachSettings=>{try{saveCoachState({coachSettings,...(coachSettings.memory===false?{chat:[]}:{})})}catch(e){showToast(e.message)}}} onClearChat={()=>{try{saveCoachState({chat:[]});showToast('AI conversation cleared')}catch(e){showToast(e.message)}}}/> : aiSubTab === 'coach' ? (
               <section className="space-y-3">
-                {network&&<div className="glass-panel p-3 rounded-2xl space-y-3"><div className="grid grid-cols-2 gap-2"><button className={'rc-mode '+(aiMode==='local'?'btn-accent':'glass-soft')} disabled={aiBusy} onClick={()=>setAiMode('local')}>Local Coach</button><button className={'rc-mode '+(aiMode==='online'?'btn-accent':'glass-soft')} disabled={aiBusy} onClick={()=>setAiMode('online')}>Online REP AI</button></div>{aiMode==='online'&&<><p className="text-xs">Open-ended model-powered chat. Messages are sent to the AI provider. No live web search is configured.</p>{!connected?<><label className="prism-field">AI service URL<input type="url" value={aiConfig.url} disabled={aiBusy} placeholder="https://your-service.workers.dev" onChange={e=>configureAI('url',e.target.value)}/></label><label className="prism-field">Preview access code<input type="password" autoComplete="off" value={aiConfig.code} disabled={aiBusy} onChange={e=>configureAI('code',e.target.value)}/></label><button className="btn-accent prism-wide" disabled={aiBusy} onClick={connectAI}>{aiBusy?'Connecting…':'Connect online AI'}</button></>:<><p className="text-xs text-emerald-400">Service connected</p><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={shareContext} disabled={aiBusy} onChange={e=>setShareContext(e.target.checked)}/> Include goal, equipment, training summary and nutrition targets (adults only)</label><button className="glass-soft prism-wide" disabled={aiBusy||photoBusy} onClick={()=>{setConnected(false);setAiConfig(p=>({...p,code:''}))}}>Disconnect</button></>}</>}</div>}
-                {aiMode==='local'&&<div className="glass-soft rounded-2xl p-3 text-xs"><ShieldCheck className="w-4 h-4 inline mr-2"/>Local rules for training and nutrition. No cloud calls.</div>}
+                <div className="glass-soft p-3 rounded-2xl text-xs flex items-center gap-2"><ShieldCheck size={16}/><span>{connected&&cloudAvailable?'Online AI connected':cloudAvailable?'Ready to connect automatically':network?'Local coach available · online service not enabled':'Offline coach ready'}</span></div>
+                <details className="glass-soft rc-ai-config p-3 rounded-2xl"><summary><span>AI privacy</span><ChevronDown size={16}/></summary><div className="space-y-3 pt-3"><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={aiMode!=='local'} disabled={aiBusy||photoBusy} onChange={e=>{const on=e.target.checked;setAiMode(on?'auto':'local');setState(p=>({...p,cloudAI:on,...(!on?{cloudConsent:false}:{})}));if(!on){setConnected(false);clearAISession()}}}/> Allow online coaching when available</label><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={shareContext} disabled={aiBusy} onChange={e=>setShareContext(e.target.checked)}/> Include optional training context in online chat</label><p className="text-xs">Workout commands stay on this device. Online requests use the service configured by the app owner. Live research sends only your current question, not your training history.</p></div></details>
                 {aiError&&<p role="alert" className="rc-ai-error">{aiError}</p>}
 
                 {/* Quick Chips */}
@@ -2534,14 +2599,14 @@ export default function App() {
                 </div>
 
                 {/* Messages */}
-                <div className="space-y-2.5 max-h-[52dvh] overflow-y-auto no-scrollbar pr-0.5">
-                  {state.chat.filter(msg=>aiMode==='online'?msg.mode==='online':msg.mode!=='online').map((msg) => (
+                <div className="rc-chat-stream space-y-2.5 max-h-[52dvh] overflow-y-auto no-scrollbar pr-0.5">
+                  {state.chat.map((msg) => (
                     <div
                       key={msg.id}
-                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                      className={`rc-chat-row flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`} data-role={msg.role}
                     >
                       <div
-                        className={`max-w-[88%] rounded-[20px] px-4 py-3 text-xs leading-relaxed whitespace-pre-line ${
+                        className={`rc-chat-bubble max-w-[88%] rounded-[20px] px-4 py-3 text-xs leading-relaxed whitespace-pre-line ${
                           msg.role === 'user' ? 'btn-accent font-medium' : 'glass-panel'
                         }`}
                       >
@@ -2551,7 +2616,7 @@ export default function App() {
                             <span>{msg.title}</span>
                           </div>
                         )}
-                        {msg.body}
+                        {msg.body}{Array.isArray(msg.sources)&&msg.sources.length>0&&<div className="mt-3 space-y-2"><strong className="text-xs">Sources</strong>{msg.sources.map((source,i)=>typeof source.url==='string'&&source.url.startsWith('https://')?<a key={i} href={source.url} target="_blank" rel="noopener noreferrer" className="block underline text-xs">{i+1}. {source.title||source.url}</a>:null)}</div>}
                       </div>
                     </div>
                   ))}
@@ -2559,20 +2624,22 @@ export default function App() {
                   <div ref={chatEndRef} />
                 </div>
 
+                <details className="glass-soft rc-ai-config rounded-2xl p-3"><summary><span><AudioLines size={16}/> Voice preferences</span><ChevronDown size={16}/></summary><div className="space-y-2 pt-3"><div className="flex gap-2 flex-wrap items-center"><button className="btn-accent px-3 py-2 rounded-xl text-xs" disabled={voiceBusy||aiBusy} onClick={listenVoice}>{voiceBusy?'Listening…':'🎙 Speak'}</button><button className="glass-soft px-3 py-2 rounded-xl text-xs" onClick={stopVoice}>Stop voice</button><select aria-label="Voice language" value={voiceLanguage} onChange={e=>{setVoiceLanguage(e.target.value);try{saveCoachState({coachSettings:{...DEFAULT_COACH,...state.coachSettings,language:e.target.value}})}catch(err){showToast(err.message)}}} className="glass-soft rounded-xl text-xs p-2"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option><option value="te-IN">Telugu</option></select><label className="text-xs flex gap-1 items-center"><input type="checkbox" checked={voiceReply} onChange={e=>{setVoiceReply(e.target.checked);try{saveCoachState({coachSettings:{...DEFAULT_COACH,...state.coachSettings,spoken:e.target.checked}})}catch(err){showToast(err.message)}}}/> Speak replies</label><label className="text-xs flex gap-1 items-center"><input type="checkbox" checked={voiceAuto} onChange={e=>setVoiceAuto(e.target.checked)}/> Auto-send voice commands</label></div><p className="text-xs">Review the transcript and tap Send, or enable auto-send. English and selected Hindi, Telugu and Hinglish commands are supported; speech recognition languages depend on your device. Online speech may use your device provider.</p><p className="text-xs">{localInsights(state,localDay).join(' ')}</p></div></details>{pendingVoiceMeal&&<div className="glass-panel p-3 rounded-xl space-y-2"><p className="text-xs">Review {pendingVoiceMeal.name} · {pendingVoiceMeal.calories} kcal · {pendingVoiceMeal.protein} g protein</p><div className="flex gap-2"><button className="btn-accent px-3 py-2 rounded-xl text-xs" onClick={()=>sendCoachPrompt('confirm meal')}>Confirm meal</button><button className="glass-soft px-3 py-2 rounded-xl text-xs" onClick={()=>sendCoachPrompt('cancel meal')}>Discard</button></div></div>}
+                <div className="flex flex-wrap gap-2"><button className="glass-soft rc-mode px-3" onClick={()=>setShowMealModal(true)}><Camera size={16}/> Scan meal</button><button className={researchMode?'btn-accent rc-mode px-3':'glass-soft rc-mode px-3'} aria-pressed={researchMode} disabled={aiBusy} onClick={()=>setResearchMode(v=>!v)}><Search size={16}/> {researchMode?'Web research on':'Web research'}</button></div>{researchMode&&<p className="text-xs">Use public research questions only; do not include private details.</p>}
                 {/* Input bar */}
-                <div className="glass-panel rounded-full p-1.5 pl-4 flex items-center gap-2">
-                  <input
+                <div className="glass-panel rc-composer rounded-full p-1.5 flex items-center gap-2">
+                  <button className="glass-soft rc-voice-button" aria-label={voiceBusy?'Stop voice':'Speak to REP AI'} onClick={voiceBusy?stopVoice:listenVoice} disabled={aiBusy}><Mic size={20}/></button><input
                     type="text"
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && sendCoachPrompt()}
-                    maxLength={3500} disabled={aiBusy} placeholder={aiMode==="online"?"Ask anything…":"Ask about volume, swaps, protein…"}
-                    className="flex-1 bg-transparent text-xs outline-none"
+                    maxLength={3500} disabled={aiBusy||voiceBusy} placeholder="Ask or log anything…"
+                    className="flex-1 min-w-0 bg-transparent text-sm outline-none"
                   />
                   <button
                     onClick={() => sendCoachPrompt()}
                     className="btn-accent h-9 w-9 rounded-full flex items-center justify-center shrink-0"
-                    disabled={aiBusy||(aiMode==='online'&&!connected)} aria-label="Send message"
+                    disabled={aiBusy||voiceBusy} aria-label="Send message"
                   >
                     <Send className="w-3.5 h-3.5" />
                   </button>
@@ -2749,12 +2816,13 @@ export default function App() {
           </main>
         )}
 
-        {tab==='body'&&<main className="animate-enter"><BodyLab profile={state.profile} logs={state.bodyLogs||[]} onSave={log=>setState(p=>({...p,bodyLogs:[log,...(p.bodyLogs||[])]}))}/></main>}
+        {tab==='body'&&<main className="animate-enter"><BodyLab profile={state.profile} logs={state.bodyLogs||[]} onSave={log=>setState(p=>({...p,bodyLogs:[log,...(p.bodyLogs||[])]}))}/><PhysiqueJournal adult={Number(state.profile.age)>=18}/></main>}
         {/* ===================== TAB 4: PROGRESS ===================== */}
         {tab === 'progress' && (
-          <main className="space-y-4 animate-enter">
+          <main className="rc-page rc-progress space-y-4 animate-enter">
+            <PremiumHeading eyebrow="02 / EVOLUTION" title="Proof of progress." subtitle="Your work, measured over time."/>
             {/* KPI cards */}
-            <section className="grid grid-cols-2 gap-2.5">
+            <section className="rc-progress-kpis grid grid-cols-2 gap-2.5">
               <div className="glass-panel rounded-[22px] p-4">
                 <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Workouts</div>
                 <div className="text-2xl font-bold tabular-nums mt-1">{state.history.length}</div>
@@ -2781,6 +2849,7 @@ export default function App() {
               </div>
             </section>
 
+            <RewindPanel history={state.history}/>
             {/* Volume trend SVG */}
             <section className="glass-panel rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-2">
@@ -2906,8 +2975,10 @@ export default function App() {
 
         {/* ===================== TAB 5: PROFILE ===================== */}
         {tab === 'profile' && (
-          <main className="space-y-4 animate-enter">
+          <main className="rc-page rc-profile space-y-4 animate-enter">
+            <PremiumHeading eyebrow="03 / YOUR SPACE" title="Make it yours." subtitle={state.profile.name}/><section className="glass-panel p-4"><h3>Installed app version</h3><p className="text-sm mt-2">{BUILD_LABEL}</p><p className="text-xs mt-1">Compare this number with the APK build you downloaded.</p><button className="glass-soft rc-mode w-full mt-3" onClick={async()=>{try{const text=BUILD_LABEL+"\\nPlatform: "+Capacitor.getPlatform()+"\\nNetwork available: "+String(navigator.onLine)+"\\nNative voice bridge: "+String(Capacitor.isPluginAvailable("RepSpeech"));await navigator.clipboard.writeText(text);showToast("Copied basic diagnostics — no personal logs or credentials")}catch{showToast("Clipboard unavailable; share the version label instead")}}}>Copy bug-report diagnostics</button></section>
             <section className="glass-panel rounded-[24px] p-4"><h3 className="font-semibold">Personalization studio</h3><p className="text-xs mt-2">Seven design languages, accent, motion and flashlight mode.</p><button className="btn-accent w-full rounded-xl py-3 mt-3" onClick={()=>setStudioOpen(true)}>Open studio</button></section>
+            <section className="glass-panel rounded-[24px] p-4 space-y-3"><h3>Workout experience</h3><label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={state.widgetTraining===true} onChange={e=>setState(p=>({...p,widgetTraining:e.target.checked}))}/> Show training status on home-screen widget</label><p className="text-xs">Long-press your Android home screen, choose Widgets, then REP CULTURE. Without this option, the widget shows a generic launcher.</p><label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={state.haptics!==false} onChange={e=>setState(p=>({...p,haptics:e.target.checked}))}/> Native haptic feedback</label>{Capacitor.isNativePlatform()&&<><button className="glass-soft rc-mode w-full" onClick={()=>{if(nativeAlerts){setNativeAlerts(false);setState(p=>({...p,nativeAlerts:false}))}else enableNativeAlerts()}}>{nativeAlerts?'Disable background rest alerts':'Enable background rest alerts'}</button><p className="text-xs">Android can deliver a local rest-complete notification while the app is backgrounded. Battery restrictions can delay it; the in-app countdown uses the actual deadline.</p>{nativeAlertError&&<p role="alert" className="rc-ai-error">{nativeAlertError}</p>}</>}</section>
             {/* Theme Studio */}
             <section className="glass-panel rounded-[24px] p-4">
               <div className="flex items-center gap-2 mb-3">
@@ -3167,7 +3238,7 @@ export default function App() {
 
         {/* ===================== FLOATING REST TIMER ===================== */}
         {(restRemaining > 0 || restRunning) && (
-          <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-32px)] max-w-[428px]">
+          <div className="rc-rest-float fixed bottom-24 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-32px)] max-w-[428px]">
             <div className="glass-dock rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 shrink-0" />
@@ -3210,7 +3281,7 @@ export default function App() {
 
         {/* ===================== LIQUID GLASS 5-TAB DOCK ===================== */}
         <nav
-          className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[436px]"
+          className="rc-bottom-nav fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[436px]" aria-label="Main navigation"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
           <div className="glass-dock rounded-[26px] p-1.5 grid grid-cols-5 gap-1 prism-dock" style={{"--dock-index":Math.max(0,["home","workout","ai","body","progress"].indexOf(tab))}}>{tab!=="profile"&&<span className="prism-dock-lens" aria-hidden="true"/>}
@@ -3452,7 +3523,7 @@ export default function App() {
           </div>
 
           <div className="grid grid-cols-2 gap-2"><button disabled={photoBusy} className="glass-soft rc-mode" onClick={takeMealPhoto}><Camera className="w-4 h-4"/> Take photo</button><button disabled={photoBusy} className="glass-soft rc-mode" onClick={()=>photoInputRef.current?.click()}>Choose photo</button><input ref={photoInputRef} type="file" accept="image/*" onChange={handleMealPhotoPick} className="hidden"/><input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleMealPhotoPick} className="hidden"/></div>
-          {mealPhotoUrl&&<div className="space-y-2"><img src={mealPhotoUrl} alt="Selected meal" className="w-full max-h-64 object-contain rounded-2xl"/><p className="text-xs">Optional: describe the quantity, ingredients or cooking oil above.</p><button className="btn-accent prism-wide" disabled={photoBusy||!network||!connected} onClick={analyzeMealPhoto}>{photoBusy?'Analyzing…':'Analyze meal with REP AI'}</button>{(!network||!connected)&&<button className="glass-soft prism-wide" onClick={()=>{setShowMealModal(false);setTab('ai');setAiSubTab('coach');if(network)setAiMode('online')}}>Connect online AI to analyze photo</button>}<button className="glass-soft prism-wide" disabled={photoBusy} onClick={clearPhoto}>Remove photo / enter manually</button></div>}
+          {mealPhotoUrl&&<div className="space-y-2"><img src={mealPhotoUrl} alt="Selected meal" className="w-full max-h-64 object-contain rounded-2xl"/><p className="text-xs">Optional: describe the quantity, ingredients or cooking oil above.</p><button className="btn-accent prism-wide" disabled={photoBusy||!cloudAvailable} onClick={analyzeMealPhoto}>{photoBusy?'Analyzing…':'Analyze meal with REP AI'}</button>{!cloudAvailable&&<p className="text-xs">Online analysis unavailable. Enter nutrition manually.</p>}<button className="glass-soft prism-wide" disabled={photoBusy} onClick={clearPhoto}>Remove photo / enter manually</button></div>}
           {photoError&&<p role="alert" className="rc-ai-error">{photoError}</p>}
           {photoResult?.isMeal&&<div className="glass-panel rounded-2xl p-3 space-y-2"><h3 className="font-semibold text-sm">Estimated foods & portions</h3>{photoResult.items.map((item,i)=><p key={i} className="text-xs">{item.name} — {item.portion}</p>)}<p className="text-xs">Photo-based estimates may be inaccurate, particularly for hidden ingredients and serving size. Adjust values below before saving.</p></div>}
           {mealDraft.note && (
@@ -3528,7 +3599,7 @@ export default function App() {
         {finishSummary && (
           <div className="space-y-4">
             <div className="text-center py-2">
-              <div className="inline-flex h-14 w-14 rounded-full btn-accent items-center justify-center mb-2">
+              <div className="rc-success-medal inline-flex h-14 w-14 rounded-full btn-accent items-center justify-center mb-2">
                 <Trophy className="w-7 h-7" />
               </div>
               <h4 className="text-xl font-bold">{finishSummary.dayName}</h4>
