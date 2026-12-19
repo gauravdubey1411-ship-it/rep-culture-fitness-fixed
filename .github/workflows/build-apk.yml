@@ -19,6 +19,9 @@ jobs:
       - run: npm install
       - run: npm test
       - name: Build web bundle with short version stamp
+        env:
+          VITE_CONTROL_SUPABASE_URL: ${{ vars.VITE_CONTROL_SUPABASE_URL }}
+          VITE_CONTROL_SUPABASE_ANON_KEY: ${{ vars.VITE_CONTROL_SUPABASE_ANON_KEY }}
         run: VITE_BUILD_ID="5.1.0-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}" npm run build
       - uses: actions/setup-java@v4
         with:
