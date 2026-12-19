@@ -1,0 +1,48 @@
+// REP Core: deterministic, conservative command extraction. Never invent quantities.
+const norm=s=>String(s||'').toLowerCase().replace(/[’']/g,'').replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g,m=>String(['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'].indexOf(m)+1)).trim();
+const num='(\\d+(?:\\.\\d+)?)';
+const amount=(m)=>Number(m?.[1]);
+export function parseCommand(input){
+ const q=norm(input).replace(/^(?:hey rep[, ]+|rep[, ]+)/,'');
+ let m;
+ if (/^(?:start|begin)(?: my| todays| today)? workout[.!]?$/i.test(q))return {type:'start'};
+ if (/^(?:finish|end|complete)(?: my| todays)? workout[.!]?$/i.test(q))return {type:'finish'};
+ if (/^undo(?: my| the)? last (?:set|entry|log)[.!]?$/.test(q))return {type:'undo'};
+ if (/^(?:stop|cancel)(?: my| the)? (?:rest )?timer[.!]?$/.test(q))return {type:'stopTimer'};
+ if((m=q.match(new RegExp('^(?:start|set)(?: a| my| the)?(?: rest)?(?: timer(?: for)?)? '+num+'\\s*(seconds?|secs?|minutes?|mins?)(?: rest)?(?: timer)?[.!]?$'))))return {type:'timer',seconds:amount(m)*(m[2].startsWith('m')?60:1)};
+ if((m=q.match(new RegExp('^(?:my (?:body )?weight(?: today)? is|i weigh|log(?: my)? (?:body )?weight(?: of)?) '+num+'\\s*(kg|kgs|kilograms?|lb|lbs|pounds?)[.!]?$'))))return {type:'weight',kg:amount(m)*(m[2].startsWith('l')||m[2].startsWith('p')?0.45359237:1)};
+ if((m=q.match(new RegExp('^(?:i (?:drank|had)|log|add) '+num+'\\s*(ml|milliliters?|l|liters?|litres?) (?:of )?water[.!]?$'))))return {type:'water',ml:amount(m)*(m[2].startsWith('m')?1:1000)};
+ if((m=q.match(new RegExp('^(?:i slept(?: for)?|log(?: my)? sleep(?: of)?) '+num+'\\s*(?:hours?|hrs?)[.!]?$'))))return {type:'sleep',hours:amount(m)};
+ if((m=q.match(new RegExp('^(?:my )?(waist|chest|arms?|biceps)(?: (?:is|are|measure))? '+num+'\\s*(cm|centimeters?|inches?|in)[.!]?$'))))return {type:'measurement',field:/arm|biceps/.test(m[1])?'arm':m[1],cm:Number(m[2])*(m[3].startsWith('in')?2.54:1)};
+ if((m=q.match(/^(?:i ate|i had|log(?: my)? meal(?: of)?|add(?: my)? meal(?: of)?) (.+?)[.!]?$/)))return {type:'meal',description:m[1]};
+ if(/^(?:how much|show|what is|whats|check)(?: my)? (?:protein|calories|nutrition)(?: today| remaining| left)?[?!]?$/.test(q))return {type:'nutrition'};
+ if(/^(?:what am i training today|show todays workout|what is my workout today)[?!]?$/.test(q))return {type:'today'};
+ if(/^(?:i (?:did|completed|finished)|log|done|next set|second set|third set|first set|same weight|[0-9]+ reps)/.test(q)&&/\breps?\b/.test(q)&&!/\?/.test(q)){
+  const reps=q.match(/\b(\d+)\s*reps?\b/), sets=q.match(/\b(\d+)\s*sets?\b/), weight=q.match(/\b(\d+(?:\.\d+)?)\s*(kg|kgs|kilograms?|lb|lbs|pounds?)\b/);
+  let exercise=q.replace(/^(?:i (?:did|completed|finished)|log|done|next set|second set|third set|first set|same weight)\s*/,'').split(/\d/)[0].replace(/\b(?:at|with|for|of|on|same weight|set)\b/g,'').replace(/[,.:]/g,'').trim();
+  return {type:'set',exercise,reps:amount(reps),count:sets?amount(sets):1,kg:weight?amount(weight)*(weight[2].startsWith('l')||weight[2].startsWith('p') ? 0.45359237 : 1):null,same:/same weight/.test(q)};
+ }
+ return null;
+}
+export function resolveRow(rows,exercise,library,lastRowId){
+ const key=s=>norm(s).replace(/[^a-z0-9 ]/g,'').replace(/\b(?:db|bb)\b/g,m=>m==='db'?'dumbbell':'barbell').replace(/\s+/g,' ').trim();
+ const open=rows.filter(r=>r.sets.some(s=>!s.done));
+ if(!exercise){const prior=open.find(r=>r.rowId===lastRowId);return prior|| (open.length===1?open[0]:null)}
+ const q=key(exercise);const exact=open.filter(r=>key(library[r.exerciseId]?.name)===q);
+ if(exact.length===1)return exact[0];
+ const hits=open.filter(r=>key(library[r.exerciseId]?.name).includes(q));
+ return hits.length===1?hits[0]:null;
+}
+export function validNumber(n,min,max,whole=false){return Number.isFinite(n)&&n>=min&&n<=max&&(!whole||Number.isInteger(n))}
+export function localInsights(state,day){
+ const p=state.profile||{}, meals=(state.meals||[]).filter(m=>m.date===day);
+ const sum=k=>meals.reduce((a,m)=>a+(Number(m[k])||0),0);
+ const sleep=state.recoveryLogs?.[day]?.sleepHours;
+ const result=[];
+ if(Number(p.age)>=18&&Number(p.proteinTarget)>0)result.push('Protein today: '+Math.round(sum('protein'))+' / '+p.proteinTarget+' g (logged meals only).');
+ if(Number(p.age)>=18&&Number(p.calorieTarget)>0)result.push('Calories logged: '+Math.round(sum('calories'))+' kcal.');
+ if(Number.isFinite(sleep))result.push('Sleep logged: '+sleep+' hours. '+(sleep<7?'Consider a lighter session if fatigued.':'Check how you feel before training.'));
+ const days=(state.history||[]).filter(h=>{let t=Date.parse(h.date);return Number.isFinite(t)&&t<=Date.now()&&Date.now()-t<7*86400000});
+ result.push(days.length+' workouts in the past seven days.');
+ return result;
+}
