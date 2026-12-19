@@ -17,3 +17,12 @@ if(!xml.includes('android.speech.RecognitionService')){
  xml=xml.includes('</queries>')?xml.replace('</queries>',queries+'</queries>'):xml.replace('</manifest>','<queries>'+queries+'</queries>\n</manifest>');
 }
 writeFileSync(manifest,xml);
+
+// Use a monotonic CI versionCode and a human-readable matching build label.
+const gradle='android/app/build.gradle';
+let build=readFileSync(gradle,'utf8');
+const run=Number(process.env.GITHUB_RUN_NUMBER||0);
+if(!Number.isInteger(run)||run<0||run>100000000)throw Error('Invalid build number');
+if(!/versionCode\s+\d+/.test(build)||!/versionName\s+["'][^"']+["']/.test(build))throw Error('Android version fields missing');
+build=build.replace(/versionCode\s+\d+/,'versionCode '+(1000+run)).replace(/versionName\s+["'][^"']+["']/,'versionName "4.4.'+run+'"');
+writeFileSync(gradle,build);
