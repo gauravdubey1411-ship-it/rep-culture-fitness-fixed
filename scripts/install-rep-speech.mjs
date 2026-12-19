@@ -10,6 +10,7 @@ if(!code.includes('registerPlugin(RepSpeechPlugin.class)')){
 }
 copyFileSync('native/RepSpeechPlugin.java',base+'/java/com/repculture/app/RepSpeechPlugin.java');
 let xml=readFileSync(manifest,'utf8');
+if(!xml.includes('android.permission.CAMERA'))xml=xml.replace('</manifest>','    <uses-permission android:name="android.permission.CAMERA" />\n</manifest>');
 if(!xml.includes('android.permission.RECORD_AUDIO'))xml=xml.replace('</manifest>','    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n</manifest>');
 if(!xml.includes('android.speech.RecognitionService')){
  const queries='<intent><action android:name="android.speech.RecognitionService" /></intent><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>';
