@@ -1,15 +1,15 @@
-name: Publish REP CULTURE website and Android preview
+name: Publish verified REP CULTURE preview
 on:
-  push:
+  workflow_run:
+    workflows: ["Build REP CULTURE APK"]
+    types: [completed]
     branches: [main]
-    paths:
-      - 'docs/**'
-      - '.github/workflows/publish-website.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   preview:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -17,23 +17,26 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: REP-CULTURE-APK
-          run-id: 50333452558
+          name: REP-CULTURE-5.1.0-APK
+          run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
           path: preview
-      - name: Publish verified-build development preview
+      - name: Publish immutable verified preview
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+          SOURCE_RUN: ${{ github.event.workflow_run.id }}
         run: |
-          test -s preview/app-debug.apk
-          cp preview/app-debug.apk REP-CULTURE.apk
-          sha256sum REP-CULTURE.apk > SHA256SUMS.txt
-          if gh release view android-preview-120b756 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload android-preview-120b756 REP-CULTURE.apk SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+          cd preview
+          sha256sum -c SHA256SUMS.txt
+          tag="android-precision-5.1.0-${SOURCE_SHA:0:8}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; will not replace its assets."
           else
-            gh release create android-preview-120b756 REP-CULTURE.apk SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target 120b7560b137215d3629e0b6cae5a5409ba09da0 --title "REP CULTURE Android development preview" --prerelease --notes "APK from successful build 50333452558. Debug-signed development preview, not production-certified. Back up local records before upgrading; signing may differ across builds."
+            gh release create "$tag" REP-CULTURE-5.1.0.apk SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --title "REP CULTURE 5.1.0 — Precision preview" --prerelease --latest=false --notes "Source $SOURCE_SHA, successful build $SOURCE_RUN. Packaged asset integrity and mobile Chromium visual checks passed. Debug-signed Android preview; physical device and performance acceptance testing are still required. Back up local data before updating."
           fi
   pages:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     permissions:
       contents: read

@@ -18,9 +18,8 @@ jobs:
           node-version: '22'
       - run: npm install
       - run: npm test
-      - run: npm run build
-        env:
-          VITE_BUILD_ID: 5.1.0-${{ github.run_number }}-${{ github.sha }}
+      - name: Build web bundle with short version stamp
+        run: VITE_BUILD_ID="5.1.0-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}" npm run build
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
