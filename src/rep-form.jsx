@@ -1,4 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
+import {Capacitor,registerPlugin} from '@capacitor/core';
+const speech=registerPlugin('RepSpeech');
 import {MOVES,emptyCounter,countFrame,estimateAngle} from './rep-form-engine.js';
 export default function RepForm(){
  const video=useRef(null),stream=useRef(null),model=useRef(null),frame=useRef(null),generation=useRef(0),counter=useRef(emptyCounter()),lastTime=useRef(-1);
@@ -13,6 +15,7 @@ export default function RepForm(){
   const files=await FilesetResolver.forVisionTasks(new URL('rep-pose/wasm',root).href);
   const detector=await PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:new URL('rep-pose/pose.task',root).href,delegate:'CPU'},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.6,minPosePresenceConfidence:.6,minTrackingConfidence:.6});
   if(generation.current!==id){detector.close();return}model.current=detector;
+  if(Capacitor.isNativePlatform())await speech.cameraPermission();if(generation.current!==id)return;
   const feed=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
   if(generation.current!==id){feed.getTracks().forEach(t=>t.stop());return}stream.current=feed;video.current.srcObject=feed;await video.current.play();if(generation.current!==id)return;
   S('running');let last=0;
