@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {Capacitor,registerPlugin} from '@capacitor/core';
 import {parseCommand,resolveRow,validNumber,localInsights,estimateVoiceMeal} from './src/rep-agent.js';
+import {DEFAULT_COACH,recoverySnapshot,digitalTwin,duplicateAction,isSafetyQuestion,localQuestion} from './src/rep-intelligence.js';
+import {IntelligencePanel} from './src/rep-intelligence-panel.jsx';
 const RepSpeech=registerPlugin('RepSpeech');
 import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/camera';
 import {endpointURL,contextFor,conversation,requestAI,resizePhoto,validMeal} from './src/online-ai.js';
@@ -857,7 +859,7 @@ function getDefaultState() {
     split: buildSplitFromPreset('hybrid6'),
     activeSessionDraft: null,
     sampleSeeded: false,
-    prism: {...DEFAULT_PRISM}, hydration: {}, bodyLogs: [], calendarPlan: {},
+    prism: {...DEFAULT_PRISM}, hydration: {}, bodyLogs: [], calendarPlan: {}, recoveryLogs:{}, coachSettings:{...DEFAULT_COACH},
     history: [], meals: [],
     chat: [{id:'welcome',role:'ai',title:'Your local coach',body:'Ask about training, exercise substitutions or nutrition. Coaching uses local rules and your logged information.'}]
 
@@ -1345,7 +1347,7 @@ export default function App() {
   const stopRest=()=>{setRestDeadline(0);setRestRemaining(0)};
   const adjustRest=n=>{const sec=Math.min(1800,Math.max(5,(restRunning?remainingSeconds(restDeadline):restRemaining)+n));setRestRemaining(sec);if(restRunning)setRestDeadline(Date.now()+sec*1000)};
   const toggleRest=()=>{if(restRunning){setRestRemaining(remainingSeconds(restDeadline));setRestDeadline(0)}else if(restRemaining>0)setRestDeadline(Date.now()+restRemaining*1000)};
-  const snapshot=()=>({...state,activeSessionDraft:sessionActive?{startMs:sessionStartMs,unit:state.profile.unit,mode:timeCrunchMode,rows:sessionRows,restDeadline,restPaused:restRunning?0:restRemaining,restTotal}:null});
+  const snapshot=()=>({...state,chat:state.coachSettings?.memory===false?[]:state.chat,activeSessionDraft:sessionActive?{startMs:sessionStartMs,unit:state.profile.unit,mode:timeCrunchMode,rows:sessionRows,restDeadline,restPaused:restRunning?0:restRemaining,restTotal}:null});
 
 
   // Modals / drawers
@@ -1366,15 +1368,17 @@ export default function App() {
 
   // AI chat input
   const [chatInput, setChatInput] = useState('');
-  const [voiceBusy,setVoiceBusy]=useState(false),[voiceLanguage,setVoiceLanguage]=useState('en-IN'),[voiceReply,setVoiceReply]=useState(true),[voiceAuto,setVoiceAuto]=useState(false),[pendingVoiceMeal,setPendingVoiceMeal]=useState(null);
-  const voiceLock=useRef(false),lastVoiceRow=useRef(null),lastVoiceUndo=useRef(null),latestSend=useRef(null);
+  const [voiceBusy,setVoiceBusy]=useState(false),[voiceLanguage,setVoiceLanguage]=useState(state.coachSettings?.language||'en-IN'),[voiceReply,setVoiceReply]=useState(state.coachSettings?.spoken??false),[voiceAuto,setVoiceAuto]=useState(false),[pendingVoiceMeal,setPendingVoiceMeal]=useState(null);
+  const voiceLock=useRef(false),lastVoiceRow=useRef(null),lastVoiceUndo=useRef(null),latestSend=useRef(null),lastAction=useRef(null),voiceRecognition=useRef(null);
   const speakReply=async text=>{if(!voiceReply)return;try{if(Capacitor.isNativePlatform())await RepSpeech.speak({text,language:voiceLanguage});else if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(text);u.lang=voiceLanguage;window.speechSynthesis.speak(u)}}catch{/* speech output optional */}};
   const listenVoice=async()=>{if(voiceLock.current||aiLock.current)return;voiceLock.current=true;setVoiceBusy(true);setAiError('');try{
     let text;
     if(Capacitor.isNativePlatform()){const r=await RepSpeech.listen({language:voiceLanguage,offline:!navigator.onLine});text=r.text}
-    else {const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech)throw Error('Speech recognition is not supported here. Use the Android app or type your command.');if(!navigator.onLine)throw Error('Offline speech is available only on supported Android devices.');text=await new Promise((resolve,reject)=>{const r=new Speech();r.lang=voiceLanguage;r.interimResults=false;r.maxAlternatives=1;r.onresult=e=>resolve(e.results[0][0].transcript);r.onerror=e=>reject(Error('Voice recognition: '+e.error));r.onend=()=>reject(Error('No speech detected.'));r.start()})}
+    else {const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech)throw Error('Speech recognition is not supported here. Use the Android app or type your command.');if(!navigator.onLine)throw Error('Offline speech is available only on supported Android devices.');text=await new Promise((resolve,reject)=>{const r=new Speech();voiceRecognition.current=r;r.lang=voiceLanguage;r.interimResults=false;r.maxAlternatives=1;r.onresult=e=>resolve(e.results[0][0].transcript);r.onerror=e=>reject(Error('Voice recognition: '+e.error));r.onend=()=>reject(Error('No speech detected.'));r.start()})}
     if(!text?.trim())throw Error('No speech detected.');setChatInput(text);if(voiceAuto){voiceLock.current=false;await latestSend.current?.(text)} // Opt-in hands-free mode; meal estimates still require confirmation.
-  }catch(e){setAiError(e.message||'Microphone unavailable.')}finally{voiceLock.current=false;setVoiceBusy(false)}};
+  }catch(e){setAiError(e.message||'Microphone unavailable.')}finally{voiceRecognition.current=null;voiceLock.current=false;setVoiceBusy(false)}};
+  const stopVoice=async()=>{try{if(Capacitor.isNativePlatform())await RepSpeech.stop();else{voiceRecognition.current?.abort();window.speechSynthesis?.cancel()}}catch{}};
+  const saveCoachState=next=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify({...snapshot(),...next,chat:next.coachSettings?.memory===false?[]:next.chat??snapshot().chat}));setState(p=>({...p,...next}));setStorageError(false)}catch{setStorageError(true);throw Error('Local storage failed. Changes were not saved.')}};
 
   const [network,setNetwork]=useState(navigator.onLine),[aiMode,setAiMode]=useState('auto'),[aiConfig,setAiConfig]=useState({url:import.meta.env.VITE_REP_AI_URL||'',code:''}),[shareContext,setShareContext]=useState(false),[connected,setConnected]=useState(false),[aiBusy,setAiBusy]=useState(false),[aiError,setAiError]=useState(''),[photoData,setPhotoData]=useState(''),[photoBusy,setPhotoBusy]=useState(false),[photoResult,setPhotoResult]=useState(null),[photoError,setPhotoError]=useState('');
   const aiLock=useRef(false),photoLock=useRef(false),mealSaveLock=useRef(false),cameraInputRef=useRef(null);
@@ -1730,6 +1734,10 @@ export default function App() {
       if(patch.rows)setSessionRows(patch.rows);
       if('deadline' in patch){setRestDeadline(patch.deadline);setRestRemaining(patch.seconds||0);if(patch.seconds)setRestTotal(patch.seconds)}
     };
+    if(cmd.type==='navigate'){const d=cmd.destination;if(d==='calendar')setCalendarOpen(true);else if(d==='camera')setShowMealModal(true);else setTab(d==='history'?'progress':d==='nutrition'?'home':d);return 'Opened '+d+'.'}
+    if(cmd.type==='recovery')return recoverySnapshot(state,day).guidance;
+    if(cmd.type==='progress'){const t=digitalTwin(state,day,selectedExId);return t.strength.message+(Number(state.profile.age)>=18?' '+t.weight.message:'');}
+    if(cmd.type==='soreness'||cmd.type==='energy'){if(!validNumber(cmd.value,cmd.type==='soreness'?0:1,cmd.type==='soreness'?4:5,true))return 'Enter soreness 0–4 or energy 1–5.';commit({recoveryLogs:{...state.recoveryLogs,[day]:{...state.recoveryLogs?.[day],[cmd.type]:cmd.value}}});return 'Saved '+cmd.type+' check-in.'}
     if(cmd.type==='today')return activeDay?.name+': '+(activeDay?.items||[]).map(i=>EXERCISE_MAP[i.exerciseId]?.name).filter(Boolean).join(', ');
     if(cmd.type==='nutrition')return localInsights(state,day).join(' ');
     if(cmd.type==='start'){if(!activeDay?.items?.length)return 'No compatible exercises. Update your equipment first.';if(sessionActive)return 'Your workout is already active.';const rows=sessionRows.length?sessionRows:buildRowsForDay(activeDay,timeCrunchMode),start=Date.now();commit({}, {draft:{startMs:start,unit:state.profile.unit,mode:timeCrunchMode,rows,restDeadline:0,restPaused:0,restTotal},rows});finishing.current=false;setSessionStartMs(start);setElapsedSec(0);setSessionActive(true);return activeDay.name+' started.'}
@@ -1767,15 +1775,17 @@ export default function App() {
     setAiError('');
     const append=(title,body,mode='local')=>{setState(p=>({...p,chat:[...p.chat,{id:uid(),role:'user',body:text,mode},{id:uid(),role:'ai',title,body,mode}]}));setChatInput('');if(voiceReply)speakReply(body)};
     const command=parseCommand(text);
-    if(command){try{append('REP Action',executeRepAction(command))}catch(e){setAiError(e.message||'Action failed. No success was recorded.')}return}
-    if(aiMode==='local'||!network||!connected){const reply=generateCoachReply(text,state);append('REP Core · '+reply.title,reply.body);return}
+    if(command){if(duplicateAction(lastAction.current,text)){setAiError('Repeated command ignored. Try again if you intended a new entry.');return;}lastAction.current={text:text.toLowerCase(),at:Date.now()};try{append('REP Action',executeRepAction(command))}catch(e){lastAction.current=null;setAiError(e.message||'Action failed. No success was recorded.')}return}
+    if(isSafetyQuestion(text)){append('REP Guardian','Stop exercise if you have concerning symptoms. I cannot diagnose injuries. Seek urgent medical help for chest pain, fainting, difficulty breathing or severe symptoms; for persistent pain, consult a qualified clinician.');return;}
+    const offlineReply=()=>{if(!localQuestion(text))return {title:'Local mode',body:'I can handle supported logging commands, training volume, exercise swaps, nutrition and recovery offline. This question needs an active online AI connection.'};if(Number(state.profile.age)<18&&/calorie|protein|macro|meal|weight loss|diet/i.test(text))return {title:'Fuel for training',body:'Eat regular balanced meals, stay hydrated and speak with a qualified health professional for personalized nutrition advice.'};if(/recovery|sleep|soreness/i.test(text))return {title:'Recovery',body:recoverySnapshot(state,todayISO()).guidance};return generateCoachReply(text,state)};
+    if(aiMode==='local'||!network||!connected){const reply=offlineReply();append('REP Core · '+reply.title,reply.body);return}
     aiLock.current=true;setAiBusy(true);
     try{
-      const messages=[...conversation(state.chat),{role:'user',content:text}];
-      const data=await requestAI(aiConfig,'chat',{messages,context:shareContext?contextFor(state):{under18:Number(state.profile.age)<18}});
+      const messages=[...(state.coachSettings?.memory===false?[]:conversation(state.chat)),{role:'user',content:text}];
+      const data=await requestAI(aiConfig,'chat',{messages,context:{...(shareContext?contextFor(state):{under18:!(Number(state.profile.age)>=18)}),coachStyle:state.coachSettings?.style||'Professional'}});
       if(typeof data.answer!=='string'||!data.answer.trim())throw Error('No answer returned.');
       append('REP Neural · Online',data.answer,'online');
-    }catch(e){setAiError((e.message||'Online AI failed.')+' Local coaching is still available.');setChatInput(text)}
+    }catch(e){const reply=offlineReply();append('REP Core · '+reply.title,reply.body);setAiError('Online AI unavailable. Switched to local coaching. '+(e.message||''));}
     finally{aiLock.current=false;setAiBusy(false)}
   };
 
@@ -2535,9 +2545,9 @@ export default function App() {
         {/* ===================== TAB 3: REP AI ===================== */}
         {tab === 'ai' && (
           <main className="space-y-3.5 animate-enter">
-            <div className="prism-coach-head"><div className="prism-ai-orb" aria-hidden="true"/><div><p className="prism-kicker">REP COACH</p><h2>Train with intent.</h2><small>{network?'Online AI and local coaching':'Local coaching · internet unavailable'}</small></div></div>
+            <div className="prism-coach-head"><div className="prism-ai-orb" style={voiceBusy?{animation:'repVoicePulse .8s ease-in-out infinite alternate'}:undefined} aria-hidden="true"/><div><p className="prism-kicker">REP COACH</p><h2>Train with intent.</h2><small>{network?'Online AI and local coaching':'Local coaching · internet unavailable'}</small></div></div>
             {/* Segmented switch */}
-            <div className="glass-panel rounded-full p-1 grid grid-cols-2 gap-1">
+            <div className="glass-panel rounded-full p-1 grid grid-cols-3 gap-1">
               <button
                 onClick={() => setAiSubTab('coach')}
                 className={`h-9 rounded-full text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
@@ -2555,10 +2565,10 @@ export default function App() {
               >
                 <Sliders className="w-3.5 h-3.5" />
                 <span>Build My Split</span>
-              </button>
+              </button><button onClick={()=>setAiSubTab('intelligence')} className={'h-9 rounded-full text-xs font-semibold '+(aiSubTab==='intelligence'?'btn-accent':'')}>Intelligence</button>
             </div>
 
-            {aiSubTab === 'coach' ? (
+            {aiSubTab==='intelligence'?<IntelligencePanel key={localDay} state={state} day={localDay} library={EXERCISE_MAP} exerciseId={selectedExId} sessionActive={sessionActive} onCheckin={v=>saveCoachState({recoveryLogs:{...state.recoveryLogs,[localDay]:{...state.recoveryLogs?.[localDay],...v}}})} onSchedule={calendarPlan=>saveCoachState({calendarPlan})} onSettings={coachSettings=>{try{saveCoachState({coachSettings,...(coachSettings.memory===false?{chat:[]}:{})})}catch(e){showToast(e.message)}}} onClearChat={()=>{try{saveCoachState({chat:[]});showToast('AI conversation cleared')}catch(e){showToast(e.message)}}}/> : aiSubTab === 'coach' ? (
               <section className="space-y-3">
                 {network&&<div className="glass-panel p-3 rounded-2xl space-y-3"><div className="grid grid-cols-2 gap-2"><button className={'rc-mode '+(aiMode==='local'?'btn-accent':'glass-soft')} disabled={aiBusy} onClick={()=>setAiMode('local')}>Local Coach</button><button className={'rc-mode '+(aiMode==='auto'?'btn-accent':'glass-soft')} disabled={aiBusy} onClick={()=>setAiMode('auto')}>Auto / Online REP AI</button></div>{aiMode==='auto'&&<><p className="text-xs">Local actions stay on-device. Once connected, open-ended messages go to the AI provider. No live web search is configured.</p>{!connected?<><label className="prism-field">AI service URL<input type="url" value={aiConfig.url} disabled={aiBusy} placeholder="https://your-service.workers.dev" onChange={e=>configureAI('url',e.target.value)}/></label><label className="prism-field">Preview access code<input type="password" autoComplete="off" value={aiConfig.code} disabled={aiBusy} onChange={e=>configureAI('code',e.target.value)}/></label><button className="btn-accent prism-wide" disabled={aiBusy} onClick={connectAI}>{aiBusy?'Connecting…':'Connect online AI'}</button></>:<><p className="text-xs text-emerald-400">Service connected</p><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={shareContext} disabled={aiBusy} onChange={e=>setShareContext(e.target.checked)}/> Include goal, equipment, training summary and nutrition targets (adults only)</label><button className="glass-soft prism-wide" disabled={aiBusy||photoBusy} onClick={()=>{setConnected(false);setAiConfig(p=>({...p,code:''}))}}>Disconnect</button></>}</>}</div>}
                 {aiMode==='local'&&<div className="glass-soft rounded-2xl p-3 text-xs"><ShieldCheck className="w-4 h-4 inline mr-2"/>Local rules for training and nutrition. No cloud calls.</div>}
@@ -2609,7 +2619,7 @@ export default function App() {
                   <div ref={chatEndRef} />
                 </div>
 
-                <div className="glass-soft rounded-2xl p-3 space-y-2"><p className="text-xs font-semibold">REP Voice & Actions</p><div className="flex gap-2 flex-wrap items-center"><button className="btn-accent px-3 py-2 rounded-xl text-xs" disabled={voiceBusy||aiBusy} onClick={listenVoice}>{voiceBusy?'Listening…':'🎙 Speak'}</button><select aria-label="Voice language" value={voiceLanguage} onChange={e=>setVoiceLanguage(e.target.value)} className="glass-soft rounded-xl text-xs p-2"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option><option value="te-IN">Telugu</option></select><label className="text-xs flex gap-1 items-center"><input type="checkbox" checked={voiceReply} onChange={e=>setVoiceReply(e.target.checked)}/> Speak replies</label><label className="text-xs flex gap-1 items-center"><input type="checkbox" checked={voiceAuto} onChange={e=>setVoiceAuto(e.target.checked)}/> Auto-send voice commands</label></div><p className="text-xs">Review the transcript and tap Send, or enable auto-send. Offline action commands currently understand English; speech recognition languages depend on your device. Online speech may use your device provider.</p><p className="text-xs">{localInsights(state,localDay).join(' ')}</p>{pendingVoiceMeal&&<div className="glass-panel p-3 rounded-xl space-y-2"><p className="text-xs">Review {pendingVoiceMeal.name} · {pendingVoiceMeal.calories} kcal · {pendingVoiceMeal.protein} g protein</p><div className="flex gap-2"><button className="btn-accent px-3 py-2 rounded-xl text-xs" onClick={()=>sendCoachPrompt('confirm meal')}>Confirm meal</button><button className="glass-soft px-3 py-2 rounded-xl text-xs" onClick={()=>sendCoachPrompt('cancel meal')}>Discard</button></div></div>}</div>
+                <div className="glass-soft rounded-2xl p-3 space-y-2"><p className="text-xs font-semibold">REP Voice & Actions</p><div className="flex gap-2 flex-wrap items-center"><button className="btn-accent px-3 py-2 rounded-xl text-xs" disabled={voiceBusy||aiBusy} onClick={listenVoice}>{voiceBusy?'Listening…':'🎙 Speak'}</button><button className="glass-soft px-3 py-2 rounded-xl text-xs" onClick={stopVoice}>Stop voice</button><select aria-label="Voice language" value={voiceLanguage} onChange={e=>{setVoiceLanguage(e.target.value);try{saveCoachState({coachSettings:{...DEFAULT_COACH,...state.coachSettings,language:e.target.value}})}catch(err){showToast(err.message)}}} className="glass-soft rounded-xl text-xs p-2"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option><option value="te-IN">Telugu</option></select><label className="text-xs flex gap-1 items-center"><input type="checkbox" checked={voiceReply} onChange={e=>{setVoiceReply(e.target.checked);try{saveCoachState({coachSettings:{...DEFAULT_COACH,...state.coachSettings,spoken:e.target.checked}})}catch(err){showToast(err.message)}}}/> Speak replies</label><label className="text-xs flex gap-1 items-center"><input type="checkbox" checked={voiceAuto} onChange={e=>setVoiceAuto(e.target.checked)}/> Auto-send voice commands</label></div><p className="text-xs">Review the transcript and tap Send, or enable auto-send. English and selected Hindi, Telugu and Hinglish commands are supported; speech recognition languages depend on your device. Online speech may use your device provider.</p><p className="text-xs">{localInsights(state,localDay).join(' ')}</p>{pendingVoiceMeal&&<div className="glass-panel p-3 rounded-xl space-y-2"><p className="text-xs">Review {pendingVoiceMeal.name} · {pendingVoiceMeal.calories} kcal · {pendingVoiceMeal.protein} g protein</p><div className="flex gap-2"><button className="btn-accent px-3 py-2 rounded-xl text-xs" onClick={()=>sendCoachPrompt('confirm meal')}>Confirm meal</button><button className="glass-soft px-3 py-2 rounded-xl text-xs" onClick={()=>sendCoachPrompt('cancel meal')}>Discard</button></div></div>}</div>
                 {/* Input bar */}
                 <div className="glass-panel rounded-full p-1.5 pl-4 flex items-center gap-2">
                   <input
