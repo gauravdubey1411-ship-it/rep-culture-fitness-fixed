@@ -60,8 +60,8 @@ import {
 // CONSTANTS & EXERCISE DATABASE
 // ============================================================================
 
-const STORAGE_KEY = 'rep_culture_os_v4_state';
 const BUILD_LABEL='Signature 4.4 · build '+(import.meta.env.VITE_REP_BUILD_NUMBER||'local');
+const STORAGE_KEY = 'rep_culture_os_v4_state';
 
 const MUSCLES = [
   'Chest',
