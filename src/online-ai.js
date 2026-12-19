@@ -1,4 +1,4 @@
-import {readRemoteFlags} from './control-center.jsx';
+import {readRemoteFlags} from './remote-flags.js';
 export function endpointURL(value){const u=new URL(String(value).trim());if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('Enter an HTTPS REP AI service URL without credentials or query parameters.');return u.href.replace(/\/+$/,'')}
 export function contextFor(state){const p=state.profile||{};return {goal:p.goal,experience:p.experienceLevel,days:p.trainingDaysPerWeek,sessionMinutes:p.sessionMinutes,priority:p.priority,diet:p.diet,under18:Number(p.age)<18,equipment:(state.equipment||[]).slice(0,20),split:state.split?.name,latestWorkouts:(state.history||[]).slice(0,5).map(h=>({day:h.dayName,sets:h.totalSets,minutes:h.durationMin})),targets:Number(p.age)>=18?{calories:p.calorieTarget,protein:p.proteinTarget}:undefined}}
 export function conversation(chat){return chat.filter(x=>x.mode==='online'&&(x.role==='user'||x.role==='ai')).slice(-12).map(x=>({role:x.role==='ai'?'assistant':'user',content:String(x.body).slice(0,3500)}))}
