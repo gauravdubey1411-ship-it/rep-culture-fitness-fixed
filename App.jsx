@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import {Capacitor} from '@capacitor/core';
+import {Capacitor,registerPlugin} from '@capacitor/core';
+import {parseCommand,resolveRow,validNumber,localInsights} from './src/rep-agent.js';
+const RepSpeech=registerPlugin('RepSpeech');
 import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/camera';
 import {endpointURL,contextFor,conversation,requestAI,resizePhoto,validMeal} from './src/online-ai.js';
 import {remainingSeconds,validSet,workoutStreak,validateDraft,validateBackup} from './src/reliability.js';
@@ -1364,12 +1366,22 @@ export default function App() {
 
   // AI chat input
   const [chatInput, setChatInput] = useState('');
-  const [network,setNetwork]=useState(navigator.onLine),[aiMode,setAiMode]=useState('local'),[aiConfig,setAiConfig]=useState({url:import.meta.env.VITE_REP_AI_URL||'',code:''}),[shareContext,setShareContext]=useState(false),[connected,setConnected]=useState(false),[aiBusy,setAiBusy]=useState(false),[aiError,setAiError]=useState(''),[photoData,setPhotoData]=useState(''),[photoBusy,setPhotoBusy]=useState(false),[photoResult,setPhotoResult]=useState(null),[photoError,setPhotoError]=useState('');
+  const [voiceBusy,setVoiceBusy]=useState(false),[voiceLanguage,setVoiceLanguage]=useState('en-IN'),[voiceReply,setVoiceReply]=useState(true);
+  const voiceLock=useRef(false),lastVoiceRow=useRef(null),lastVoiceUndo=useRef(null),latestSend=useRef(null);
+  const speakReply=async text=>{if(!voiceReply)return;try{if(Capacitor.isNativePlatform())await RepSpeech.speak({text,language:voiceLanguage});else if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(text);u.lang=voiceLanguage;window.speechSynthesis.speak(u)}}catch{/* speech output optional */}};
+  const listenVoice=async()=>{if(voiceLock.current||aiLock.current)return;voiceLock.current=true;setVoiceBusy(true);setAiError('');try{
+    let text;
+    if(Capacitor.isNativePlatform()){const r=await RepSpeech.listen({language:voiceLanguage,offline:!navigator.onLine});text=r.text}
+    else {const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech)throw Error('Speech recognition is not supported here. Use the Android app or type your command.');if(!navigator.onLine)throw Error('Offline speech is available only on supported Android devices.');text=await new Promise((resolve,reject)=>{const r=new Speech();r.lang=voiceLanguage;r.interimResults=false;r.maxAlternatives=1;r.onresult=e=>resolve(e.results[0][0].transcript);r.onerror=e=>reject(Error('Voice recognition: '+e.error));r.onend=()=>reject(Error('No speech detected.'));r.start()})}
+    if(!text?.trim())throw Error('No speech detected.');setChatInput(text); // Review transcript before execution, avoiding incorrect set/meal writes.
+  }catch(e){setAiError(e.message||'Microphone unavailable.')}finally{voiceLock.current=false;setVoiceBusy(false)}};
+
+  const [network,setNetwork]=useState(navigator.onLine),[aiMode,setAiMode]=useState('auto'),[aiConfig,setAiConfig]=useState({url:import.meta.env.VITE_REP_AI_URL||'',code:''}),[shareContext,setShareContext]=useState(false),[connected,setConnected]=useState(false),[aiBusy,setAiBusy]=useState(false),[aiError,setAiError]=useState(''),[photoData,setPhotoData]=useState(''),[photoBusy,setPhotoBusy]=useState(false),[photoResult,setPhotoResult]=useState(null),[photoError,setPhotoError]=useState('');
   const aiLock=useRef(false),photoLock=useRef(false),mealSaveLock=useRef(false),cameraInputRef=useRef(null);
-  useEffect(()=>{const sync=()=>{setNetwork(navigator.onLine);if(!navigator.onLine)setConnected(false)};window.addEventListener('online',sync);window.addEventListener('offline',sync);return()=>{window.removeEventListener('online',sync);window.removeEventListener('offline',sync)}},[]);
-  useEffect(()=>{if(!network)setAiMode('local')},[network]);
+  useEffect(()=>{const sync=()=>{setNetwork(navigator.onLine);};window.addEventListener('online',sync);window.addEventListener('offline',sync);return()=>{window.removeEventListener('online',sync);window.removeEventListener('offline',sync)}},[]);
+  
   const configureAI=(key,value)=>{setConnected(false);setAiConfig(p=>({...p,[key]:value}))};
-  const connectAI=async()=>{if(aiLock.current)return;aiLock.current=true;setAiBusy(true);setAiError('');try{await requestAI(aiConfig,'health',{});setConnected(true);setAiMode('online')}catch(e){setConnected(false);setAiError(e.message||'Connection failed.')}finally{aiLock.current=false;setAiBusy(false)}};
+  const connectAI=async()=>{if(aiLock.current)return;aiLock.current=true;setAiBusy(true);setAiError('');try{await requestAI(aiConfig,'health',{});setConnected(true);setAiMode('auto')}catch(e){setConnected(false);setAiError(e.message||'Connection failed.')}finally{aiLock.current=false;setAiBusy(false)}};
 
   const chatEndRef = useRef(null);
   const fileImportRef = useRef(null);
@@ -1713,21 +1725,59 @@ export default function App() {
     setFinishSummary({ ...entry, xpEarned });
   };
 
-  // Coach send
+  // REP Action: write the same state used by the workout, nutrition and progress screens.
+  const executeRepAction=(cmd)=>{
+    const day=todayISO();
+    const commit=(next,patch={})=>{const saved={...snapshot(),...next};if('draft' in patch)saved.activeSessionDraft=patch.draft;
+      try{localStorage.setItem(STORAGE_KEY,JSON.stringify(saved));setStorageError(false)}catch{setStorageError(true);throw Error('Could not save data. No entry was committed.')}
+      if(next)setState(p=>({...p,...next}));
+      if(patch.rows)setSessionRows(patch.rows);
+      if('deadline' in patch){setRestDeadline(patch.deadline);setRestRemaining(patch.seconds||0);if(patch.seconds)setRestTotal(patch.seconds)}
+    };
+    if(cmd.type==='today')return activeDay?.name+': '+(activeDay?.items||[]).map(i=>EXERCISE_MAP[i.exerciseId]?.name).filter(Boolean).join(', ');
+    if(cmd.type==='nutrition')return localInsights(state,day).join(' ');
+    if(cmd.type==='start'){if(!activeDay?.items?.length)return 'No compatible exercises. Update your equipment first.';if(sessionActive)return 'Your workout is already active.';const rows=sessionRows.length?sessionRows:buildRowsForDay(activeDay,timeCrunchMode),start=Date.now();commit({}, {draft:{startMs:start,unit:state.profile.unit,mode:timeCrunchMode,rows,restDeadline:0,restPaused:0,restTotal},rows});finishing.current=false;setSessionStartMs(start);setElapsedSec(0);setSessionActive(true);return activeDay.name+' started.'}
+    if(cmd.type==='finish'){if(!sessionActive)return 'No active workout.';if(!sessionRows.some(r=>r.sets.some(x=>x.done)))return 'Complete at least one set first.';setTab('workout');return 'Your workout is ready to finish. Use Finish workout to review and save it.'}
+    if(cmd.type==='timer'||cmd.type==='stopTimer'){const seconds=cmd.type==='stopTimer'?0:cmd.seconds;if(!validNumber(seconds,cmd.type==='stopTimer'?0:5,1800,true))return 'Choose a rest timer from 5 seconds to 30 minutes.';const deadline=seconds?Date.now()+seconds*1000:0;const draft=sessionActive?{...snapshot().activeSessionDraft,restDeadline:deadline,restPaused:0,restTotal:seconds||restTotal}:null;commit({}, {draft,deadline,seconds});return seconds?'Rest timer started for '+seconds+' seconds.':'Rest timer stopped.'}
+    if(cmd.type==='weight'||cmd.type==='measurement'){const weight=cmd.type==='weight';const value=weight?cmd.kg:cmd.cm;if(!validNumber(value,weight?15:5,weight?500:300))return 'That measurement is outside the supported range. Check your units.';const log={id:uid(),date:day,[weight?'weight':cmd.field]:Math.round(value*100)/100};commit({bodyLogs:[log,...(state.bodyLogs||[])],...(weight?{profile:{...state.profile,bodyWeightKg:log.weight}}:{})});return 'Saved '+(weight?'body weight: '+log.weight+' kg':cmd.field+': '+log[cmd.field]+' cm')+'.'}
+    if(cmd.type==='water'){if(!validNumber(cmd.ml,1,3000))return 'Enter the water amount between 1 and 3000 ml.';const total=(Number(state.hydration?.[day])||0)+cmd.ml;commit({hydration:{...state.hydration,[day]:total}});return 'Logged '+cmd.ml+' ml water. Today: '+total+' ml.'}
+    if(cmd.type==='sleep'){if(!validNumber(cmd.hours,0,24))return 'Enter sleep hours from 0 to 24.';commit({recoveryLogs:{...state.recoveryLogs,[day]:{...state.recoveryLogs?.[day],sleepHours:cmd.hours}},profile:{...state.profile,sleepHours:cmd.hours}});return 'Logged '+cmd.hours+' hours of sleep for today.'}
+    if(cmd.type==='meal'){setMealText(cmd.description);setMealDraft({name:cmd.description,calories:'',protein:'',carbs:'',fat:'',note:'Review portions and nutrition before saving.'});setPhotoResult(null);setPhotoData('');setMealPhotoUrl('');setMealPhotoName('');setShowMealModal(true);return 'Opened your meal for review. Estimate or enter its nutrition, then save.'}
+    if(cmd.type==='undo'){const last=lastVoiceUndo.current;if(!sessionActive||!last)return 'No voice-logged set to undo in this session.';const row=sessionRows.find(r=>r.rowId===last.rowId);if(!row||last.sets.some(x=>!row.sets.some(y=>y.id===x.id&&y.done&&y.weightDisplay===x.after.weightDisplay&&y.reps===x.after.reps)))return 'The set has changed. Edit it in Workout instead.';const rows=sessionRows.map(r=>r.rowId!==row.rowId?r:{...r,sets:r.sets.map(x=>last.sets.find(y=>y.id===x.id)?.before||x)});commit({}, {rows,draft:{...snapshot().activeSessionDraft,rows}});lastVoiceUndo.current=null;return 'Undid the last voice-logged set entry.'}
+    if(cmd.type==='set'){
+      if(!sessionActive)return 'Start your workout first, then tell me the exercise, weight and reps.';
+      if(!validNumber(cmd.reps,1,300,true)||!validNumber(cmd.count,1,20,true))return 'Tell me a valid whole number of reps and sets.';
+      const row=resolveRow(sessionRows,cmd.exercise,EXERCISE_MAP,lastVoiceRow.current);
+      if(!row)return 'Which exercise? Use the full name from your active workout.';
+      const targets=row.sets.filter(x=>!x.done).slice(0,cmd.count);if(targets.length!==cmd.count)return 'Not enough open sets. Add sets in Workout first.';
+      const ex=EXERCISE_MAP[row.exerciseId];const prior=row.sets.filter(x=>x.done).at(-1);
+      const kg=cmd.kg===null?(cmd.same&&prior?displayToKg(prior.weightDisplay,state.profile.unit):unweightedExercise(ex)?0:null):cmd.kg;
+      if(!validNumber(kg,0,1000))return 'Tell me the weight in kg or lb, or say same weight after a completed set.';
+      const weightDisplay=String(kgToDisplay(kg,state.profile.unit));const updated=targets.map(x=>({...x,weightDisplay,reps:String(cmd.reps),done:true}));
+      if(updated.some(x=>!validSet(x,unweightedExercise(ex))))return 'Invalid set. Check load and repetitions.';
+      const rows=sessionRows.map(r=>r.rowId!==row.rowId?r:{...r,sets:r.sets.map(x=>updated.find(y=>y.id===x.id)||x)});
+      const seconds=row.restSec||90,deadline=Date.now()+seconds*1000;commit({}, {rows,draft:{...snapshot().activeSessionDraft,rows,restDeadline:deadline,restPaused:0,restTotal:seconds},deadline,seconds});
+      lastVoiceRow.current=row.rowId;lastVoiceUndo.current={rowId:row.rowId,sets:targets.map((before,i)=>({id:before.id,before,after:updated[i]}))};
+      return 'Logged '+cmd.count+' set(s) of '+ex.name+', '+weightDisplay+' '+state.profile.unit+' × '+cmd.reps+' reps. Rest timer started.';
+    }
+    return 'This action is not supported yet.';
+  };
   const sendCoachPrompt = async (overrideText = null) => {
     const text = (overrideText ?? chatInput).trim();
-    if(!text||aiLock.current)return;
+    if(!text||aiLock.current||voiceLock.current)return;
     if(text.length>3500){setAiError('Keep each message under 3500 characters.');return}
-    if(aiMode==='local'){const reply=generateCoachReply(text,state);setState(p=>({...p,chat:[...p.chat,{id:uid(),role:'user',body:text,mode:'local'},{id:uid(),role:'ai',title:reply.title,body:reply.body,mode:'local'}]}));setChatInput('');return}
-    if(!network||!connected){setAiError('Connect to the online AI service first.');return}
-    aiLock.current=true;setAiBusy(true);setAiError('');
-    const message={id:uid(),role:'user',body:text,mode:'online'};
+    setAiError('');
+    const append=(title,body,mode='local')=>{setState(p=>({...p,chat:[...p.chat,{id:uid(),role:'user',body:text,mode},{id:uid(),role:'ai',title,body,mode}]}));setChatInput('');if(voiceReply)speakReply(body)};
+    const command=parseCommand(text);
+    if(command){try{append('REP Action',executeRepAction(command))}catch(e){setAiError(e.message||'Action failed. No success was recorded.')}return}
+    if(aiMode==='local'||!network||!connected){const reply=generateCoachReply(text,state);append('REP Core · '+reply.title,reply.body);return}
+    aiLock.current=true;setAiBusy(true);
     try{
       const messages=[...conversation(state.chat),{role:'user',content:text}];
       const data=await requestAI(aiConfig,'chat',{messages,context:shareContext?contextFor(state):{under18:Number(state.profile.age)<18}});
       if(typeof data.answer!=='string'||!data.answer.trim())throw Error('No answer returned.');
-      setState(p=>({...p,chat:[...p.chat,message,{id:uid(),role:'ai',title:'REP AI · Online',body:data.answer,mode:'online'}]}));setChatInput('');
-    }catch(e){setAiError(e.message||'Online AI failed. Your message was not lost.');setChatInput(text)}
+      append('REP Neural · Online',data.answer,'online');
+    }catch(e){setAiError((e.message||'Online AI failed.')+' Local coaching is still available.');setChatInput(text)}
     finally{aiLock.current=false;setAiBusy(false)}
   };
 
@@ -2510,7 +2560,7 @@ export default function App() {
 
             {aiSubTab === 'coach' ? (
               <section className="space-y-3">
-                {network&&<div className="glass-panel p-3 rounded-2xl space-y-3"><div className="grid grid-cols-2 gap-2"><button className={'rc-mode '+(aiMode==='local'?'btn-accent':'glass-soft')} disabled={aiBusy} onClick={()=>setAiMode('local')}>Local Coach</button><button className={'rc-mode '+(aiMode==='online'?'btn-accent':'glass-soft')} disabled={aiBusy} onClick={()=>setAiMode('online')}>Online REP AI</button></div>{aiMode==='online'&&<><p className="text-xs">Open-ended model-powered chat. Messages are sent to the AI provider. No live web search is configured.</p>{!connected?<><label className="prism-field">AI service URL<input type="url" value={aiConfig.url} disabled={aiBusy} placeholder="https://your-service.workers.dev" onChange={e=>configureAI('url',e.target.value)}/></label><label className="prism-field">Preview access code<input type="password" autoComplete="off" value={aiConfig.code} disabled={aiBusy} onChange={e=>configureAI('code',e.target.value)}/></label><button className="btn-accent prism-wide" disabled={aiBusy} onClick={connectAI}>{aiBusy?'Connecting…':'Connect online AI'}</button></>:<><p className="text-xs text-emerald-400">Service connected</p><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={shareContext} disabled={aiBusy} onChange={e=>setShareContext(e.target.checked)}/> Include goal, equipment, training summary and nutrition targets (adults only)</label><button className="glass-soft prism-wide" disabled={aiBusy||photoBusy} onClick={()=>{setConnected(false);setAiConfig(p=>({...p,code:''}))}}>Disconnect</button></>}</>}</div>}
+                {network&&<div className="glass-panel p-3 rounded-2xl space-y-3"><div className="grid grid-cols-2 gap-2"><button className={'rc-mode '+(aiMode==='local'?'btn-accent':'glass-soft')} disabled={aiBusy} onClick={()=>setAiMode('local')}>Local Coach</button><button className={'rc-mode '+(aiMode==='auto'?'btn-accent':'glass-soft')} disabled={aiBusy} onClick={()=>setAiMode('auto')}>Auto / Online REP AI</button></div>{aiMode==='auto'&&<><p className="text-xs">Local actions stay on-device. Once connected, open-ended messages go to the AI provider. No live web search is configured.</p>{!connected?<><label className="prism-field">AI service URL<input type="url" value={aiConfig.url} disabled={aiBusy} placeholder="https://your-service.workers.dev" onChange={e=>configureAI('url',e.target.value)}/></label><label className="prism-field">Preview access code<input type="password" autoComplete="off" value={aiConfig.code} disabled={aiBusy} onChange={e=>configureAI('code',e.target.value)}/></label><button className="btn-accent prism-wide" disabled={aiBusy} onClick={connectAI}>{aiBusy?'Connecting…':'Connect online AI'}</button></>:<><p className="text-xs text-emerald-400">Service connected</p><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={shareContext} disabled={aiBusy} onChange={e=>setShareContext(e.target.checked)}/> Include goal, equipment, training summary and nutrition targets (adults only)</label><button className="glass-soft prism-wide" disabled={aiBusy||photoBusy} onClick={()=>{setConnected(false);setAiConfig(p=>({...p,code:''}))}}>Disconnect</button></>}</>}</div>}
                 {aiMode==='local'&&<div className="glass-soft rounded-2xl p-3 text-xs"><ShieldCheck className="w-4 h-4 inline mr-2"/>Local rules for training and nutrition. No cloud calls.</div>}
                 {aiError&&<p role="alert" className="rc-ai-error">{aiError}</p>}
 
@@ -2535,7 +2585,7 @@ export default function App() {
 
                 {/* Messages */}
                 <div className="space-y-2.5 max-h-[52dvh] overflow-y-auto no-scrollbar pr-0.5">
-                  {state.chat.filter(msg=>aiMode==='online'?msg.mode==='online':msg.mode!=='online').map((msg) => (
+                  {state.chat.map((msg) => (
                     <div
                       key={msg.id}
                       className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
@@ -2559,6 +2609,7 @@ export default function App() {
                   <div ref={chatEndRef} />
                 </div>
 
+                <div className="glass-soft rounded-2xl p-3 space-y-2"><p className="text-xs font-semibold">REP Voice & Actions</p><div className="flex gap-2 flex-wrap items-center"><button className="btn-accent px-3 py-2 rounded-xl text-xs" disabled={voiceBusy||aiBusy} onClick={listenVoice}>{voiceBusy?'Listening…':'🎙 Speak'}</button><select aria-label="Voice language" value={voiceLanguage} onChange={e=>setVoiceLanguage(e.target.value)} className="glass-soft rounded-xl text-xs p-2"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option><option value="te-IN">Telugu</option></select><label className="text-xs flex gap-1 items-center"><input type="checkbox" checked={voiceReply} onChange={e=>setVoiceReply(e.target.checked)}/> Speak replies</label></div><p className="text-xs">Review the transcript and tap Send. Offline action commands currently understand English; recognition languages depend on your device.</p><p className="text-xs">{localInsights(state,localDay).join(' ')}</p></div>
                 {/* Input bar */}
                 <div className="glass-panel rounded-full p-1.5 pl-4 flex items-center gap-2">
                   <input
@@ -2566,13 +2617,13 @@ export default function App() {
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && sendCoachPrompt()}
-                    maxLength={3500} disabled={aiBusy} placeholder={aiMode==="online"?"Ask anything…":"Ask about volume, swaps, protein…"}
+                    maxLength={3500} disabled={aiBusy||voiceBusy} placeholder="Ask or log anything…"
                     className="flex-1 bg-transparent text-xs outline-none"
                   />
                   <button
                     onClick={() => sendCoachPrompt()}
                     className="btn-accent h-9 w-9 rounded-full flex items-center justify-center shrink-0"
-                    disabled={aiBusy||(aiMode==='online'&&!connected)} aria-label="Send message"
+                    disabled={aiBusy||voiceBusy} aria-label="Send message"
                   >
                     <Send className="w-3.5 h-3.5" />
                   </button>
