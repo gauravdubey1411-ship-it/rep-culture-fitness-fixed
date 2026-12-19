@@ -47,3 +47,6 @@ html[data-prism-flashlight=true] .rc-shell{--text-primary:#f4f4f5;--text-seconda
 @media(max-width:360px){.rc-profile-fields{grid-template-columns:1fr}.rc-shell .prism-brand h1{font-size:13px}.rc-shell .prism-brand small{font-size:9px}.rc-shell .prism-header{gap:6px}}
 
 .rc-mode{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border-radius:14px;padding:8px;font-size:13px;font-weight:650}.rc-ai-error{font-size:13px;line-height:1.5;padding:12px;border:1px solid #b45353;border-radius:12px;color:var(--text-primary)}.rc-shell button:disabled{opacity:.5;cursor:not-allowed}.rc-shell .whitespace-pre-line{overflow-wrap:anywhere}
+
+@keyframes repVoicePulse{from{transform:scale(.98);filter:brightness(1)}to{transform:scale(1.05);filter:brightness(1.35)}}
+@media(prefers-reduced-motion:reduce){.prism-ai-orb{animation:none!important}}
