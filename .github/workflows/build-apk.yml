@@ -22,7 +22,10 @@ jobs:
         env:
           VITE_CONTROL_SUPABASE_URL: ${{ vars.VITE_CONTROL_SUPABASE_URL }}
           VITE_CONTROL_SUPABASE_ANON_KEY: ${{ vars.VITE_CONTROL_SUPABASE_ANON_KEY }}
-        run: VITE_BUILD_ID="5.1.0-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}" npm run build
+        run: |
+          node scripts/check-control.mjs
+          VITE_BUILD_ID="5.1.0-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}" npm run build
+          node scripts/check-control.mjs dist
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -55,13 +58,13 @@ jobs:
           cd android
           chmod +x gradlew
           for attempt in 1 2 3; do
-            if ./gradlew assembleDebug --no-daemon > /tmp/rep-gradle.log 2>&1; then cat /tmp/rep-gradle.log; exit 0; fi
+            if ./gradlew assembleRelease --no-daemon > /tmp/rep-gradle.log 2>&1; then cat /tmp/rep-gradle.log; exit 0; fi
             cat /tmp/rep-gradle.log
             if ! grep -Eq '429|Too Many Requests|Read timed out|Connection reset|503 Service Unavailable' /tmp/rep-gradle.log || [ "$attempt" -eq 3 ]; then exit 1; fi
             sleep $((attempt * 30))
           done
       - name: Verify packaged Android assets and launcher
-        run: python3 scripts/verify-apk.py android/app/build/outputs/apk/debug/app-debug.apk
+        run: python3 scripts/verify-apk.py android/app/build/outputs/apk/release/app-release-unsigned.apk
       - name: Render and test actual packaged screens
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
@@ -73,10 +76,14 @@ jobs:
           name: REP-CULTURE-visual-evidence
           path: visual-evidence/
           if-no-files-found: warn
-      - name: Prepare identifiable APK
+      - name: Sign and verify release identity
+        env:
+          REP_KEYSTORE_B64: ${{ secrets.REP_KEYSTORE_B64 }}
+          REP_KEYSTORE_PASSWORD: ${{ secrets.REP_KEYSTORE_PASSWORD }}
+        run: bash scripts/sign-release.sh
+      - name: Verify signed APK and prepare checksum
         run: |
-          mkdir -p release
-          cp android/app/build/outputs/apk/debug/app-debug.apk release/REP-CULTURE-5.1.0.apk
+          python3 scripts/verify-apk.py release/REP-CULTURE-5.1.0.apk
           (cd release && sha256sum REP-CULTURE-5.1.0.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
