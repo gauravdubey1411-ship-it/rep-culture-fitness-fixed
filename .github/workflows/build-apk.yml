@@ -23,6 +23,7 @@ jobs:
       - run: npm run build
         env:
           VITE_REP_AI_URL: ${{ vars.REP_AI_URL }}
+          VITE_REP_BUILD_NUMBER: ${{ github.run_number }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -60,8 +61,17 @@ jobs:
             if ! grep -Eq '429|Too Many Requests|Read timed out|Connection reset|503 Service Unavailable' /tmp/rep-gradle.log || [ "$attempt" -eq 3 ]; then exit 1; fi
             sleep $((attempt * 30))
           done
+      - name: Verify installed package contents and permissions
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          python3 scripts/verify-apk.py "$APK" "$GITHUB_RUN_NUMBER"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | tee /tmp/rep-badging.txt
+          grep -F "versionCode='$((1000+GITHUB_RUN_NUMBER))'" /tmp/rep-badging.txt
+          grep -F "versionName='4.4.$GITHUB_RUN_NUMBER'" /tmp/rep-badging.txt
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$APK"
+          cp "$APK" "REP-CULTURE-4.4.$GITHUB_RUN_NUMBER.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: REP-CULTURE-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: REP-CULTURE-4.4.${{ github.run_number }}.apk
           if-no-files-found: error
