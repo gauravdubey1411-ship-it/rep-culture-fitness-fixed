@@ -22,13 +22,17 @@ jobs:
         with:
           node-version: '22'
       - name: Backend contract tests
-        run: node --test tests/online-ai.test.js
+        run: node --test tests/online-ai.test.js tests/consumer-session.test.js tests/rep-budget.test.js
       - name: Validate owner credentials
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           PREVIEW_ACCESS_CODE: ${{ secrets.PREVIEW_ACCESS_CODE }}
+          SESSION_SIGNING_KEY: ${{ secrets.SESSION_SIGNING_KEY }}
+          ADMIN_METRICS_TOKEN: ${{ secrets.ADMIN_METRICS_TOKEN }}
+          ENABLE_CONSUMER_BETA: ${{ vars.REP_CONSUMER_BETA }}
+          ENABLE_WEB_SEARCH: ${{ vars.REP_WEB_SEARCH }}
         run: |
           missing=0
           for key in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID OPENAI_API_KEY PREVIEW_ACCESS_CODE; do
@@ -36,6 +40,7 @@ jobs:
           done
           if [ "$missing" -ne 0 ]; then exit 1; fi
           if [ "${#PREVIEW_ACCESS_CODE}" -lt 24 ]; then echo "::error::Preview access code must be at least 24 characters"; exit 1; fi
+          if [ "$ENABLE_CONSUMER_BETA" = true ] && [ "${#SESSION_SIGNING_KEY}" -lt 32 ]; then echo 'Missing or short session signing secret'; exit 1; fi
       - name: Deploy authenticated Worker with server-side secrets
         id: worker
         working-directory: server
@@ -44,14 +49,18 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           PREVIEW_ACCESS_CODE: ${{ secrets.PREVIEW_ACCESS_CODE }}
+          SESSION_SIGNING_KEY: ${{ secrets.SESSION_SIGNING_KEY }}
+          ADMIN_METRICS_TOKEN: ${{ secrets.ADMIN_METRICS_TOKEN }}
+          ENABLE_CONSUMER_BETA: ${{ vars.REP_CONSUMER_BETA }}
+          ENABLE_WEB_SEARCH: ${{ vars.REP_WEB_SEARCH }}
         run: |
           umask 077
           secret_file="$(mktemp)"
           log_file="$(mktemp)"
           trap 'rm -f "$secret_file" "$log_file"' EXIT
           export SECRET_FILE="$secret_file"
-          node --input-type=module -e 'import fs from "node:fs"; fs.writeFileSync(process.env.SECRET_FILE,JSON.stringify({OPENAI_API_KEY:process.env.OPENAI_API_KEY,PREVIEW_ACCESS_CODE:process.env.PREVIEW_ACCESS_CODE}))'
-          npx --yes wrangler@4 deploy --secrets-file "$secret_file" 2>&1 | tee "$log_file"
+          node --input-type=module -e 'import fs from "node:fs"; fs.writeFileSync(process.env.SECRET_FILE,JSON.stringify(Object.fromEntries(["OPENAI_API_KEY","PREVIEW_ACCESS_CODE","SESSION_SIGNING_KEY","ADMIN_METRICS_TOKEN"].filter(k=>process.env[k]).map(k=>[k,process.env[k]]))))'
+          npx --yes wrangler@4 deploy --secrets-file "$secret_file" --var "ENABLE_CONSUMER_BETA:$([ "$ENABLE_CONSUMER_BETA" = true ] && echo true || echo false)" --var "ENABLE_WEB_SEARCH:$([ "$ENABLE_WEB_SEARCH" = true ] && echo true || echo false)" 2>&1 | tee "$log_file"
           url="$(grep -oE 'https://rep-culture-ai\.[a-zA-Z0-9.-]+\.workers\.dev' "$log_file" | head -n 1)"
           test -n "$url"
           echo "url=$url" >> "$GITHUB_OUTPUT"
@@ -59,8 +68,13 @@ jobs:
         env:
           REP_AI_URL: ${{ steps.worker.outputs.url }}
           PREVIEW_ACCESS_CODE: ${{ secrets.PREVIEW_ACCESS_CODE }}
+          SESSION_SIGNING_KEY: ${{ secrets.SESSION_SIGNING_KEY }}
+          ADMIN_METRICS_TOKEN: ${{ secrets.ADMIN_METRICS_TOKEN }}
+          ENABLE_CONSUMER_BETA: ${{ vars.REP_CONSUMER_BETA }}
+          ENABLE_WEB_SEARCH: ${{ vars.REP_WEB_SEARCH }}
         run: |
           node server/smoke.mjs
+          if [ "$ENABLE_CONSUMER_BETA" = true ]; then node server/consumer-smoke.mjs; fi
           echo "### Verified private REP AI backend" >> "$GITHUB_STEP_SUMMARY"
           echo "Service URL: $REP_AI_URL" >> "$GITHUB_STEP_SUMMARY"
-          echo "Live chat and vision passed. Use the private access code in the app. Real meal accuracy and Android camera remain to be tested." >> "$GITHUB_STEP_SUMMARY"
+          echo "Live owner chat and vision passed; consumer session smoke test runs only when explicitly enabled. Set REP_AI_URL for the APK build. Android device testing remains." >> "$GITHUB_STEP_SUMMARY"
