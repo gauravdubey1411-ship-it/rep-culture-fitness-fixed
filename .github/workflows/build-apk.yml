@@ -76,17 +76,15 @@ jobs:
           name: REP-CULTURE-visual-evidence
           path: visual-evidence/
           if-no-files-found: warn
-      - name: Sign and verify release identity
-        env:
-          REP_KEYSTORE_B64: ${{ secrets.REP_KEYSTORE_B64 }}
-          REP_KEYSTORE_PASSWORD: ${{ secrets.REP_KEYSTORE_PASSWORD }}
-        run: bash scripts/sign-release.sh
-      - name: Verify signed APK and prepare checksum
+      - name: Stage unsigned release for offline signing
         run: |
-          python3 scripts/verify-apk.py release/REP-CULTURE-5.1.1.apk
-          (cd release && sha256sum REP-CULTURE-5.1.1.apk > SHA256SUMS.txt)
+          mkdir -p staging
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk staging/
+          cd staging
+          sha256sum app-release-unsigned.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: REP-CULTURE-5.1.1-APK
-          path: release/
+          name: unsigned-for-offline-signing
+          path: staging/
+          retention-days: 1
           if-no-files-found: error
