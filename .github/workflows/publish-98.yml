@@ -1,0 +1,21 @@
+name: Publish verified REP CULTURE Build 98
+on:
+  push:
+    branches: [release/publish-98]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify signed download
+        run: |
+          curl -fsS https://rep-culture-website.pages.dev/downloads/REP-CULTURE-5.1.1-98.apk -o REP-CULTURE-5.1.1-98.apk
+          echo 'fe0d8c9b32a5f6b373579f010cdb42559963c03f7da51e704bfd8e2f130474d5  REP-CULTURE-5.1.1-98.apk' > REP-CULTURE-5.1.1-98.apk.sha256
+          sha256sum -c REP-CULTURE-5.1.1-98.apk.sha256
+      - name: Publish APK and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create v5.1.1-build98 --target 63bb0293d7ab4eb3607465da86bc0f7ce9bef24c --title 'REP CULTURE — Build 98' --notes 'Sharper photos across training and onboarding. Install over your existing app. Future updates download in the app and open Android’s installer for confirmation.' REP-CULTURE-5.1.1-98.apk REP-CULTURE-5.1.1-98.apk.sha256
