@@ -18,12 +18,29 @@ export async function readProduct(product,signal){
 }
 export function useProduct(product){
  const [config,setConfig]=useState(null);
- useEffect(()=>{let active=true,c;const sync=()=>{c?.abort();c=new AbortController();const own=c;readProduct(product,own.signal).then(v=>{if(active&&!own.signal.aborted)setConfig(v)}).catch(()=>{})};sync();window.addEventListener('online',sync);const id=setInterval(sync,300000);return()=>{active=false;c?.abort();clearInterval(id);window.removeEventListener('online',sync)}},[product]);return config;
+ useEffect(()=>{let active=true,c;const sync=()=>{c?.abort();c=new AbortController();const own=c;readProduct(product,own.signal).then(v=>{if(active&&!own.signal.aborted)setConfig(v)}).catch(e=>{if(active&&e.name!=='AbortError')reportFailure('configuration')})};sync();window.addEventListener('online',sync);const id=setInterval(sync,300000);return()=>{active=false;c?.abort();clearInterval(id);window.removeEventListener('online',sync)}},[product]);return config;
 }
 function isNewerVersion(remote,current){const valid=/^\d+\.\d+\.\d+$/;if(!valid.test(remote)||!valid.test(current))return false;const a=remote.split('.').map(Number),b=current.split('.').map(Number);for(let i=0;i<3;i++){if(a[i]!==b[i])return a[i]>b[i]}return false}
+const reported = new Set();
+function reportFailure(kind) {
+  if (!navigator.onLine || !PUBLIC_KEY?.startsWith('eyJ') || !URL_VALUE || reported.has(kind)) return;
+  reported.add(kind);
+  fetch(URL_VALUE.replace(/\/$/,'')+'/functions/v1/os-errors',{
+    method:'POST',keepalive:true,
+    headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+PUBLIC_KEY,'Content-Type':'application/json'},
+    body:JSON.stringify({product:'rep-app',kind})
+  }).catch(()=>{});
+}
 export default function ControlAnnouncement(){
+ useEffect(()=>{
+   const error=e=>reportFailure(e.target===window?'script':'resource');
+   const rejection=()=>reportFailure('promise');
+   window.addEventListener('error',error,true);
+   window.addEventListener('unhandledrejection',rejection);
+   return ()=>{window.removeEventListener('error',error,true);window.removeEventListener('unhandledrejection',rejection)};
+ },[]);
  const data=useProduct('rep-app'),release=useProduct('rep-web');const [dismissed,setDismissed]=useState(''),[flags,setFlags]=useState(null);
- useEffect(()=>{let active=true,c;const sync=()=>{c?.abort();c=new AbortController();readRemoteFlags(c.signal).then(v=>{if(active&&v)setFlags(v)}).catch(()=>{})};sync();window.addEventListener('online',sync);const id=setInterval(sync,300000);return()=>{active=false;c?.abort();clearInterval(id);window.removeEventListener('online',sync)}},[]);
+ useEffect(()=>{let active=true,c;const sync=()=>{c?.abort();c=new AbortController();readRemoteFlags(c.signal).then(v=>{if(active&&v)setFlags(v);else if(active&&!v)reportFailure('flags')}).catch(e=>{if(active&&e.name!=='AbortError')reportFailure('flags')})};sync();window.addEventListener('online',sync);const id=setInterval(sync,300000);return()=>{active=false;c?.abort();clearInterval(id);window.removeEventListener('online',sync)}},[]);
  const current=(import.meta.env.VITE_BUILD_ID||'5.1.0').split('-')[0];const update=release?.release_url&&isNewerVersion(release.release_version,current);const announcement=data?.announcement_enabled&&data.announcement;
  const message=announcement|| (flags?.maintenance?'Online services may be under maintenance. Offline workout logging remains available.': '') || (update?'REP CULTURE '+release.release_version+' is available.':'');
  const stamp=[data?.updated_at,release?.updated_at,flags?.maintenance,message].join(':');if(!message||dismissed===stamp)return null;
