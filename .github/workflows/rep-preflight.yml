@@ -1,0 +1,37 @@
+name: REP release preflight
+on:
+  push:
+    branches: [nexovate-os-integration]
+    paths: ['.github/workflows/rep-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify permanent signing identity
+        env:
+          STORE: ${{ secrets.REP_KEYSTORE_B64 }}
+          PASS: ${{ secrets.REP_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$STORE" || { echo 'Missing REP_KEYSTORE_B64'; exit 1; }
+          test -n "$PASS" || { echo 'Missing REP_KEYSTORE_PASSWORD'; exit 1; }
+          [[ "$PASS" =~ ^[0-9a-f]{64}$ ]] || echo "::warning::Password format differs from original"
+          clean=$(printf %s "$STORE" | tr -d '[:space:]')
+          [[ ${#clean} = 5720 ]] || echo "::warning::Keystore length differs from original"
+          file=$(mktemp)
+          trap 'rm -f "$file"' EXIT
+          printf %s "$STORE" | tr -d '[:space:]' | base64 -d > "$file"
+          digest=$(keytool -exportcert -alias repculture -keystore "$file" -storepass:env PASS | sha256sum | cut -d' ' -f1)
+          test "$digest" = 361175eecca7fb0d93376a0b14ce0cbfa7f31780253753fca38235787000a316
+          keytool -certreq -alias repculture -keystore "$file" -storepass:env PASS >/dev/null
+      - name: Read live REP app configuration
+        if: ${{ !cancelled() }}
+        env:
+          VITE_CONTROL_SUPABASE_URL: ${{ vars.VITE_CONTROL_SUPABASE_URL }}
+          VITE_CONTROL_SUPABASE_ANON_KEY: ${{ vars.VITE_CONTROL_SUPABASE_ANON_KEY }}
+        run: node scripts/check-control.mjs

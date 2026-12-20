@@ -1,3 +1,5 @@
+import {UpdateNotice} from './app-update.jsx';
+import ControlAnnouncement from './control-center.jsx';
 
 
 import React from 'react';
@@ -15,6 +17,8 @@ const light=e=>{if(document.documentElement.dataset.prismFlashlight==='true'){do
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />
+    <ControlAnnouncement />
+    <UpdateNotice />
   </React.StrictMode>
 );
 

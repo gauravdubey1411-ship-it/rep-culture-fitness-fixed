@@ -31,3 +31,14 @@ html,body,#root{background:#050506!important;color:#f5f5f2}
 @media(max-height:720px){.cinematic-onboard-art{height:112px}.precision-onboarding-inner{gap:13px}.precision-onboard-form{gap:10px}.precision-field{height:48px}}
 @media(prefers-reduced-motion:reduce){.cinematic-onboard-art img,.cinematic-athlete img,.cinematic-orbit i,.cinematic-shell .cinematic-visible,.precision-stream-halo{animation:none!important;filter:none}.cinematic-spotlight{display:none}}
 html[data-prism-motion=off] :is(.cinematic-orbit i,.cinematic-onboard-art img,.cinematic-athlete img,.cinematic-visible),html[data-prism-motion=reduced] :is(.cinematic-orbit i,.cinematic-onboard-art img,.cinematic-athlete img,.cinematic-visible),html[data-prism-performance=lite] :is(.cinematic-orbit i,.cinematic-onboard-art img,.cinematic-athlete img){animation:none!important}
+.cinematic-onboard-art img{filter:saturate(.87);width:76%}
+.cinematic-athlete img{object-position:66% 24%}
+.precision-heading:has(>.scene-header){position:relative;isolation:isolate;overflow:hidden;border-radius:16px;padding:12px 8px}
+.scene-header{position:absolute;right:0;top:0;height:100%;width:54%;object-fit:cover;object-position:65% 27%;mask-image:linear-gradient(90deg,transparent 2%,#000 84%);opacity:.72;z-index:-1}
+.precision-heading:has(>.scene-header)>:not(img){text-shadow:0 1px 6px #000}
+.rep-intelligence-hero::before{content:'';position:absolute;inset:0;background:linear-gradient(#05050675,#050506ef),url('./photos/direction.webp') 70% 30%/cover;z-index:-1;pointer-events:none}
+.rep-update{position:fixed;z-index:10010;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));width:min(92vw,540px);background:#101218;border:1px solid #c6ff2e88;border-radius:18px;box-shadow:0 10px 40px #0009;display:flex;color:#fff}
+.rep-update button{padding:14px;background:transparent;text-align:left;min-width:48px;cursor:pointer}
+.rep-update button:first-child{flex:1;font-size:14px}
+.rep-update button:last-child{font-size:23px}
+.rep-update span{display:block;color:#c6ff2e;margin-top:3px}

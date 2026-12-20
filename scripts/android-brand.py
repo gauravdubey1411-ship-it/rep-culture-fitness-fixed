@@ -23,3 +23,22 @@ run=int(os.environ.get('GITHUB_RUN_NUMBER','510'))
 s=re.sub(r'\bversionCode\s+\d+',f'versionCode {10000+run}',s)
 s=re.sub(r'\bversionName\s+"[^"]+"',f'versionName "{version}"',s)
 gradle.write_text(s)
+
+# Install the local Capacitor updater before BridgeActivity builds the bridge.
+import shutil
+package=root/'java/com/repculture/app'
+activity=package/'MainActivity.java'
+java=activity.read_text()
+if 'registerPlugin(RepUpdater.class)' not in java:
+    marker='extends BridgeActivity {'
+    assert marker in java and 'onCreate(' not in java
+    activity.write_text(java.replace(marker,marker+"""
+    @Override public void onCreate(android.os.Bundle state) {
+        registerPlugin(RepUpdater.class);
+        super.onCreate(state);
+    }
+"""))
+shutil.copyfile('native/RepUpdater.java',package/'RepUpdater.java')
+s=manifest.read_text()
+if 'android.permission.REQUEST_INSTALL_PACKAGES' not in s:
+    manifest.write_text(s.replace('</manifest>', '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>'))
