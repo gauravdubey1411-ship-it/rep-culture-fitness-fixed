@@ -1,3 +1,4 @@
+import {UpdateNotice} from './app-update.jsx';
 import ControlAnnouncement from './control-center.jsx';
 
 
@@ -17,6 +18,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />
     <ControlAnnouncement />
+    <UpdateNotice />
   </React.StrictMode>
 );
 

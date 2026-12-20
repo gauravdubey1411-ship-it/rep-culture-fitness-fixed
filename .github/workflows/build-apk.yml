@@ -24,7 +24,7 @@ jobs:
           VITE_CONTROL_SUPABASE_ANON_KEY: ${{ vars.VITE_CONTROL_SUPABASE_ANON_KEY }}
         run: |
           node scripts/check-control.mjs
-          VITE_BUILD_ID="5.1.0-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}" npm run build
+          VITE_BUILD_ID="5.1.1-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}" npm run build
           node scripts/check-control.mjs dist
       - uses: actions/setup-java@v4
         with:
@@ -83,10 +83,10 @@ jobs:
         run: bash scripts/sign-release.sh
       - name: Verify signed APK and prepare checksum
         run: |
-          python3 scripts/verify-apk.py release/REP-CULTURE-5.1.0.apk
-          (cd release && sha256sum REP-CULTURE-5.1.0.apk > SHA256SUMS.txt)
+          python3 scripts/verify-apk.py release/REP-CULTURE-5.1.1.apk
+          (cd release && sha256sum REP-CULTURE-5.1.1.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: REP-CULTURE-5.1.0-APK
+          name: REP-CULTURE-5.1.1-APK
           path: release/
           if-no-files-found: error

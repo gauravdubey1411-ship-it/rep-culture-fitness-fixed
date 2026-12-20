@@ -12,7 +12,7 @@ try{
  await mkdir('visual-evidence',{recursive:true});await page.goto('http://127.0.0.1:4173');
  await page.locator('.precision-onboard-form').waitFor();
  assert.equal(await page.locator('.precision-onboarding').count(),1);
- assert.equal(await page.locator('.cinematic-onboard-art img').evaluate(i=>i.complete&&i.naturalWidth>0),true,'Athlete artwork missing');
+ assert.equal(await page.locator('.cinematic-onboard-art img').evaluate(i=>i.complete&&i.naturalWidth>=1000),true,'Athlete artwork missing');
  const accent=await page.locator('.precision-onboard-form h1 em').evaluate(e=>getComputedStyle(e).color);
  assert.equal(accent,'rgb(198, 255, 46)');assert.match(await page.locator('.rc-build-label').innerText(),/PRECISION/);
  await page.screenshot({path:'visual-evidence/01-onboarding.png',fullPage:true});
@@ -21,7 +21,14 @@ try{
  await page.locator('.precision-continue').click();
  await page.getByPlaceholder('170',{exact:true}).fill('175');await page.getByPlaceholder('55',{exact:true}).fill('70');await page.getByPlaceholder('60',{exact:true}).fill('75');
  await page.screenshot({path:'visual-evidence/02-body-metrics.png',fullPage:true});
- await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();
+ for(const scene of ['direction','equipment','lifestyle']){
+   await page.locator('.precision-continue').click();
+   const photo=page.locator('.cinematic-onboard-art img');
+   await photo.evaluate(i=>i.decode());
+   assert.ok(await photo.evaluate((i,name)=>i.src.includes(name)&&i.naturalWidth>=1000,scene));
+   await page.screenshot({path:'visual-evidence/'+scene+'.png',fullPage:true});
+ }
+ await page.locator('.precision-continue').click();
  await page.locator('.cinematic-shell').waitFor();await page.locator('.cinematic-mission').waitFor();
  await page.screenshot({path:'visual-evidence/03-dashboard.png',fullPage:true});
  for(const [tab,file] of [['Train','04-workout'],['REP AI','05-coach'],['Body Lab','06-body'],['Progress','07-progress']]){
