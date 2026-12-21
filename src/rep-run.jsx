@@ -2,11 +2,12 @@ import React,{useEffect,useRef,useState} from 'react';
 import {Geolocation} from '@capacitor/geolocation';
 import {Capacitor} from '@capacitor/core';
 import {assessFix,splitRoute,GAP_MS} from './gps-recovery.js';
+import {runLive} from './rep-live.jsx';
 import {feedback,announceBeta,stopAudio} from './rep-feedback.js';
 export {distanceMetres} from './gps-recovery.js';
 const clock=s=>{s=Math.max(0,Math.floor(s));return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')};
-export default function RunPanel({runs=[],onSave,onClose,onShare,haptics=true,audio=false}){
- const [mode,setMode]=useState('Outdoor run'),[status,setStatus]=useState('idle'),[error,setError]=useState(''),[metres,setMetres]=useState(0),[seconds,setSeconds]=useState(0),[points,setPoints]=useState([]),[signal,setSignal]=useState('Waiting'),[summary,setSummary]=useState(null);
+export default function RunPanel({runs=[],onSave,onClose,onShare,haptics=true,audio=false,initialMode='Outdoor run',notifications=false}){
+ const [mode,setMode]=useState(initialMode),[status,setStatus]=useState('idle'),[error,setError]=useState(''),[metres,setMetres]=useState(0),[seconds,setSeconds]=useState(0),[points,setPoints]=useState([]),[signal,setSignal]=useState('Waiting'),[summary,setSummary]=useState(null);
  const runtime=useRef({status:'idle',id:null,epoch:0,started:0,elapsed:0,metres:0,points:[],last:null,lastSignal:0,gaps:0,lastKm:0,mode:'Outdoor run'});
  const r=runtime.current;
  const stopWatch=()=>{r.epoch++;const id=r.id;r.id=null;if(id!==null)Geolocation.clearWatch({id}).catch(()=>{})};
@@ -44,6 +45,8 @@ export default function RunPanel({runs=[],onSave,onClose,onShare,haptics=true,au
  const finish=()=>{if(r.status!=='paused'&&r.status!=='running')return;pause();if(r.elapsed<5){setError('Record at least 5 seconds before saving.');return}if(mode!=='Treadmill'&&r.metres===0){setError('No usable GPS distance recorded. Resume outdoors or discard.');return}if(r.status==='saved')return;const entry={id:globalThis.crypto?.randomUUID?.()||String(Date.now()),date:new Date().toISOString(),mode,seconds:Math.round(r.elapsed),metres:Math.round(r.metres),points:[...r.points],gpsGaps:r.gaps};r.status='saved';setStatus('saved');onSave(entry);setSummary(entry);feedback('success',haptics);announceBeta('Activity saved',audio)};
  const close=()=>{if(r.status!=='idle'&&r.status!=='saved'&&!window.confirm('Discard this unsaved activity?'))return;stopWatch();onClose()};
  useEffect(()=>{const visibility=()=>{if(document.hidden&&r.status==='running')pause()};document.addEventListener('visibilitychange',visibility);return()=>document.removeEventListener('visibilitychange',visibility)},[]);
+ useEffect(()=>{if(!notifications||!['running','paused'].includes(status)){void runLive(false,'','');return}void runLive(true,'REP RUN · '+mode,(status==='paused'?'Paused · ':'')+(metres/1000).toFixed(2)+' km · '+clock(seconds))},[notifications,status,mode,Math.floor(seconds/15)]);
+ useEffect(()=>()=>{void runLive(false,'','')},[]);
  const pace=metres>0?(()=>{const s=Math.max(0,Math.round(seconds/(metres/1000)));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')})():'—';
  const bounds=points.reduce((b,p)=>({minLat:Math.min(b.minLat,p.lat),maxLat:Math.max(b.maxLat,p.lat),minLon:Math.min(b.minLon,p.lon),maxLon:Math.max(b.maxLon,p.lon)}),{minLat:Infinity,maxLat:-Infinity,minLon:Infinity,maxLon:-Infinity});
  const routes=splitRoute(points).map(segment=>segment.map(p=>[10+280*(p.lon-bounds.minLon)/Math.max(.00001,bounds.maxLon-bounds.minLon),140-130*(p.lat-bounds.minLat)/Math.max(.00001,bounds.maxLat-bounds.minLat)].join(',')).join(' '));
