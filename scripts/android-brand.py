@@ -37,3 +37,7 @@ run=int(os.environ.get('GITHUB_RUN_NUMBER','510'))
 s=re.sub(r'\bversionCode\s+\d+',f'versionCode {10000+run}',s)
 s=re.sub(r'\bversionName\s+"[^"]+"',f'versionName "{version}"',s)
 gradle.write_text(s)
+
+# Native steps are installed into the generated Capacitor project.
+import runpy
+runpy.run_path('scripts/android-steps.py',run_name='__main__')
