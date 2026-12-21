@@ -259,3 +259,70 @@ html[data-prism-performance=lite] .reference-shell .reference-floating-dock{back
 .precision-onboarding .birth .days small,.precision-onboarding .birth .dob-summary{color:#526673!important}
 @media(max-width:350px){.reference-calendar-sheet{padding:14px!important}.reference-calendar-card{padding:10px}.reference-calendar-grid .reference-calendar-date{min-height:46px}.reference-calendar-date>span{width:34px;height:34px}}
 @media(prefers-reduced-motion:reduce){.reference-calendar-date>span{transition:none}}
+
+/* Shared route surfaces. Keep recording, dialogs and the dock independently themed. */
+html[data-theme] .rc-shell.reference-shell[data-page]{
+ --ref-edge:rgba(255,255,255,.23);--ref-glow:rgba(136,189,218,.17);
+ background:radial-gradient(ellipse 105% 440px at 4% 0,#294250,transparent 84%),radial-gradient(ellipse 90% 520px at 100% 600px,#382f29,transparent 80%),#0b0d10!important;
+ font-variant-numeric:tabular-nums
+}
+.reference-shell[data-page]>.w-full{padding-inline:clamp(14px,5vw,24px)!important;padding-bottom:calc(136px + env(safe-area-inset-bottom))!important}
+.reference-shell[data-page] .prism-header{background:linear-gradient(120deg,#1c2633e8,#0b1018d9)!important;border-color:var(--ref-edge);box-shadow:inset 0 1px #ffffff19,0 6px 22px #0002}
+.reference-shell[data-page] .prism-header .prism-icon{width:44px;height:44px;flex-shrink:0}
+.reference-shell[data-page] .prism-brand{min-width:0}
+.reference-shell[data-page] .reference-floating-dock{background:linear-gradient(120deg,#415361eb,#1b2632ed 56%,#383739e6)!important;box-shadow:inset 0 1px 2px #ffffff8c,inset 0 -2px 6px #ffffff1c,0 8px 24px #0a142547!important}
+.reference-shell[data-page] .reference-daily-hero{min-height:clamp(354px,45dvh,460px);border:1px solid #ffffff40}
+.reference-shell[data-page] .reference-daily-pills>button{min-height:56px}
+.reference-shell[data-page] .reference-water{background:linear-gradient(155deg,#102334,#095783)!important;border:1px solid #c5edff55;color:white!important}
+.reference-shell[data-page] .reference-water-hero{background:radial-gradient(ellipse at 76% 12%,#65cfff42,transparent 66%);min-height:215px}
+.reference-shell[data-page] .reference-water-fill{background:linear-gradient(175deg,#6ae4ff 0,#138ccd 14%,#064974 83%);box-shadow:inset 0 2px 12px #d9ffff88}
+.reference-shell[data-page] .reference-water-copy{color:white!important;text-shadow:0 2px 6px #002234}
+.reference-shell[data-page] .reference-water-actions button{min-height:46px}
+.reference-shell[data-page] .rep-intelligence-hero{background:radial-gradient(ellipse at 50% 26%,#314962 0%,#101b29 45%,#0b1019 90%)!important;border:1px solid #ffffff38}
+.reference-shell[data-page] .reference-ai-orb{box-shadow:inset 4px 6px 12px #fff6,inset -9px -12px 30px #66beff66,0 0 38px #6cc9ff42,0 0 2px white}
+.reference-shell[data-page] .rep-topic{border-radius:23px!important;background:linear-gradient(145deg,#354655cc,#18212c)!important;border:1px solid #ffffff30!important}
+.reference-shell[data-page] .rep-topic svg{color:#a2ffb8!important}
+.reference-shell[data-page] .rep-profile-hero{background:radial-gradient(ellipse at 50% 0,#52748166,transparent 70%),linear-gradient(145deg,#1c2633,#0b0d10)!important}
+.reference-shell[data-page] .reference-body-tabs button,.reference-shell[data-page] .prism-muscles button,.reference-shell[data-page] .prism-line button{min-height:44px}
+.reference-body [aria-label="Interactive 3D muscle groups"]{background:radial-gradient(ellipse at 50% 45%,#3b5161,#172430 62%,#0c151d);border-radius:24px;box-shadow:inset 0 1px #ffffff33;margin:12px 0}
+html[data-theme] .rc-shell.reference-shell:is([data-page=workout],[data-page=fuel],[data-page=progress]){
+ background:radial-gradient(ellipse 120% 500px at 92% 0%,#e5edf3,transparent 90%),linear-gradient(145deg,#f4f3f6,#ece9e6 840px,#eceff3)!important
+}
+html .reference-shell[data-page] :is(.precision-workout,.reference-fuel,.pearl-progress){
+ --text-primary:#101922;--text-secondary:#334353;--text-muted:#50606f;--border:#162a401f;--border-strong:#162a4038;--surface:#ffffffd9;--surface-soft:#e6ebf0;--accent:#126b65;--accent-ink:white;color:#101922!important;color-scheme:light
+}
+html .reference-shell[data-page] :is(.precision-workout,.pearl-progress) .glass-panel,
+html .reference-shell[data-page] .reference-fuel .reference-pearl{
+ background:linear-gradient(140deg,#fffffffa,#f7f8fbd9 65%,#f0f3f5eb)!important;color:#142330!important;
+ border:1px solid #fff!important;border-radius:26px!important;box-shadow:inset 0 -1px 1px #1726350c,0 7px 22px #152b4010!important;backdrop-filter:none!important
+}
+html .reference-shell[data-page] :is(.precision-workout,.pearl-progress) .glass-soft,
+html .approved-onboarding .identity-options button[aria-pressed=false]{
+ background:linear-gradient(145deg,#fff,#e8edf1)!important;color:#132331!important;border:1px solid #20374e25!important;box-shadow:0 2px 6px #152a4010!important
+}
+html .reference-shell[data-page] :is(.precision-workout,.pearl-progress) .btn-accent,
+html .approved-onboarding .identity-options button[aria-pressed=true]{
+ background:linear-gradient(145deg,#344551,#0e1923)!important;color:white!important;box-shadow:0 4px 12px #14233226!important
+}
+html .approved-onboarding button.identity-skip{min-height:44px;color:#394c5e!important;opacity:1!important}
+html .reference-shell[data-page] :is(.precision-workout,.pearl-progress,.reference-fuel) :is(.precision-heading,.reference-page-title) :is(h1,h2,em){color:#102334!important;text-shadow:none!important}
+html .reference-shell[data-page] :is(.precision-workout,.pearl-progress,.reference-fuel) :is(.precision-heading,.reference-page-title) :is(span,p,small,.precision-kicker){color:#475c6a!important;opacity:1!important}
+html .reference-shell[data-page] :is(.pearl-progress,.precision-workout) .glass-panel :is(h2,h3,h4,strong){color:#102330!important}
+html .reference-shell[data-page] :is(.pearl-progress,.precision-workout) .glass-panel :is([class*="text-white"],[class*="text-gray"],[class*="text-zinc"]):not(.btn-accent){color:#415563!important}
+html .reference-shell[data-page] :is(.pearl-progress,.precision-workout) .glass-panel svg.lucide{color:#17685d}
+html .reference-shell[data-page] .precision-workout .precision-run-summary{background:linear-gradient(115deg,#334658,#14212e)!important;color:white!important;border-radius:20px;padding-block:14px}
+html .reference-shell[data-page] .precision-workout .precision-run-summary :is(small,strong){color:white!important}
+html .reference-shell[data-page] .precision-workout .precision-exercise{padding:clamp(10px,3.5vw,18px)!important}
+html .reference-shell[data-page] .precision-exercise [class*="grid-cols-[26px"]{grid-template-columns:24px minmax(0,1fr) minmax(43px,1.25fr) minmax(40px,1fr) 46px 44px!important;gap:4px!important;padding-inline:0!important}
+html .reference-shell[data-page] .precision-exercise :is(input,select,button){min-height:44px;min-width:0}
+html .reference-shell[data-page] .precision-exercise :is(input,select){font-size:14px!important;padding-inline:1px!important;color:#112335!important}
+html .reference-shell[data-page] .precision-set-complete{background:#d8f4e6!important;color:#114734!important}
+html .reference-shell[data-page] .precision-exercise .precision-check-complete{background:#126950!important;color:white!important}
+html .reference-shell[data-page] .precision-exercise .precision-check-complete svg{color:white!important}
+.reference-shell[data-page] :is(button,input,select):focus-visible{outline:3px solid #388dce!important;outline-offset:3px}
+@media(max-width:355px){
+ .reference-shell[data-page]>.w-full{padding-inline:12px!important}
+ .reference-shell[data-page] .prism-brand small{display:none}
+ .reference-shell[data-page] .prism-brand h1{font-size:13px!important}
+}
+@media(prefers-reduced-motion:reduce){.reference-shell *,.approved-onboarding *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

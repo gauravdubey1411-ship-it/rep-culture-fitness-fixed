@@ -2001,7 +2001,7 @@ function AthleteApp({account,storageKey}) {
   // ============================================================================
 
   return (
-    <div className="rc-shell cinematic-shell reference-shell flex justify-center" data-build={BUILD_LABEL}><LightStream/><MotionSurface/>
+    <div className="rc-shell cinematic-shell reference-shell flex justify-center" data-page={tab} data-build={BUILD_LABEL}><LightStream/><MotionSurface/>
       <Toast message={toast} />
       {storageError&&<div className="rc-storage-warning" role="alert">Unable to save locally. Keep the app open and export a backup before closing.</div>}
 
@@ -2346,7 +2346,7 @@ function AthleteApp({account,storageKey}) {
                         <button
                           onClick={() => removeSetFromRow(row.rowId, s.id)}
                           className="text-[11px] font-semibold tabular-nums text-center opacity-75 hover:opacity-100"
-                          title="Tap to remove set"
+                          aria-label={"Remove set "+(idx+1)} title="Tap to remove set"
                         >
                           {idx + 1}
                         </button>
@@ -2674,7 +2674,7 @@ function AthleteApp({account,storageKey}) {
         {tab==='body'&&<main className="animate-enter"><BodyLab profile={state.profile} history={state.history} db={EXERCISE_MAP} onTick={()=>feedback('selection',haptics)} logs={state.bodyLogs||[]} onSave={log=>setState(p=>({...p,bodyLogs:[log,...(p.bodyLogs||[])]}))}/></main>}
         {/* ===================== TAB 4: PROGRESS ===================== */}
         {tab === 'progress' && (
-          <main className="space-y-4 animate-enter"><PrecisionHeading kicker="05 / PERFORMANCE" first="Progress" accent="." subtitle="Compounding over time."/><ActivityOverview history={state.history}/>
+          <main className="space-y-4 animate-enter pearl-progress"><PrecisionHeading kicker="05 / PERFORMANCE" first="Progress" accent="." subtitle="Compounding over time."/><ActivityOverview history={state.history}/>
             <ReadinessTrend entries={state.readinessEntries||{}} onCheck={()=>setCheckOpen(true)}/>
             <WeightTrend logs={state.bodyLogs||[]} profile={state.profile} onLog={()=>setTab("body")}/>
             <RecentMilestones history={state.history} db={EXERCISE_MAP} unit={state.profile.unit}/>
