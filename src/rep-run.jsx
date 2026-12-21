@@ -34,7 +34,7 @@ import {
   formatPace,
   marathonProgress,
 } from "./run-draft.js";
-import { assessFix, distanceMetres, GAP_MS, replayNativeSegment } from "./gps-recovery.js";
+import { assessFix, distanceMetres, GAP_MS, replayNativeSegment, splitRoute } from "./gps-recovery.js";
 import { SceneImage } from "./rep-visuals.jsx";
 import { runLive } from "./rep-live.jsx";
 import { feedback, announceBeta, stopAudio } from "./rep-feedback.js";
@@ -527,7 +527,7 @@ export default function RunPanel({
         {summary.gpsGaps > 0 && (
           <p>GPS gaps: {summary.gpsGaps}. Missing distance excluded.</p>
         )}
-        <button className="run-pill run-primary" onClick={onClose}>✓ Done · Activity saved</button>
+        <button className="run-pill run-primary" aria-label="Done" onClick={onClose}>✓ Done · Activity saved</button>
         <button className="run-pill" onClick={() => onShare(summary)}>
           Create social card
         </button>
@@ -726,7 +726,7 @@ export default function RunPanel({
           {visibleRuns.length===0&&<small>No activities for this filter yet.</small>}
           {visibleRuns.map((x) => (
             <details key={x.id} className="run-card">
-              <summary className="history-row"><Activity size={25}/><div><strong>{x.mode==="Treadmill"?clock(x.seconds):(x.metres/1000).toFixed(2)+" km"}</strong><small>{x.mode} · {new Date(x.date).toLocaleDateString()} · {formatPace(x.metres,x.seconds)} /km</small></div><ChevronRight size={18}/></summary>
+              <summary className="history-row"><RouteThumbnail points={x.points}/><div><strong>{x.mode==="Treadmill"?clock(x.seconds):(x.metres/1000).toFixed(2)+" km"}</strong><small>{x.mode} · {new Date(x.date).toLocaleDateString()} · {formatPace(x.metres,x.seconds)} /km</small></div><ChevronRight size={18}/></summary>
               {x.points?.length > 0 && <HistoryMap points={x.points} />}
             </details>
           ))}
@@ -745,4 +745,11 @@ function HistoryMap({ points }) {
       View route
     </button>
   );
+}
+
+function RouteThumbnail({points}){
+ if(!Array.isArray(points)||points.length<2)return <Activity size={25}/>;
+ const [x0,y0,x1,y1]=points.reduce(([a,b,c,d],p)=>[Math.min(a,p.lon),Math.min(b,p.lat),Math.max(c,p.lon),Math.max(d,p.lat)],[Infinity,Infinity,-Infinity,-Infinity]);
+ const span=Math.max(x1-x0,y1-y0,0.00001);
+ return <svg className="history-trace" viewBox="0 0 44 44" aria-label="Recorded route outline">{splitRoute(points).filter(s=>s.length>1).map((s,i)=><polyline key={i} points={s.map(p=>[5+34*(p.lon-x0)/span,39-34*(p.lat-y0)/span].join(",")).join(" ")} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>)}</svg>;
 }
