@@ -6,8 +6,8 @@ const server=spawn('python3',['-m','http.server','4173','--bind','127.0.0.1','--
 let browser;
 try{
  for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:4173')).ok)break}catch{}await new Promise(r=>setTimeout(r,200));}
- browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+ browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,reducedMotion:'reduce',permissions:['geolocation'],geolocation:{latitude:17.4,longitude:78.4,accuracy:8}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await mkdir('visual-evidence',{recursive:true});await page.goto('http://127.0.0.1:4173');
  // Verify the shipped authentication gate before using isolated test fixtures.
@@ -48,6 +48,15 @@ try{
  await page.screenshot({path:'visual-evidence/03-dashboard.png',fullPage:true});
  await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
  await page.getByRole('heading',{name:'Run. Track. Improve.'}).waitFor();
+ // Test-only device position; the map style and tiles are real network resources.
+ await page.getByRole('button',{name:'Enable GPS',exact:true}).click();
+ await page.getByRole('button',{name:/GPS ±/}).waitFor({timeout:30000});
+ await page.locator('[data-map-ready="true"] canvas.maplibregl-canvas').waitFor({timeout:60000});
+ await page.getByRole('button',{name:'Recenter map'}).click();
+ await page.getByRole('button',{name:'Tilt map'}).click();
+ await page.getByRole('button',{name:'Expand map'}).click();
+ await page.getByRole('button',{name:'Shrink map'}).click();
+ await page.screenshot({path:'visual-evidence/06-real-map.png',fullPage:true});
  await page.getByRole('button',{name:'Cycle',exact:true}).click();
  assert.equal(await page.getByRole('button',{name:'Cycle',exact:true}).getAttribute('aria-pressed'),'true');
  await page.getByRole('button',{name:'Treadmill',exact:true}).click();
