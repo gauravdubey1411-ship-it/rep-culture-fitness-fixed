@@ -146,14 +146,14 @@ function Scale({
   const drag = useRef(),
     ratio = imperial ? (height ? 1 / 2.54 : 2.20462262) : 1;
   const display = Number(value) * ratio,
-    step = height ? 1 : 0.1,
+    step = 0.1,
     max = height ? 260 : 500;
   const put = (n) => change(+Math.max(1, Math.min(max, n / ratio)).toFixed(2));
-  const n = height ? Math.round(display) : +display.toFixed(1);
+  const n = +display.toFixed(1);
   return (
-    <div className={"scale fit-panel " + (height ? "vertical" : "")}>
+    <div className={"scale fit-panel " + (height ? "height-scale" : "weight-scale")}>
       <b>{title}</b>
-      <div className="units">
+      <div className="units scale-unit-options">
         {(height ? ["cm", "ft"] : ["kg", "lb"]).map((u, i) => (
           <button
             key={u}
@@ -187,11 +187,7 @@ function Scale({
         />
         {height ? (imperial ? "in" : "cm") : imperial ? "lb" : "kg"}
       </div>
-      {height && imperial && (
-        <small>
-          {Math.floor(n / 12)} ft {n % 12} in
-        </small>
-      )}
+      {height && value!=="" && <small className="measure-conversion">{Math.floor(Math.round(Number(value)/2.54)/12)}′ {Math.round(Number(value)/2.54)%12}″{imperial?` · ${Number(value).toFixed(1)} cm`:""}</small>}
       <div
         className="ticks"
         role="slider"
@@ -209,7 +205,7 @@ function Scale({
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = {
-            origin: height ? e.clientY : e.clientX,
+            origin: e.clientX,
             n: n || Number(placeholder) * ratio,
             ticks: 0,
             lastHaptic: 0,
@@ -218,8 +214,8 @@ function Scale({
         onPointerMove={(e) => {
           if (!drag.current || !e.currentTarget.hasPointerCapture(e.pointerId))
             return;
-          const diff = drag.current.origin - (height ? e.clientY : e.clientX);
-          const ticks = Math.round(diff / (height ? 18 : 6));
+          const diff = drag.current.origin - (e.clientX);
+          const ticks = Math.round(diff / 6);
           if (ticks === drag.current.ticks) return;
           drag.current.ticks = ticks;
           put(drag.current.n + ticks * step);
@@ -233,8 +229,8 @@ function Scale({
         onPointerCancel={() => (drag.current = null)}
         onLostPointerCapture={() => (drag.current = null)}
       >
-        {Array.from({ length: height ? 9 : 3 }, (_, i) => {
-          const val = n + (height ? 4 - i : i - 1);
+        {Array.from({ length: 5 }, (_, i) => {
+          const val = Math.round(n) + i - 2;
           return (
             <span key={i}>{val > 0 && val <= max * ratio ? val : "·"}</span>
           );
@@ -255,12 +251,13 @@ function Scale({
   );
 }
 export function Baseline({ draft, update }) {
-  const [feet, setFeet] = useState(false),
-    [lb, setLb] = useState(false);
+  const [imperial, setImperial] = useState(false);
+  const feet=imperial, lb=imperial, setFeet=setImperial, setLb=setImperial;
   const delta =
     (draft.targetBodyWeightKg - draft.bodyWeightKg) * (lb ? 2.20462262 : 1);
   return (
     <>
+      <div className="units baseline-units"><button aria-pressed={!imperial} onClick={()=>setImperial(false)}>Metric (cm / kg)</button><button aria-pressed={imperial} onClick={()=>setImperial(true)}>Imperial (ft/in / lb)</button></div>
       <div className="baseline">
         {["heightCm", "bodyWeightKg", "targetBodyWeightKg"].map((k, i) => (
           <Scale
