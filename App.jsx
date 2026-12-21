@@ -15,7 +15,7 @@ import {LightStream, PrecisionHeading, ActivityOverview, RestDial, WorkoutArtwor
 import {CinematicOnboardingArt, MotionSurface, BUILD_LABEL} from './src/cinematic.jsx';
 import {progressionAdvice,recoveryAdvice} from './src/local-coach.js';
 import {remainingSeconds,validSet,workoutStreak,validateDraft,validateBackup} from './src/reliability.js';
-import { Menu, Scan } from 'lucide-react';
+import { Menu, Scan, Footprints } from 'lucide-react';
 import { ChromeMark, PrismSplash, SideMenu, BodyLab, TrainingCalendar, Hydration, applyPrism, DEFAULT_PRISM, SplitEditor } from './src/prism.jsx';
 import {
   Home,
@@ -2013,7 +2013,7 @@ function AthleteApp({account,storageKey}) {
   const completedSetCount=sessionRows.reduce((n,r)=>n+r.sets.filter(s=>s.done).length,0);
   const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-(weekStart.getDay()+6)%7);
   const weekCount=state.history.filter(h=>Date.parse(h.date)>=weekStart.getTime()).length;
-  useLiveSurfaces({uid:account.session.user.id,widgets:!!liveOptions.widgets&&state.onboardingCompleted,notifications:!!liveOptions.notifications,session:sessionActive?sessionStartMs:0,deadline:restDeadline,title:'REP LIFT · '+activeDay.name,detail:(EXERCISE_MAP[currentRow?.exerciseId]?.name||'Workout')+' · '+completedSetCount+' sets logged',training:activeDay.name,trainingDetail:activeDay.items.length+' exercises · Next session',nutrition:Math.round(macroTotals.calories)+' / '+state.profile.calorieTarget+' kcal',nutritionDetail:Math.round(macroTotals.protein)+' g protein · Last saved',week:weekCount+' sessions',onRoute:action=>{if(!state.onboardingCompleted)return;const route=action.route;if(['workout','rest_add','rest_skip'].includes(route)){setTab('workout');if(sessionActive&&action.session===sessionStartMs&&action.deadline===restDeadline&&restDeadline>Date.now()){if(route==='rest_add')adjustRest(15);if(route==='rest_skip')stopRest()}}else if(['run','walk','sprint'].includes(route)){if(!showRun){setRunInitialMode(route==='walk'?'Walking':route==='sprint'?'Sprint':'Outdoor run');setShowRun(true)}}else if(route==='nutrition'){setTab('home');setShowMealModal(true)}else if(route==='progress')setTab('progress')}});
+  useLiveSurfaces({uid:account.session.user.id,widgets:!!liveOptions.widgets&&state.onboardingCompleted,notifications:!!liveOptions.notifications,session:sessionActive?sessionStartMs:0,deadline:restDeadline,title:'REP LIFT · '+activeDay.name,detail:(EXERCISE_MAP[currentRow?.exerciseId]?.name||'Workout')+' · '+completedSetCount+' sets logged',training:activeDay.name,trainingDetail:activeDay.items.length+' exercises · Next session',nutrition:Math.round(macroTotals.calories)+' / '+state.profile.calorieTarget+' kcal',nutritionDetail:Math.round(macroTotals.protein)+' g protein · Last saved',week:weekCount+' sessions',onRoute:action=>{if(!state.onboardingCompleted)return;const route=action.route;if(['workout','rest_add','rest_skip'].includes(route)){setTab('workout');if(sessionActive&&action.session===sessionStartMs&&action.deadline===restDeadline&&restDeadline>Date.now()){if(route==='rest_add')adjustRest(15);if(route==='rest_skip')stopRest()}}else if(['run','walk','sprint'].includes(route)){if(!showRun){setRunInitialMode(route==='walk'?'Walking':route==='sprint'?'Sprint':'Outdoor run');setShowRun(true);setTab('run')}}else if(route==='nutrition'){setTab('home');setShowMealModal(true)}else if(route==='progress')setTab('progress')}});
   if(state.storageReadError)return <div className="rc-shell p-5"><section className="glass-panel p-5 rounded-2xl max-w-lg mx-auto"><h1 className="text-xl font-bold">Local data could not be read</h1><p className="text-sm mt-3">Your stored record has not been overwritten. Save a copy before resetting.</p><button className="btn-accent prism-wide" onClick={()=>{try{const raw=localStorage.getItem(storageKey);if(raw===null){showToast('No readable record');return}const u=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='rep-culture-recovery.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch{showToast('Storage access failed')}}}>Export recovery copy</button><button className="glass-soft prism-wide" onClick={()=>location.reload()}>Retry reading data</button><button className="glass-soft prism-wide" onClick={()=>{if(confirm('Erase the unreadable local record? This cannot be undone.'))setState(getDefaultState())}}>Reset local data</button><Toast message={toast}/></section></div>;
   if (splash && state.prism?.motion!=='off' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) return <PrismSplash onSkip={()=>setSplash(false)}/>;
   if (!state.onboardingCompleted) {
@@ -2046,14 +2046,10 @@ function AthleteApp({account,storageKey}) {
         <BottomSheet open={splitEditorOpen} title="Custom split editor" onClose={()=>setSplitEditorOpen(false)}>{splitEditorOpen&&<SplitEditor split={state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
 
-        <BottomSheet open={showRun} title="REP RUN" onClose={()=>{if(window.confirm('Close the running screen? Your recorded activity can be recovered when reopened.'))setShowRun(false)}}>{showRun&&<RunPanel draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setShareEdition('run');setShareRoute(false);setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>{setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}));void account.report('run')}} onClose={()=>setShowRun(false)}/>}</BottomSheet>
+        <main className="rep-run-page" style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<RunPanel draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShareRoute(false);setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>{setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}));void account.report('run')}} onClose={()=>{setShowRun(false);setTab("home")}}/>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
           <main className="space-y-4 animate-enter">
-            <AthleteHero profile={state.profile} weekCount={weekCount} streak={currentStreak} onProgress={()=>setTab('progress')}/>
-            <section className="glass-panel rounded-3xl p-3 grid grid-cols-2 gap-2"><button className="glass-soft rounded-xl p-3 text-left" onClick={()=>{setRunInitialMode('Outdoor run');setShowRun(true)}}><strong>REP RUN</strong><p className="text-xs text-white/60">Track a run or walk</p></button><button className="glass-soft rounded-xl p-3 text-left" onClick={startBodyweight}><strong>REP ATHLETICS</strong><p className="text-xs text-white/60">Zero-equipment plan</p></button></section>
-            <RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>
-            
             <section className="glass-panel rounded-[28px] p-5 prism-mission cinematic-mission"><WorkoutArtwork/><p className="precision-ready"><span/> {sessionActive?"IN SESSION":"NEXT SESSION"}</p>
               <div className="flex items-center justify-between text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                 <span className="uppercase tracking-[0.12em]">Up Next · {state.split.name}</span>
@@ -2116,6 +2112,10 @@ function AthleteApp({account,storageKey}) {
                 </button>
               </div>
             </section>
+            <AthleteHero profile={state.profile} weekCount={weekCount} streak={currentStreak} onProgress={()=>setTab('progress')}/>
+            <section className="glass-panel rounded-3xl p-3 grid grid-cols-2 gap-2"><button className="glass-soft rounded-xl p-3 text-left" onClick={()=>{setRunInitialMode('Outdoor run');setShowRun(true)}}><strong>REP RUN</strong><p className="text-xs text-white/60">Track a run or walk</p></button><button className="glass-soft rounded-xl p-3 text-left" onClick={startBodyweight}><strong>REP ATHLETICS</strong><p className="text-xs text-white/60">Zero-equipment plan</p></button></section>
+            <RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>
+            
 
             <DashboardMetrics totals={macroTotals} profile={state.profile} streak={currentStreak} history={state.history}/>
             <ActivityOverview history={state.history}/>
@@ -3126,19 +3126,19 @@ function AthleteApp({account,storageKey}) {
           className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[436px]"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
-          <div className="glass-dock rounded-[26px] p-1.5 grid grid-cols-5 gap-1 prism-dock" style={{"--dock-index":Math.max(0,["home","workout","ai","body","progress"].indexOf(tab))}}>{tab!=="profile"&&<span className="prism-dock-lens" aria-hidden="true"/>}
+          <div className="glass-dock rounded-[26px] p-1.5 grid grid-cols-5 gap-1 prism-dock" style={{"--dock-index":Math.max(0,["home","workout","run","ai","progress"].indexOf(tab))}}>{tab!=="profile"&&<span className="prism-dock-lens" aria-hidden="true"/>}
             {[
               { id: 'home', label: 'Today', Icon: Home },
               { id: 'workout', label: 'Train', Icon: Dumbbell },
+              { id: 'run', label: 'Run', Icon: Footprints },
               { id: 'ai', label: 'REP AI', Icon: Sparkles },
-              { id: 'body', label: 'Body Lab', Icon: Scan },
               { id: 'progress', label: 'Progress', Icon: TrendingUp }
             ].map(({ id, label, Icon }) => {
               const active = tab === id;
               return (
                 <button
                   key={id}
-                  onClick={() => {setTab(id);window.scrollTo({top:0,behavior:'auto'})}}
+                  onClick={() => {setTab(id);if(id==='run')setShowRun(true);window.scrollTo({top:0,behavior:'auto'})}}
                   className={`h-12 rounded-[20px] flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${
                     active ? 'prism-selected' : ''
                   }`}
