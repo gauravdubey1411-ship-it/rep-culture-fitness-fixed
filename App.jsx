@@ -383,6 +383,7 @@ const epley1RM = (weightKg, reps) => {
 
 function recommendTrainingSplit(daysAvailable, goal, priority, experience = 'Intermediate', flexibility = 'Flexible', sessionLength = '60', preferredSplit = 'Auto', equipment = EQUIPMENT_LIST) {
   const days = Math.min(6, Math.max(3, Number(daysAvailable) || 4));
+  if(equipment.length===1&&equipment[0]==='Bodyweight'){const split=buildSplitFromPreset('bodyweight3',experience==='Beginner'?2:null);return {...adaptEquipment(split,equipment),recommendationReason:'Three equipment-free strength sessions with recovery between them. Loaded pulling is limited without equipment; prone shoulder work is not a full substitute.',priority,flexibility,experience,sessionLength:Number(sessionLength)||60,rirTarget:'2–3 RIR'};}
   let presetId = days <= 3 ? 'fb3' : days === 4 ? 'ul4' : days === 5 ? 'ul5' : 'ppl6';
   if (days === 6 && (goal === 'Aesthetic physique' || priority === 'Arms' || priority === 'Chest' || priority === 'Shoulders')) presetId = 'hybrid6';
   if (preferredSplit !== 'Auto') {
@@ -1111,6 +1112,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
                 </p>
               </div>
 
+              <button type="button" className="glass-soft w-full rounded-xl p-3 text-sm" onClick={()=>setEquipment(['Bodyweight'])}>No equipment — bodyweight only</button>
               <div className="flex flex-wrap gap-2">
                 {EQUIPMENT_LIST.map(item => (
                   <button
