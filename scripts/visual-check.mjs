@@ -24,6 +24,16 @@ try{
  await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();
  await page.locator('.cinematic-shell').waitFor();await page.locator('.cinematic-mission').waitFor();
  await page.screenshot({path:'visual-evidence/03-dashboard.png',fullPage:true});
+ await page.getByRole('button',{name:/REP RUN Track a run or walk/i}).click();
+ await page.getByRole('heading',{name:'Go further.'}).waitFor();
+ await page.locator('select').filter({has:page.locator('option',{hasText:'Treadmill'})}).selectOption('Treadmill');
+ await page.getByRole('button',{name:'Start',exact:true}).click();
+ await page.waitForTimeout(5500);
+ await page.getByRole('button',{name:'Finish & save'}).click();
+ await page.getByRole('heading',{name:'Go further.'}).waitFor({state:'hidden'});
+ await page.getByRole('button',{name:/REP RUN Track a run or walk/i}).click();
+ await page.getByText('Treadmill',{exact:true}).last().waitFor();
+ await page.locator('section').filter({has:page.getByRole('heading',{name:'Go further.'})}).getByRole('button',{name:'Close',exact:true}).click();
  for(const [tab,file] of [['Train','04-workout'],['REP AI','05-coach'],['Body Lab','06-body'],['Progress','07-progress']]){
    await page.locator('nav').getByRole('button',{name:tab,exact:true}).click();
    await page.waitForTimeout(250);await page.screenshot({path:'visual-evidence/'+file+'.png',fullPage:true});
