@@ -2669,7 +2669,7 @@ function AthleteApp({account,storageKey}) {
           </main>
         )}
 
-        {tab==='body'&&<main className="animate-enter"><BodyLab profile={state.profile} logs={state.bodyLogs||[]} onSave={log=>setState(p=>({...p,bodyLogs:[log,...(p.bodyLogs||[])]}))}/></main>}
+        {tab==='body'&&<main className="animate-enter"><BodyLab profile={state.profile} history={state.history} db={EXERCISE_MAP} onTick={()=>feedback('selection',haptics)} logs={state.bodyLogs||[]} onSave={log=>setState(p=>({...p,bodyLogs:[log,...(p.bodyLogs||[])]}))}/></main>}
         {/* ===================== TAB 4: PROGRESS ===================== */}
         {tab === 'progress' && (
           <main className="space-y-4 animate-enter"><PrecisionHeading kicker="05 / PERFORMANCE" first="Progress" accent="." subtitle="Compounding over time."/><ActivityOverview history={state.history}/>
