@@ -85,6 +85,22 @@ try{
  await schedule.selectOption(original);
  await calendar.getByRole('button',{name:'Close modal',exact:true}).click();
 
+ // Exercise the actual WebGL renderer and its accessible muscle controls.
+ await page.getByRole('button',{name:'Open menu',exact:true}).click();
+ await page.getByRole('button',{name:'Body Lab',exact:true}).click();
+ const lab=page.locator('.reference-body');
+ const figure=lab.locator('canvas');
+ await figure.waitFor({state:'visible'});
+ await lab.getByRole('button',{name:'side',exact:true}).click();
+ await page.screenshot({path:'visual-evidence/03c-body-side.png',fullPage:true});
+ await lab.getByRole('button',{name:'Hamstrings',exact:true}).click();
+ await lab.getByRole('heading',{name:'Hamstrings',exact:true}).waitFor();
+ await lab.getByRole('button',{name:'Recovery',exact:true}).click();
+ await lab.getByText(/Time since training only/).waitFor();
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'Body Lab overflow');
+ await page.screenshot({path:'visual-evidence/03d-body-recovery.png',fullPage:true});
+ await lab.getByRole('button',{name:'Measurements',exact:true}).click();
+ assert.equal(await figure.count(),0,'Release the 3D canvas on exit');
  await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
  await page.getByRole('heading',{name:'Run. Track. Improve.'}).waitFor();
  // Test-only device position; the map style and tiles are real network resources.
