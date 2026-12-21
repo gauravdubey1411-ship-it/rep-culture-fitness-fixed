@@ -334,7 +334,9 @@ export default function RunPanel({
       return;
     }
     if (mode !== "Treadmill" && r.metres === 0) {
-      setError("No usable GPS distance recorded. Resume outdoors or discard.");
+      r.finishing=false;
+      setError("");
+      if(window.confirm("No GPS distance was recorded. Discard this run? Choose Cancel to resume and try again.")) await discard(false);
       return;
     }
     if (r.status === "saved") return;
@@ -359,9 +361,9 @@ export default function RunPanel({
     announceBeta("Activity saved", audio);
     }finally{r.finishing=false;}
   };
-  const discard = async () => {
+  const discard = async (confirmDiscard=true) => {
     if(r.finishing || r.status==="starting" || r.reconciliation) return;
-    if(!window.confirm("Discard this unfinished activity? Saved run history will be kept."))return;
+    if(confirmDiscard&&!window.confirm("Discard this unfinished activity? Saved run history will be kept."))return;
     r.finishing=true;
     setReconciling(true);
     try{
