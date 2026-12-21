@@ -5,7 +5,7 @@ import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/c
 import {resizePhoto} from './src/online-ai.js';
 import {estimateMealMacrosFromText} from './src/nutrition-engine.js';
 import RunPanel from './src/rep-run.jsx';
-import {AthleteHero,AthleteProfileHero,PerformanceRing} from './src/rep-visuals.jsx';
+import {AthleteHero,AthleteProfileHero,PerformanceRing,SceneImage} from './src/rep-visuals.jsx';
 import RepSteps,{selectStepAccount} from './src/rep-steps.jsx';
 import {clearLive,useLiveSurfaces,LivePreferences} from './src/rep-live.jsx';
 import {useRepAccount,AccountPanel} from './src/rep-account.jsx';
@@ -1223,7 +1223,7 @@ export default function App() {
   const account=useRepAccount();
   const uid=account.session?.user?.id;
   useEffect(()=>{if(account.ready){void selectStepAccount(account.registered?uid:'');if(!account.registered||!uid)void clearLive()}},[account.ready,account.registered,uid]);
-  if(!account.ready||!uid||!account.registered)return <div className="rc-shell rep-auth-shell"><LightStream/><main className="rep-auth-content"><div className="rep-auth-mark"><ChromeMark/></div><p className="prism-kicker">REP CULTURE / ATHLETE ACCESS</p><h1>More than<br/>a workout<span>.</span></h1><p className="rep-auth-intro">Your training. Your progress. Your identity.</p>{!account.ready?<p role="status">Restoring your secure session…</p>:uid?<section className="glass-panel rounded-3xl p-5 space-y-3"><h2>Complete account registration</h2><p>Connect to the internet to register your athlete account before unlocking training.</p><button className="btn-accent w-full rounded-xl p-3" onClick={account.retry}>Retry connection</button><button className="glass-soft w-full rounded-xl p-3" onClick={account.signOut}>Use another account</button>{account.message&&<p role="status">{account.message}</p>}</section>:<AccountPanel account={account}/>}</main></div>;
+  if(!account.ready||!uid||!account.registered)return <div className="rc-shell rep-auth-shell"><LightStream/><main className="rep-auth-content approved-auth"><div className="rep-auth-mark"><ChromeMark/></div><p className="prism-kicker">REP CULTURE / ATHLETE ACCESS</p><div className="approved-auth-art" aria-hidden="true"><SceneImage scene="identity" allowFallback={true}/></div><h1>More than<br/><span>a workout.</span></h1><p className="rep-auth-intro">Your training. Your progress. Your identity.</p>{!account.ready?<p role="status">Restoring your secure session…</p>:uid?<section className="glass-panel rounded-3xl p-5 space-y-3"><h2>Complete account registration</h2><p>Connect to the internet to register your athlete account before unlocking training.</p><button className="btn-accent w-full rounded-xl p-3" onClick={account.retry}>Retry connection</button><button className="glass-soft w-full rounded-xl p-3" onClick={account.signOut}>Use another account</button>{account.message&&<p role="status">{account.message}</p>}</section>:<AccountPanel account={account}/>}</main></div>;
   return <AthleteApp key={uid} account={account} storageKey={STORAGE_KEY+':'+uid}/>;
 }
 function AthleteApp({account,storageKey}) {
@@ -2016,6 +2016,7 @@ function AthleteApp({account,storageKey}) {
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
           <main className="space-y-4 animate-enter approved-dashboard">
+            <div className="approved-greeting"><h2>Good {new Date().getHours()<12?"morning":new Date().getHours()<17?"afternoon":"evening"}, {String(state.profile.name||"Athlete").trim().split(/\s+/)[0]}</h2><small>Ready to move?</small></div>
             <section className="glass-panel rounded-[28px] p-5 prism-mission cinematic-mission"><WorkoutArtwork/><p className="precision-ready"><span/> {sessionActive?"IN SESSION":"NEXT SESSION"}</p>
               <div className="flex items-center justify-between text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                 <span className="uppercase tracking-[0.12em]">Up Next · {state.split.name}</span>
