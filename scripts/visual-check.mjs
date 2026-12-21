@@ -67,7 +67,7 @@ try{
  // Regression: a zero-distance recovered run must be discardable without deleting saved history.
  await page.getByRole('button',{name:'Start without sliding',exact:true}).click();
  await page.getByRole('button',{name:'Pause',exact:true}).waitFor();
- await page.waitForTimeout(5500);
+ await page.waitForTimeout(7200);
  await page.reload();
  await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
  await page.getByRole('button',{name:'Resume',exact:true}).waitFor();
