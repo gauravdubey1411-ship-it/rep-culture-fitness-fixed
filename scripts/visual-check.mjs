@@ -30,7 +30,10 @@ try{
  await page.getByRole('button',{name:'Start',exact:true}).click();
  await page.waitForTimeout(5500);
  await page.getByRole('button',{name:'Finish & save'}).click();
- await page.getByRole('heading',{name:'Go further.'}).waitFor({state:'hidden'});
+ await page.getByRole('heading',{name:'Activity saved.'}).waitFor();
+ await page.getByRole('button',{name:'Create social card',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Done',exact:true}).click();
+ await page.getByRole('heading',{name:'Activity saved.'}).waitFor({state:'hidden'});
  await page.getByRole('button',{name:/REP RUN Track a run or walk/i}).click();
  await page.getByText('Treadmill',{exact:true}).last().waitFor();
  await page.locator('section').filter({has:page.getByRole('heading',{name:'Go further.'})}).getByRole('button',{name:'Close',exact:true}).click();
