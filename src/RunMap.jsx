@@ -44,6 +44,7 @@ export default function RunMap({
       map,
       observer;
     setOffline(false);
+    setReady(0);
     const online = () => retry((x) => x + 1);
     window.addEventListener("online", online);
     import("./run-map-engine.js")
