@@ -3095,36 +3095,18 @@ function AthleteApp({account,storageKey}) {
           </div>
         )}
 
-        {/* ===================== LIQUID GLASS 5-TAB DOCK ===================== */}
-        <nav
-          className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[436px]"
-          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-        >
-          <div className="glass-dock rounded-[26px] p-1.5 grid grid-cols-6 gap-1 prism-dock" style={{"--dock-index":Math.max(0,["home","workout","run","fuel","ai","progress"].indexOf(tab))}}>{["home","workout","run","fuel","ai","progress"].includes(tab)&&<span className="prism-dock-lens" aria-hidden="true"/>}
+        {/* Optical-glass floating dock: all six existing routes are preserved. */}
+        <nav className="fixed reference-floating-nav" aria-label="Main navigation">
+          <div className="reference-floating-dock" style={{"--dock-index":Math.max(0,["home","workout","run","fuel","ai","progress"].indexOf(tab))}} data-selected={["home","workout","run","fuel","ai","progress"].includes(tab)}>
+            <span className="reference-dock-lens" aria-hidden="true"/>
             {[
-              { id: 'home', label: 'Today', Icon: Home },
-              { id: 'workout', label: 'Train', Icon: Dumbbell },
-              { id: 'run', label: 'Run', Icon: Footprints },
-              { id: 'fuel', label: 'Fuel', Icon: Utensils },
-              { id: 'ai', label: 'REP AI', Icon: Sparkles },
-              { id: 'progress', label: 'Progress', Icon: TrendingUp }
-            ].map(({ id, label, Icon }) => {
-              const active = tab === id;
-              return (
-                <button
-                  key={id}
-                  onClick={() => {if(tab!==id)feedback('selection',haptics);setTab(id);if(id==='run')setShowRun(true);window.scrollTo({top:0,behavior:'auto'})}}
-                  className={`h-12 rounded-[20px] flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${
-                    active ? 'prism-selected' : ''
-                  }`}
-                  aria-current={active?'page':undefined}
-                  style={!active ? { color: 'var(--text-secondary)' } : undefined}
-                >
-                  <Icon className="w-[18px] h-[18px]" />
-                  <span className="text-[10px] font-semibold tracking-tight">{label}</span>
-                </button>
-              );
-            })}
+              {id:"home",label:"Today",Icon:Home},
+              {id:"workout",label:"Train",Icon:Dumbbell},
+              {id:"run",label:"Run",Icon:Footprints},
+              {id:"fuel",label:"Fuel",Icon:Utensils},
+              {id:"ai",label:"REP AI",Icon:Sparkles},
+              {id:"progress",label:"Progress",Icon:TrendingUp}
+            ].map(({id,label,Icon})=><button key={id} type="button" className="reference-dock-item" aria-label={label} aria-current={tab===id?"page":undefined} title={label} onClick={()=>{if(tab!==id)feedback("selection",haptics);setTab(id);if(id==="run")setShowRun(true);window.scrollTo({top:0,behavior:"auto"})}}><Icon size={22} strokeWidth={tab===id?2.35:1.8} aria-hidden="true"/></button>)}
           </div>
         </nav>
       </div>
