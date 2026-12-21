@@ -11,6 +11,7 @@ import { registerPlugin } from "@capacitor/core";
 import RunMap from "./RunMap.jsx";
 import {
   Activity,
+  Bike,
   Footprints,
   Zap,
   Flag,
@@ -78,6 +79,12 @@ export default function RunPanel({
     lastKm: Math.floor((recovered?.metres || 0) / 1000),
     mode: recovered?.mode || initialMode,
   });
+  const [position, setPosition] = useState(null),
+    [target, setTarget] = useState(recovered?.target || ""),
+    [paceGoal, setPaceGoal] = useState(recovered?.paceGoal || ""),
+    [durationGoal, setDurationGoal] = useState(recovered?.durationGoal || ""),
+    [locked, setLocked] = useState(false),
+    [compact, setCompact] = useState(false);
   const r = runtime.current;
   const stopWatch = () => {
     r.epoch++;
@@ -117,6 +124,7 @@ export default function RunPanel({
         metres: r.metres,
         points: r.points,
         gaps: r.gaps,
+        target, paceGoal, durationGoal,
       })
     )
       setError(
@@ -126,12 +134,8 @@ export default function RunPanel({
   useEffect(() => {
     const t = setInterval(persist, 3000);
     return () => clearInterval(t);
-  }, [draftKey]);
-  const [position, setPosition] = useState(null),
-    [target, setTarget] = useState(""),
-    [paceGoal, setPaceGoal] = useState(""),
-    [locked, setLocked] = useState(false),
-    [compact, setCompact] = useState(false);
+  }, [draftKey, target, paceGoal, durationGoal]);
+
   const swipe = useRef(),
     pending = useRef(false);
   const locate = async () => {
@@ -236,6 +240,8 @@ export default function RunPanel({
         r.last = result.point;
         r.metres += result.distance;
         r.points.push(result.point);
+        // Save each accepted fix rather than relying only on a JS timer.
+        persist();
         setMetres(r.metres);
         setPoints([...r.points]);
         const km = Math.floor(r.metres / 1000);
@@ -288,6 +294,7 @@ export default function RunPanel({
     const entry = {
       target,
       paceGoal,
+      durationGoal,
       id: globalThis.crypto?.randomUUID?.() || String(Date.now()),
       date: new Date().toISOString(),
       mode,
@@ -350,7 +357,7 @@ export default function RunPanel({
   const speed = seconds ? (km * 3600) / seconds : 0;
   const calories =
     weight && km
-      ? Math.round(weight * km * (mode === "Walking" ? 0.55 : 1))
+      ? Math.round(weight * km * (mode === "Walking" ? 0.55 : mode === "Cycling" ? 0.35 : 1))
       : null;
   const splits = [],
     history = runs.filter((x) => x.mode === mode && x.id !== summary?.id);
@@ -534,8 +541,9 @@ export default function RunPanel({
                 "Sprint",
                 "Marathon",
                 "Treadmill",
+                "Cycling",
               ].map((x, i) => {
-                const Icon = [Activity, Footprints, Zap, Flag, Monitor][i];
+                const Icon = [Activity, Footprints, Zap, Flag, Monitor, Bike][i];
                 return (
                   <button
                     key={x}
@@ -548,11 +556,12 @@ export default function RunPanel({
                     }}
                   >
                     <Icon />
-                    {["Run", "Walk", "Sprint", "Marathon", "Treadmill"][i]}
+                    {["Run", "Walk", "Sprint", "Marathon", "Treadmill", "Cycle"][i]}
                   </button>
                 );
               })}
             </div>
+            <label className="run-card">Duration goal <select value={durationGoal} onChange={(e) => setDurationGoal(e.target.value)}><option value="">Open</option>{[5,10,15,20,30,45,60,90,120].map(m => <option key={m} value={String(m)}>{m} min</option>)}</select></label>
             {!indoor && (
               <div className="targets">
                 <label>
@@ -590,6 +599,7 @@ export default function RunPanel({
             )}
           </>
         )}
+        {active && !compact && Number(durationGoal) > 0 && <div className="run-card"><progress aria-label="Duration goal progress" value={Math.min(seconds, Number(durationGoal)*60)} max={Number(durationGoal)*60}/><small>{seconds >= Number(durationGoal)*60 ? "Duration goal reached" : clock(Number(durationGoal)*60-seconds)+" remaining"}</small></div>}
         {active && !compact && !indoor && (
           <div>
             {goal > 0 && (
