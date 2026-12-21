@@ -13,12 +13,16 @@ import {
   Flame,
 } from "lucide-react";
 import "./sport.css";
+import { Capacitor } from "@capacitor/core";
+import { Haptics, ImpactStyle } from "@capacitor/haptics";
+const rulerTick = () => { if (Capacitor.isNativePlatform()) Haptics.impact({ style: ImpactStyle.Light }).catch(() => {}); };
 export function Birthday({ age, change }) {
   const now = new Date(),
     year = now.getFullYear();
   const [view, set] = useState(new Date(year - 20, now.getMonth(), 1)),
     [date, pick] = useState(null),
     [manual, toggle] = useState(false);
+  const calendarTouch = useRef(null);
   const y = view.getFullYear(),
     m = view.getMonth();
   const jump = (yr, mo) => {
@@ -33,7 +37,16 @@ export function Birthday({ age, change }) {
       </h3>
       <small>Only your age is saved for training and recovery.</small>
       {!manual && (
-        <div className="fit-panel">
+        <div className="fit-panel"
+          onTouchStart={(e) => { const t = e.changedTouches[0]; calendarTouch.current = { x: t.clientX, y: t.clientY }; }}
+          onTouchCancel={() => { calendarTouch.current = null; }}
+          onTouchEnd={(e) => {
+            const start = calendarTouch.current, end = e.changedTouches[0];
+            calendarTouch.current = null;
+            if (!start || !end) return;
+            const dx = end.clientX - start.x, dy = end.clientY - start.y;
+            if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.5) jump(y, m + (dx < 0 ? 1 : -1));
+          }}>
           <div className="month">
             <button aria-label="Previous month" onClick={() => jump(y, m - 1)}>
               <ChevronLeft />
@@ -195,15 +208,27 @@ function Scale({
           drag.current = {
             origin: height ? e.clientY : e.clientX,
             n: n || Number(placeholder) * ratio,
+            ticks: 0,
+            lastHaptic: 0,
           };
         }}
         onPointerMove={(e) => {
           if (!drag.current || !e.currentTarget.hasPointerCapture(e.pointerId))
             return;
           const diff = drag.current.origin - (height ? e.clientY : e.clientX);
-          put(drag.current.n + Math.round(diff / (height ? 18 : 6)) * step);
+          const ticks = Math.round(diff / (height ? 18 : 6));
+          if (ticks === drag.current.ticks) return;
+          drag.current.ticks = ticks;
+          put(drag.current.n + ticks * step);
+          const now = Date.now();
+          if (now - drag.current.lastHaptic > 70) {
+            drag.current.lastHaptic = now;
+            rulerTick();
+          }
         }}
         onPointerUp={() => (drag.current = null)}
+        onPointerCancel={() => (drag.current = null)}
+        onLostPointerCapture={() => (drag.current = null)}
       >
         {Array.from({ length: height ? 9 : 3 }, (_, i) => {
           const val = n + (height ? 4 - i : i - 1);
