@@ -148,7 +148,7 @@ export default function RunPanel({
         maximumAge: 5000,
       });
       if (token !== r.epoch) return;
-      setPosition({ lat: p.coords.latitude, lon: p.coords.longitude });
+      setPosition({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy });
       setSignal("GPS ±" + Math.round(p.coords.accuracy) + " m");
     } catch (e) {
       if (token === r.epoch) {
@@ -223,14 +223,14 @@ export default function RunPanel({
               ? p.coords.altitude
               : null,
         };
-        const result = assessFix(r.last, fix, Date.now(), r.lastSignal);
+        const result = assessFix(r.last, fix, Date.now(), r.lastSignal, r.mode);
         if (result.kind === "weak" || result.kind === "reject") {
           setSignal("Weak GPS — filtering inaccurate fixes");
           return;
         }
         setPosition(fix);
         r.lastSignal = fix.t;
-        setSignal("GPS active");
+        setSignal("GPS ±" + Math.round(fix.accuracy) + " m");
         setError("");
         if (result.kind === "still") return;
         r.last = result.point;
