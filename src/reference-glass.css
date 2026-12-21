@@ -177,3 +177,16 @@ html[data-prism-motion=off] .reference-ai-orb,html[data-prism-motion=reduced] .r
 .reference-shell .run-actions .reference-start-alternative{min-height:44px;width:100%;padding:8px;color:#dbe9ef;font-size:12px;background:transparent;border:0;border-radius:999px}
 .reference-shell .reference-slide-start:active{transform:none}
 @media(prefers-reduced-motion:reduce){.reference-slide-knob{transition:none}}
+
+/* Keep the active/recovered run controls readable and reachable. */
+.reference-shell .approved-run .run-actions .run-start{background:linear-gradient(145deg,#fff,#cbdce8)!important;color:#142632!important;box-shadow:0 5px 20px #0003;border:1px solid #ffffffb0;border-radius:999px}
+.reference-shell .approved-run .run-pill.live-stats-toggle{background:#263e50!important;color:#e9f5fc!important;border:1px solid #b5d9ef45}
+.reference-shell .approved-run .run-warning{background:#482e32;color:#ffe2dc;border:1px solid #e3948270;border-radius:16px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
+.reference-shell .approved-run .run-warning button{color:#fff;background:#ffffff18;border:1px solid #ffffff35;border-radius:12px;min-height:44px}
+.reference-run-notice{color:#e0ebf3;font-size:13px;line-height:1.45;margin:8px 0;text-align:center}
+.reference-shell .approved-run .reference-discard-run{width:100%;min-height:46px;margin:10px 0 4px;border-radius:999px;border:1px solid #f2b7a76e;color:#ffd4c9;background:#bc6d6120;font-size:13px;font-weight:600}
+.reference-shell .approved-run .reference-discard-run:disabled{opacity:.5}
+.reference-shell .approved-run.tracking .route-box:not(.expanded){height:clamp(200px,37dvh,400px)}
+.reference-shell .approved-run .sports button[aria-pressed=true]{background:linear-gradient(145deg,#e7f0f5,#b8cedc)!important;color:#172d3b!important;border:1px solid #e1f2ff!important;box-shadow:none!important}
+.reference-shell .approved-run .run-sheet{scroll-margin-top:85px}
+.reference-shell .rep-run-page{padding-bottom:80px}
