@@ -15,6 +15,9 @@ s=re.sub(r'android:icon="[^"]+"','android:icon="@drawable/rep_launcher"',s)
 if 'android:icon="@drawable/rep_launcher"' not in s:
     s=s.replace('<application','<application android:icon="@drawable/rep_launcher"',1)
 s=re.sub(r'android:roundIcon="[^"]+"','android:roundIcon="@drawable/rep_launcher"',s)
+for permission in ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION']:
+    if f'android.permission.{permission}' not in s:
+        s=s.replace('</manifest>',f'    <uses-permission android:name="android.permission.{permission}" />\n</manifest>')
 manifest.write_text(s)
 gradle=Path('android/app/build.gradle')
 s=gradle.read_text()
