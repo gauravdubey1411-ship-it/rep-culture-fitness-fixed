@@ -88,3 +88,38 @@ jobs:
           path: staging/
           retention-days: 1
           if-no-files-found: error
+
+  sign:
+    needs: build
+    if: github.ref == 'refs/heads/release/athlete-v6-stability' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/sign-release.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-for-offline-signing
+          path: android/app/build/outputs/apk/release
+      - name: Check artifact and prepare Android signing tools
+        run: |
+          set -euo pipefail
+          cd android/app/build/outputs/apk/release
+          sha256sum -c SHA256SUMS.txt
+          if [[ ! -x "$ANDROID_HOME/build-tools/34.0.0/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0"
+          fi
+      - name: Sign and verify permanent release identity
+        env:
+          REP_KEYSTORE_B64: ${{ secrets.REP_KEYSTORE_B64 }}
+          REP_KEYSTORE_PASSWORD: ${{ secrets.REP_KEYSTORE_PASSWORD }}
+        run: bash scripts/sign-release.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-release-${{ github.run_number }}
+          path: |
+            release/*.apk
+            release/*.apk.sha256
+          if-no-files-found: error

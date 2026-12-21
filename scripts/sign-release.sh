@@ -7,7 +7,7 @@ store=$(mktemp "$RUNNER_TEMP/rep-signing.XXXXXXXX")
 trap 'rm -f "$store"' EXIT
 printf '%s' "$REP_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$store"
 unset REP_KEYSTORE_B64
-apk=release/REP-CULTURE-5.1.0.apk
+apk="release/REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk"
 mkdir -p release
 "$tools/apksigner" sign --ks "$store" --ks-type PKCS12 --ks-key-alias repculture \
   --ks-pass env:REP_KEYSTORE_PASSWORD --key-pass env:REP_KEYSTORE_PASSWORD \
@@ -20,3 +20,9 @@ metadata=$("$tools/aapt" dump badging "$apk")
 [[ "$metadata" == "package: name='com.repculture.app' versionCode='$((10000 + GITHUB_RUN_NUMBER))'"* ]]
 [[ "$metadata" != *application-debuggable* ]]
 echo "Verified release certificate $digest and package metadata"
+grep -q '^Verified using v2 scheme .*: true$' <<< "$cert"
+grep -q '^Verified using v3 scheme .*: true$' <<< "$cert"
+cd release
+file=${apk##*/}
+sha256sum "$file" > "$file.sha256"
+sha256sum -c "$file.sha256"
