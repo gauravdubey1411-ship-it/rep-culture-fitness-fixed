@@ -60,6 +60,31 @@ try{
  await page.getByRole('button',{name:'Update check-in'}).waitFor();
  assert.equal(await page.locator('.rep-steps-panel').count(),1,'Missing step dashboard');
  await page.screenshot({path:'visual-evidence/03-dashboard.png',fullPage:true});
+ // Calendar layout and state regression: no shrinking or horizontal clipping.
+ await page.getByRole('button',{name:'Open menu',exact:true}).click();
+ await page.getByRole('button',{name:'Calendar',exact:true}).click();
+ const calendar=page.locator('.reference-calendar-sheet');
+ await calendar.waitFor();
+ const calendarBox=await calendar.boundingBox();
+ assert.ok(calendarBox&&calendarBox.width>=350,'Calendar should use available app width');
+ const monthLabel=calendar.locator('.reference-calendar-month strong');
+ const currentMonth=await monthLabel.innerText();
+ await calendar.getByRole('button',{name:'Next month',exact:true}).click();
+ assert.notEqual(await monthLabel.innerText(),currentMonth);
+ await calendar.getByRole('button',{name:'Previous month',exact:true}).click();
+ assert.equal(await monthLabel.innerText(),currentMonth);
+ const schedule=calendar.locator('.reference-calendar-field select');
+ const original=await schedule.inputValue();
+ await schedule.selectOption('rest');
+ await calendar.locator('.reference-calendar-status').filter({hasText:'Rest'}).waitFor();
+ await page.screenshot({path:'visual-evidence/03b-calendar.png',fullPage:false});
+ await calendar.getByRole('button',{name:'Close modal',exact:true}).click();
+ await page.getByRole('button',{name:'Open menu',exact:true}).click();
+ await page.getByRole('button',{name:'Calendar',exact:true}).click();
+ assert.equal(await schedule.inputValue(),'rest','Calendar selection must persist');
+ await schedule.selectOption(original);
+ await calendar.getByRole('button',{name:'Close modal',exact:true}).click();
+
  await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
  await page.getByRole('heading',{name:'Run. Track. Improve.'}).waitFor();
  // Test-only device position; the map style and tiles are real network resources.
