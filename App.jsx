@@ -974,7 +974,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
   const labelClass = 'precision-label';
 
   return (
-    <div className="precision-onboarding"><LightStream/><div className="precision-onboarding-inner">
+    <div className="precision-onboarding approved-onboarding" data-stage={step}><LightStream/><div className="precision-onboarding-inner">
 
         <header className="precision-onboard-brand"><ChromeMark/><div><strong>REP CULTURE</strong><small>ATHLETE ONBOARDING</small></div><span className="precision-step-number">0{step+1} / 05</span></header>
 
@@ -989,14 +989,14 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
           ))}
         </div>
 
-        {step!==2&&<CinematicOnboardingArt step={step===1?0:step===3?2:step}/>}
+        {step===0&&<CinematicOnboardingArt step={0}/>}
         <div className="precision-onboard-form" key={step}>
 
           {step === 0 && (
             <>
               <div>
                 <p className="text-xs text-white/40">01 / IDENTITY</p>
-                <h1 className="text-2xl font-bold mt-2">Meet your <em>athlete.</em></h1>
+                <h1 className="text-2xl font-bold mt-2">What should we call you, <em>Athlete?</em></h1>
                 <p className="text-sm text-white/50 mt-1">
                   {draft.name.trim()?`Welcome, ${draft.name.trim()}. Your journey starts here.`:"Let's start with the basics."}
                 </p>
@@ -1010,7 +1010,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
               </label>
 
               <div className={labelClass}>GENDER (OPTIONAL)</div>
-              <div className="goal-grid">{[['','Prefer not to say'],['Male','Male'],['Female','Female'],['Other','Other']].map(([v,label])=><button key={label} type="button" aria-pressed={draft.gender===v} onClick={()=>update('gender',v)}>{label}</button>)}</div>
+              <div className="goal-grid identity-options">{[['Male','Male','♂'],['Female','Female','♀'],['Other','Other','···']].map(([v,label,icon])=><button key={label} type="button" aria-pressed={draft.gender===v} onClick={()=>update('gender',v)}><span aria-hidden="true">{icon}</span>{label}</button>)}</div><button type="button" className="identity-skip" aria-pressed={!draft.gender} onClick={()=>update('gender','')}>Prefer not to say</button>
             </>
           )}
 
@@ -1019,7 +1019,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
             <>
               <div>
                 <p className="text-xs text-white/40">03 / BODY METRICS</p>
-                <h1 className="text-2xl font-bold mt-2">Know your <em>baseline.</em></h1>
+                <h1 className="text-2xl font-bold mt-2">Your Body <em>Metrics</em></h1>
                 <p className="text-sm text-white/50 mt-1">
                   Drag the scales or tap a number to enter your measurements.
                 </p>
@@ -1033,7 +1033,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
             <>
               <div>
                 <p className="text-xs text-white/40">04 / YOUR GOALS</p>
-                <h1 className="text-2xl font-bold mt-2">Build your <em>direction.</em></h1>
+                <h1 className="text-2xl font-bold mt-2">What’s your <em>goal?</em></h1>
               </div>
 
               <Goals value={draft.goal} change={v=>update('goal',v)}/>
@@ -1076,14 +1076,14 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
             <>
               <div>
                 <p className="text-xs text-white/40">05 / EQUIPMENT & LIFESTYLE</p>
-                <h1 className="text-2xl font-bold mt-2">Your training <em>setup.</em></h1>
+                <h1 className="text-2xl font-bold mt-2">Your Setup <em>&amp; Lifestyle</em></h1>
                 <p className="text-sm text-white/50 mt-1">
                   Select everything you can access.
                 </p>
               </div>
 
               <button type="button" className="glass-soft w-full rounded-xl p-3 text-sm" onClick={()=>setEquipment(['Bodyweight'])}>No equipment — bodyweight only</button>
-              <p role="status">{equipment.length} selected · {EXERCISE_DB.filter(ex=>exerciseAvailable(ex,equipment)).length} exercises available</p><div className="goal-grid">
+              <details className="setup-equipment"><summary>Equipment available · {equipment.length} selected</summary><p role="status">{EXERCISE_DB.filter(ex=>exerciseAvailable(ex,equipment)).length} exercises available</p><div className="goal-grid">
                 {EQUIPMENT_LIST.map(item => (
                   <button
                     key={item}
@@ -1099,16 +1099,16 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
                     {item}
                   </button>
                 ))}
-              </div>
+              </div></details>
             </>
           )}
 
-          {step === 4 && <div className="space-y-4"><p className="prism-kicker">05 / YOUR LIFESTYLE</p><h1 className="text-2xl font-bold">Make it <em>yours.</em></h1>{[['priority','Priority muscle',['Balanced','Chest','Back','Shoulders','Arms','Legs']],['preferredSplit','Preferred split',['Auto','Push / Pull / Legs','Upper / Lower','Arnold-style','Full Body']],['sessionMinutes','Minutes per session',['30','45','60','75']],['diet','Diet',['No preference','Vegetarian','Vegan','Eggetarian','Non-vegetarian']]].map(([k,label,opts])=><label className={labelClass} key={k}>{label}<select className={fieldClass} value={draft[k]} onChange={e=>update(k,e.target.value)}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}{[['budget','Daily food budget (₹, optional)'],['sleepHours','Typical sleep hours (optional)']].map(([k,l])=><label key={k} className={labelClass}>{l}<input className={fieldClass} type="number" min="0" value={draft[k]} onChange={e=>update(k,e.target.value)}/></label>)}</div>}
+          {step === 4 && <div className="space-y-4 setup-lifestyle">{[['priority','Priority muscle',['Balanced','Chest','Back','Shoulders','Arms','Legs']],['preferredSplit','Preferred split',['Auto','Push / Pull / Legs','Upper / Lower','Arnold-style','Full Body']],['sessionMinutes','Minutes per session',['30','45','60','75']],['diet','Diet',['No preference','Vegetarian','Vegan','Eggetarian','Non-vegetarian']]].map(([k,label,opts])=><label className={labelClass} key={k}>{label}<select className={fieldClass} value={draft[k]} onChange={e=>update(k,e.target.value)}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}{[['budget','Daily food budget (₹, optional)'],['sleepHours','Typical sleep hours (optional)']].map(([k,l])=><label key={k} className={labelClass}>{l}<input className={fieldClass} type="number" min="0" value={draft[k]} onChange={e=>update(k,e.target.value)}/></label>)}</div>}
           {error && (
             <p className="text-xs text-red-400">{error}</p>
           )}
 
-          <button
+          <div className="approved-onboard-actions"><button
             onClick={next}
             className="btn-accent precision-continue"
           >
@@ -1123,11 +1123,12 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
                 onStep({schema:2,step:step-1,draft,equipment});
                 setStep(s => s - 1);
               }}
-              className="w-full text-xs text-white/50 py-2"
+              className="approved-back"
+              aria-label="Go Back"
             >
-              Go Back
+              ←
             </button>
-          )}
+          )}</div>
         </div>
 
         <p className="precision-onboard-foot">YOUR BODY. YOUR DISCIPLINE. YOUR CULTURE.<br/><span className="rc-build-label">{BUILD_LABEL}</span></p>
@@ -2014,7 +2015,7 @@ function AthleteApp({account,storageKey}) {
         <main className="rep-run-page" style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<RunPanel visible={tab==="run"} weight={state.profile.bodyWeightKg} name={state.profile.name} draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShareRoute(false);setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>{setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}));void account.report('run')}} onClose={()=>{setShowRun(false);setTab("home")}}/>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
-          <main className="space-y-4 animate-enter">
+          <main className="space-y-4 animate-enter approved-dashboard">
             <section className="glass-panel rounded-[28px] p-5 prism-mission cinematic-mission"><WorkoutArtwork/><p className="precision-ready"><span/> {sessionActive?"IN SESSION":"NEXT SESSION"}</p>
               <div className="flex items-center justify-between text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                 <span className="uppercase tracking-[0.12em]">Up Next · {state.split.name}</span>
@@ -2077,6 +2078,7 @@ function AthleteApp({account,storageKey}) {
                 </button>
               </div>
             </section>
+            <section className="approved-quick-grid" aria-label="Quick actions"><button onClick={()=>setTab('workout')}><span>↗</span>Workout</button><button onClick={()=>{setShowRun(true);setTab('run')}}><Footprints/>Run</button><button onClick={()=>setShowMealModal(true)}><span>＋</span>Nutrition</button><button onClick={()=>setTab('progress')}><span>▥</span>Progress</button></section>
             <AthleteHero profile={state.profile} weekCount={weekCount} streak={currentStreak} onProgress={()=>setTab('progress')}/>
             <section className="glass-panel rounded-3xl p-3 grid grid-cols-2 gap-2"><button className="glass-soft rounded-xl p-3 text-left" onClick={()=>{setRunInitialMode('Outdoor run');setShowRun(true);setTab('run')}}><strong>REP RUN</strong><p className="text-xs text-white/60">Track a run or walk</p></button><button className="glass-soft rounded-xl p-3 text-left" onClick={startBodyweight}><strong>REP ATHLETICS</strong><p className="text-xs text-white/60">Zero-equipment plan</p></button></section>
             <RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>
