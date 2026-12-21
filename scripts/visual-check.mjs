@@ -34,11 +34,13 @@ try{
  assert.equal(await page.locator('.rep-control-announcement:visible').count(),0,'Notification must not obstruct onboarding');
  await page.screenshot({path:'visual-evidence/01-onboarding.png',fullPage:true});
  await page.getByPlaceholder('Enter your name').fill('Visual test athlete');
+ await page.locator('.precision-continue').click();
+ await page.getByRole('heading',{name:/Select your Date of Birth/}).waitFor();
  await page.getByLabel('Year',{exact:true}).selectOption(String(new Date().getFullYear()-24));await page.locator('.days button').nth(6).click();
  await page.locator('.precision-continue').click();
  await page.getByPlaceholder('170',{exact:true}).fill('175');await page.getByPlaceholder('55',{exact:true}).fill('70');await page.getByPlaceholder('60',{exact:true}).fill('75');
  await page.screenshot({path:'visual-evidence/02-body-metrics.png',fullPage:true});
- await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();
+ await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();
  await page.locator('.cinematic-shell').waitFor();await page.locator('.cinematic-mission').waitFor();
  await page.locator('.rep-athlete-hero').waitFor();
  assert.equal(await page.locator('.rep-athlete-hero .rep-performance-ring').count(),1,'Missing athlete ring');
@@ -46,6 +48,8 @@ try{
  await page.screenshot({path:'visual-evidence/03-dashboard.png',fullPage:true});
  await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
  await page.getByRole('heading',{name:'Run. Track. Improve.'}).waitFor();
+ await page.getByRole('button',{name:'Cycle',exact:true}).click();
+ assert.equal(await page.getByRole('button',{name:'Cycle',exact:true}).getAttribute('aria-pressed'),'true');
  await page.getByRole('button',{name:'Treadmill',exact:true}).click();
  await page.getByRole('button',{name:'Start',exact:true}).click();
  await page.waitForTimeout(5500);
@@ -63,6 +67,7 @@ try{
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'Horizontal overflow '+tab)
  }
  await page.getByRole('button',{name:'Edit athlete profile'}).click();await page.locator('.rep-profile-hero').waitFor();await page.locator('.rep-live-settings').waitFor();await page.screenshot({path:'visual-evidence/08-settings.png',fullPage:true});
+ for(const [width,height] of [[320,640],[360,800],[430,932]]){await page.setViewportSize({width,height});for(const tab of ['Run','Train','Progress']){await page.locator('nav').getByRole('button',{name:tab,exact:true}).click();await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,`Horizontal overflow ${width} ${tab}`);await page.screenshot({path:`visual-evidence/${width}-${tab}.png`,fullPage:true});}}
  assert.deepEqual(errors,[],'Uncaught errors');
  console.log('Packaged web UI smoke test passed: onboarding completed and all primary routes rendered. Screenshots attached separately.');
 }finally{await browser?.close();server.kill()}
