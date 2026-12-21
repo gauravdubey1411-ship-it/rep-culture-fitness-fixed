@@ -44,9 +44,9 @@ try{
  assert.equal(await page.locator('.rep-athlete-hero .rep-performance-ring').count(),1,'Missing athlete ring');
  assert.equal(await page.locator('.rep-steps-panel').count(),1,'Missing step dashboard');
  await page.screenshot({path:'visual-evidence/03-dashboard.png',fullPage:true});
- await page.getByRole('button',{name:/REP RUN Track a run or walk/i}).click();
+ await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
  await page.getByRole('heading',{name:'Go further.'}).waitFor();
- await page.locator('select').filter({has:page.locator('option',{hasText:'Treadmill'})}).selectOption('Treadmill');
+ await page.getByRole('button',{name:'Treadmill',exact:true}).click();
  await page.getByRole('button',{name:'Start',exact:true}).click();
  await page.waitForTimeout(5500);
  await page.getByRole('button',{name:'Finish & save'}).click();
@@ -54,10 +54,10 @@ try{
  await page.getByRole('button',{name:'Create social card',exact:true}).waitFor();
  await page.getByRole('button',{name:'Done',exact:true}).click();
  await page.getByRole('heading',{name:'Activity saved.'}).waitFor({state:'hidden'});
- await page.getByRole('button',{name:/REP RUN Track a run or walk/i}).click();
- await page.getByText('Treadmill',{exact:true}).last().waitFor();
+ await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
+ await page.getByRole('button',{name:'Treadmill',exact:true}).waitFor();
  await page.locator('section').filter({has:page.getByRole('heading',{name:'Go further.'})}).getByRole('button',{name:'Close',exact:true}).click();
- for(const [tab,file] of [['Train','04-workout'],['REP AI','05-coach'],['Body Lab','06-body'],['Progress','07-progress']]){
+ for(const [tab,file] of [['Train','04-workout'],['REP AI','05-coach'],['Run','06-run'],['Progress','07-progress']]){
    await page.locator('nav').getByRole('button',{name:tab,exact:true}).click();
    await page.waitForTimeout(250);await page.screenshot({path:'visual-evidence/'+file+'.png',fullPage:true});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'Horizontal overflow '+tab)
