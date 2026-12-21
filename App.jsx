@@ -1,4 +1,4 @@
-import {FocusedSet,WaterSurface,FuelDashboard} from './src/reference-glass.jsx';
+import {FocusedSet,WaterSurface,FuelDashboard,DailyHero,ReadinessCheck,ReadinessTrend} from './src/reference-glass.jsx';
 import {Birthday,Baseline,Goals} from './src/Baseline.jsx';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {Capacitor} from '@capacitor/core';
@@ -813,7 +813,7 @@ function getDefaultState() {
     split: buildSplitFromPreset('hybrid6'),
     activeSessionDraft: null,
     sampleSeeded: false,
-    prism: {...DEFAULT_PRISM}, hydration: {}, bodyLogs: [], calendarPlan: {},
+    prism: {...DEFAULT_PRISM}, hydration: {}, bodyLogs: [], calendarPlan: {}, readinessEntries: {},
     history: [], meals: [], runs: [],
     chat: [{id:'welcome',role:'ai',title:'Your local coach',body:'Ask about training, exercise substitutions or nutrition. Coaching uses local rules and your logged information.'}]
 
@@ -1233,6 +1233,7 @@ function AthleteApp({account,storageKey}) {
   const restAlerted=useRef(0);
   useEffect(()=>{if(!audioBeta)stopAudio()},[audioBeta]);
   const [tab, setTab] = useState('home');
+  const [checkOpen,setCheckOpen]=useState(false);
   const [menuOpen,setMenuOpen]=useState(false),[splash,setSplash]=useState(true),[calendarOpen,setCalendarOpen]=useState(false),[splitEditorOpen,setSplitEditorOpen]=useState(false);
   useEffect(()=>{const t=setTimeout(()=>setSplash(false),1350);return()=>clearTimeout(t)},[]);
   useEffect(()=>applyPrism({...DEFAULT_PRISM,...state.prism}),[state.prism]);
@@ -2009,6 +2010,7 @@ function AthleteApp({account,storageKey}) {
         <header className="prism-header"><button className="prism-icon glass-soft" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={22}/></button><div className="prism-brand"><ChromeMark/><div><h1>REP CULTURE</h1><small>More than a workout.</small></div></div><button className="prism-icon glass-soft" aria-label="Edit athlete profile" onClick={()=>setTab('profile')}>{String(state.profile.name||'A').trim().slice(0,1).toUpperCase()}</button></header>
         <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('fuel')}else if(id==='creator')setShowShareModal(true);else if(id==='run'){setShowRun(true);setTab('run')}else if(id==='athletics')startBodyweight();else setTab(id)}}/>
 
+        <BottomSheet open={checkOpen} title="Daily readiness" onClose={()=>setCheckOpen(false)}><ReadinessCheck key={localDay} entry={state.readinessEntries?.[localDay]} onTick={()=>feedback('selection',haptics)} onSave={entry=>{setState(p=>({...p,readinessEntries:{...p.readinessEntries,[localDay]:entry}}));setCheckOpen(false);feedback('success',haptics);showToast('Readiness check-in saved')}}/></BottomSheet>
         <BottomSheet open={calendarOpen} title="Training calendar" onClose={()=>setCalendarOpen(false)}><TrainingCalendar history={state.history} split={state.split} activeIndex={state.activeDayIndex} plan={state.calendarPlan||{}} onPlan={(d,entry)=>setState(p=>{let next={...p.calendarPlan};if(entry)next[d]=entry;else delete next[d];return {...p,calendarPlan:next}})} onSelectDay={id=>{if(sessionActive){showToast('Finish your active workout first');return}let idx=state.split.days.findIndex(d=>d.id===id);if(idx<0){showToast('That split day no longer exists');return}setState(p=>({...p,activeDayIndex:idx}));setCalendarOpen(false);setTab('workout')}}/></BottomSheet>
         <BottomSheet open={splitEditorOpen} title="Custom split editor" onClose={()=>setSplitEditorOpen(false)}>{splitEditorOpen&&<SplitEditor split={state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
@@ -2017,7 +2019,7 @@ function AthleteApp({account,storageKey}) {
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
           <main className="space-y-4 animate-enter approved-dashboard">
-            <div className="approved-greeting"><h2>Good {new Date().getHours()<12?"morning":new Date().getHours()<17?"afternoon":"evening"}, {String(state.profile.name||"Athlete").trim().split(/\s+/)[0]}</h2><small>Ready to move?</small></div>
+            <DailyHero name={state.profile.name} entry={state.readinessEntries?.[localDay]} weekCount={weekCount} weekGoal={Number(state.profile.trainingDaysPerWeek)||4} streak={currentStreak} onCheck={()=>setCheckOpen(true)} onProgress={()=>setTab('progress')}/>
             <section className="glass-panel rounded-[28px] p-5 prism-mission cinematic-mission"><WorkoutArtwork/><p className="precision-ready"><span/> {sessionActive?"IN SESSION":"NEXT SESSION"}</p>
               <div className="flex items-center justify-between text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                 <span className="uppercase tracking-[0.12em]">Up Next · {state.split.name}</span>
@@ -2081,7 +2083,7 @@ function AthleteApp({account,storageKey}) {
               </div>
             </section>
             <section className="approved-quick-grid" aria-label="Quick actions"><button onClick={()=>setTab('workout')}><span>↗</span>Workout</button><button onClick={()=>{setShowRun(true);setTab('run')}}><Footprints/>Run</button><button onClick={()=>setShowMealModal(true)}><span>＋</span>Nutrition</button><button onClick={()=>setTab('progress')}><span>▥</span>Progress</button></section>
-            <AthleteHero profile={state.profile} weekCount={weekCount} streak={currentStreak} onProgress={()=>setTab('progress')}/>
+
             <section className="glass-panel rounded-3xl p-3 grid grid-cols-2 gap-2"><button className="glass-soft rounded-xl p-3 text-left" onClick={()=>{setRunInitialMode('Outdoor run');setShowRun(true);setTab('run')}}><strong>REP RUN</strong><p className="text-xs text-white/60">Track a run or walk</p></button><button className="glass-soft rounded-xl p-3 text-left" onClick={startBodyweight}><strong>REP ATHLETICS</strong><p className="text-xs text-white/60">Zero-equipment plan</p></button></section>
             <RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>
             
@@ -2673,6 +2675,7 @@ function AthleteApp({account,storageKey}) {
         {/* ===================== TAB 4: PROGRESS ===================== */}
         {tab === 'progress' && (
           <main className="space-y-4 animate-enter"><PrecisionHeading kicker="05 / PERFORMANCE" first="Progress" accent="." subtitle="Compounding over time."/><ActivityOverview history={state.history}/>
+            <ReadinessTrend entries={state.readinessEntries||{}} onCheck={()=>setCheckOpen(true)}/>
             <WeightTrend logs={state.bodyLogs||[]} profile={state.profile} onLog={()=>setTab("body")}/>
             <RecentMilestones history={state.history} db={EXERCISE_MAP} unit={state.profile.unit}/>
             {/* KPI cards */}
