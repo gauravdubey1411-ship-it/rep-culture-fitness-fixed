@@ -4,6 +4,7 @@ import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/c
 import {resizePhoto} from './src/online-ai.js';
 import {estimateMealMacrosFromText} from './src/nutrition-engine.js';
 import RunPanel from './src/rep-run.jsx';
+import RepSteps,{selectStepAccount} from './src/rep-steps.jsx';
 import {useRepAccount,AccountPanel} from './src/rep-account.jsx';
 import {feedback,announceBeta,stopAudio} from './src/rep-feedback.js';
 import {splitRoute} from './src/gps-recovery.js';
@@ -1254,6 +1255,7 @@ function VolumeLineChart({ history, unit }) {
 export default function App() {
   const account=useRepAccount();
   const uid=account.session?.user?.id;
+  useEffect(()=>{if(account.ready)void selectStepAccount(account.registered?uid:'')},[account.ready,account.registered,uid]);
   if(!account.ready||!uid||!account.registered)return <div className="rc-shell rep-auth-shell"><LightStream/><main className="rep-auth-content"><div className="rep-auth-mark"><ChromeMark/></div><p className="prism-kicker">REP CULTURE / ATHLETE ACCESS</p><h1>More than<br/>a workout<span>.</span></h1><p className="rep-auth-intro">Your training. Your progress. Your identity.</p>{!account.ready?<p role="status">Restoring your secure session…</p>:uid?<section className="glass-panel rounded-3xl p-5 space-y-3"><h2>Complete account registration</h2><p>Connect to the internet to register your athlete account before unlocking training.</p><button className="btn-accent w-full rounded-xl p-3" onClick={account.retry}>Retry connection</button><button className="glass-soft w-full rounded-xl p-3" onClick={account.signOut}>Use another account</button>{account.message&&<p role="status">{account.message}</p>}</section>:<AccountPanel account={account}/>}</main></div>;
   return <AthleteApp key={uid} account={account} storageKey={STORAGE_KEY+':'+uid}/>;
 }
@@ -2041,6 +2043,7 @@ function AthleteApp({account,storageKey}) {
         {tab === 'home' && (
           <main className="space-y-4 animate-enter">
             <section className="glass-panel rounded-3xl p-3 grid grid-cols-2 gap-2"><button className="glass-soft rounded-xl p-3 text-left" onClick={()=>setShowRun(true)}><strong>REP RUN</strong><p className="text-xs text-white/60">Track a run or walk</p></button><button className="glass-soft rounded-xl p-3 text-left" onClick={startBodyweight}><strong>REP ATHLETICS</strong><p className="text-xs text-white/60">Zero-equipment plan</p></button></section>
+            <RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>
             <PrecisionHeading kicker="01 / YOUR DAILY MISSION" first="Today’s" accent="Mission." subtitle={`Ready, ${state.profile.name}? Build your strongest self.`}/>
             <section className="glass-panel rounded-[28px] p-5 prism-mission cinematic-mission"><WorkoutArtwork/><p className="precision-ready"><span/> {sessionActive?"IN SESSION":"NEXT SESSION"}</p>
               <div className="flex items-center justify-between text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
