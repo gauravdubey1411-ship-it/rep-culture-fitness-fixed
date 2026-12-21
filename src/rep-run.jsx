@@ -24,7 +24,7 @@ export default function RunPanel({runs=[],onSave,onClose,onShare,haptics=true,au
   const token=++r.epoch;
   try{
    if(mode!=='Treadmill'&&Capacitor.isNativePlatform()){
-    const p=await Geolocation.requestPermissions();if(p.location!=='granted')throw Error('Allow precise location in Android settings to track outdoor distance.');await Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:20000,maximumAge:0});
+    const p=await Geolocation.requestPermissions();if(p.location!=='granted')throw Error('Allow precise location in Android settings to track outdoor distance.');
    }
    if(token!==r.epoch)return;
    r.status='running';r.started=Date.now();r.last=null;r.lastSignal=0;r.mode=mode;setStatus('running');setSignal(mode==='Treadmill'?'Indoor':'Acquiring GPS');persist();feedback('tap',haptics);announceBeta('Activity started',audio);
@@ -44,7 +44,7 @@ export default function RunPanel({runs=[],onSave,onClose,onShare,haptics=true,au
 
    });
    if(token!==r.epoch)await Geolocation.clearWatch({id});else r.id=id;
-  }catch(e){if(token!==r.epoch)return;stopWatch();if(r.status==='running')r.elapsed=elapsed();r.status='paused';setStatus('paused');setError(String(e?.message||'Could not start GPS')+' — check that Location is on and precise location is allowed.')}
+  }catch(e){if(token!==r.epoch)return;stopWatch();if(r.status==='running')r.elapsed=elapsed();r.status=r.elapsed>0?'paused':'idle';setStatus(r.status);setError(String(e?.message||'Could not start GPS')+' — check that Location is on and precise location is allowed.')}
  };
  const pause=()=>{if(r.status!=='running'&&r.status!=='starting')return;r.elapsed=elapsed();r.status='paused';stopWatch();setSeconds(r.elapsed);setStatus('paused');persist();feedback('tap',haptics);stopAudio()};
  const finish=()=>{if(r.status!=='paused'&&r.status!=='running')return;pause();if(r.elapsed<5){setError('Record at least 5 seconds before saving.');return}if(mode!=='Treadmill'&&r.metres===0){setError('No usable GPS distance recorded. Resume outdoors or discard.');return}if(r.status==='saved')return;const entry={id:globalThis.crypto?.randomUUID?.()||String(Date.now()),date:new Date().toISOString(),mode,seconds:Math.round(r.elapsed),metres:Math.round(r.metres),points:[...r.points],gpsGaps:r.gaps};r.status='saved';setStatus('saved');onSave(entry);clearRunDraft(draftKey);setSummary(entry);feedback('success',haptics);announceBeta('Activity saved',audio)};
