@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {Capacitor} from '@capacitor/core';
 import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/camera';
 import {resizePhoto} from './src/online-ai.js';
+import {estimateMealMacrosFromText} from './src/nutrition-engine.js';
 import {IntelligenceHero,IntelligenceTopics} from './src/rep-intelligence.jsx';
 import {LightStream, PrecisionHeading, ActivityOverview, RestDial, WorkoutArtwork, DashboardMetrics, WeightTrend, RecentMilestones} from './src/precision.jsx';
 import {CinematicOnboardingArt, MotionSurface, BUILD_LABEL} from './src/cinematic.jsx';
@@ -662,53 +663,6 @@ function autoCapSplit(split, cap) {
   const counts=new Map(cloned.days.flatMap(d=>d.items.map(i=>[i.id,i.sets])));return {...cloned,equipmentSource:(split.equipmentSource||split.days).map(d=>({...d,items:d.items.map(i=>counts.has(i.id)?{...i,sets:counts.get(i.id)}:i)}))};
 }
 
-function estimateMealMacrosFromText(text) {
-  const q = (text || '').toLowerCase();
-  let cals = 0;
-  let pro = 0;
-  let carbs = 0;
-  let fat = 0;
-  const matched = [];
-  const rules = [
-    { k: ['egg'], c: 72, p: 6.3, cb: 0.4, f: 4.8, multDefault: 2, label: 'eggs' },
-    { k: ['banana'], c: 105, p: 1.3, cb: 27, f: 0.4, multDefault: 1, label: 'banana' },
-    { k: ['oats'], c: 190, p: 7, cb: 33, f: 3.5, multDefault: 1, label: 'oats (50g)' },
-    { k: ['whey', 'protein shake', 'scoop'], c: 120, p: 24, cb: 3, f: 1.5, multDefault: 1, label: 'protein scoop' },
-    { k: ['milk'], c: 150, p: 8, cb: 12, f: 8, multDefault: 1, label: 'milk (250ml)' },
-    { k: ['rice'], c: 240, p: 4.5, cb: 53, f: 0.5, multDefault: 1, label: 'cooked rice bowl' },
-    { k: ['dal', 'lentil', 'sambar'], c: 180, p: 10, cb: 28, f: 3, multDefault: 1, label: 'dal bowl' },
-    { k: ['chicken'], c: 220, p: 36, cb: 0, f: 7, multDefault: 1, label: 'chicken (120g)' },
-    { k: ['paneer'], c: 265, p: 18, cb: 4, f: 20, multDefault: 1, label: 'paneer (100g)' },
-    { k: ['peanut butter', 'pb'], c: 190, p: 7, cb: 7, f: 16, multDefault: 1, label: 'peanut butter (2 tbsp)' },
-    { k: ['curd', 'yogurt'], c: 110, p: 7, cb: 8, f: 5, multDefault: 1, label: 'curd/yogurt' },
-    { k: ['toast', 'bread', 'roti', 'chapati'], c: 110, p: 3.5, cb: 21, f: 1.5, multDefault: 2, label: 'bread/roti' },
-    { k: ['sattu'], c: 160, p: 8.5, cb: 25, f: 2.5, multDefault: 1, label: 'sattu scoop' }
-  ];
-  rules.forEach((r) => {
-    const hit = r.k.find((kw) => q.includes(kw));
-    if (hit) {
-      const re = new RegExp(`(\\d+)\\s*(?:whole\\s+|scoops?\\s+|x\\s+)?${hit}`);
-      const m = q.match(re);
-      const mult = m ? Math.min(8, Math.max(1, parseInt(m[1], 10))) : r.multDefault;
-      cals += r.c * mult;
-      pro += r.p * mult;
-      carbs += r.cb * mult;
-      fat += r.f * mult;
-      matched.push(`${mult}× ${r.label}`);
-    }
-  });
-  if (matched.length === 0) {
-    return { calories: '', protein: '', carbs: '', fat: '', note: 'No recognized food. Enter nutrition manually or describe the ingredients and portions.' };
-  }
-  return {
-    calories: Math.round(cals),
-    protein: Math.round(pro),
-    carbs: Math.round(carbs),
-    fat: Math.round(fat),
-    note: `Matched: ${matched.join(', ')}`
-  };
-}
-
 function getLastExerciseLog(history, exerciseId) {
   for (const h of history) {
     const found = (h.exercises || []).find((e) => e.exerciseId === exerciseId && e.sets.some((s) => s.done));
@@ -730,8 +684,8 @@ function getExercisePR(history, exerciseId) {
       if (est > best1RM) {
         best1RM = est;
         bestWeight = s.weightKg;
-        bestReps = s.reps;
       }
+      if (s.reps > bestReps) bestReps = s.reps;
     });
   });
   return { best1RM, bestWeight, bestReps };
@@ -1342,6 +1296,13 @@ export default function App() {
   const [mealDraft, setMealDraft] = useState({ name: '', calories: '', protein: '', carbs: '', fat: '', note: '' });
   const [finishSummary, setFinishSummary] = useState(null);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [sharePhoto,setSharePhoto]=useState(null);
+  const [shareDim,setShareDim]=useState(45);
+  const [shareFormat,setShareFormat]=useState('portrait');
+  const [shareName,setShareName]=useState(true);
+  const [shareTransparent,setShareTransparent]=useState(false);
+  const [shareError,setShareError]=useState('');
+  const pickSharePhoto=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const data=await resizePhoto(file);const img=new Image();img.src=data;await img.decode();setSharePhoto(img);setShareTransparent(false);setShareError('')}catch{setShareError('Unable to open this photo. Try another image.')}};
   const [resetConfirm, setResetConfirm] = useState(false);
 
   // AI chat input
@@ -1638,14 +1599,15 @@ export default function App() {
     sessionRows.forEach((row) => {
       const doneSets = row.sets.filter((s) => s.done);
       if (doneSets.length === 0) return;
-      const bestPrior = getExercisePR(state.history, row.exerciseId).best1RM;
+      const prior = getExercisePR(state.history, row.exerciseId);
+      const bestPrior = prior.best1RM;
       let hitPr = false;
       const mapped = doneSets.map((s) => {
         const wKg = displayToKg(s.weightDisplay, state.profile.unit);
         const r = Math.max(1, parseInt(s.reps, 10) || 1);
         volumeKg += wKg * r;
         totalSets += 1;
-        if (bestPrior > 0 && epley1RM(wKg, r) > bestPrior + 0.5) hitPr = true;
+        if (unweightedExercise(EXERCISE_MAP[row.exerciseId]) && wKg === 0) { if (prior.bestReps > 0 && r > prior.bestReps) hitPr = true; } else if (bestPrior > 0 && epley1RM(wKg, r) > bestPrior + 0.5) hitPr = true;
         return { weightKg: wKg, reps: r, rir: s.rir, done: true };
       });
       if (hitPr) prs += 1;
@@ -1777,9 +1739,15 @@ export default function App() {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const W = 720;
-    const H = 900;
-    canvas.width = W;
-    canvas.height = H;
+    const H = shareFormat==='square'?720:shareFormat==='story'?1280:900;
+    canvas.width = 1080;
+    canvas.height = Math.round(H*1.5);
+    ctx.scale(1.5,1.5);
+    ctx.clearRect(0,0,W,H);
+    ctx.save();
+    if(H<900){ctx.translate((W-W*H/900)/2,0);ctx.scale(H/900,H/900);}else ctx.translate(0,(H-900)/2);
+    if(sharePhoto&&!shareTransparent){const k=Math.max(W/sharePhoto.width,H/sharePhoto.height);ctx.drawImage(sharePhoto,(W-sharePhoto.width*k)/2,(900-sharePhoto.height*k)/2,sharePhoto.width*k,sharePhoto.height*k);ctx.fillStyle='rgba(0,0,0,'+shareDim/100+')';ctx.fillRect(0,(900-H)/2,W,H);}
+    if(!sharePhoto&&!shareTransparent){
 
     // Background obsidian gradient
     const bg = ctx.createLinearGradient(0, 0, W, H);
@@ -1802,6 +1770,7 @@ export default function App() {
     ctx.fillStyle = g2;
     ctx.fillRect(0, 0, W, H);
 
+    }
     // Glass card border
     const drawRoundRect = (x, y, w, h, r) => {
       ctx.beginPath();
@@ -1817,7 +1786,7 @@ export default function App() {
       ctx.closePath();
     };
 
-    drawRoundRect(56, 66, W - 112, H - 132, 44);
+    drawRoundRect(56, 66, W - 112, 768, 44);
     ctx.fillStyle = 'rgba(255,255,255,0.06)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(245,242,235,0.22)';
@@ -1827,16 +1796,16 @@ export default function App() {
     // Header
     ctx.fillStyle = '#c8cdd6';
     ctx.font = '600 22px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillText('REP CULTURE · FITNESS OS 4.0', 102, 146);
+    ctx.fillText('REP CULTURE · LIFT', 102, 146);
 
     ctx.fillStyle = '#f5f2eb';
     ctx.font = '700 54px -apple-system, BlinkMacSystemFont, sans-serif';
     const latest = state.history[0];
-    ctx.fillText(latest ? latest.dayName : state.split.name, 102, 232);
+    ctx.fillText(latest ? latest.dayName : state.split.name, 102, 232,516);
 
     ctx.fillStyle = 'rgba(200,205,214,0.75)';
     ctx.font = '500 24px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillText(`${state.profile.name}  ·  ${latest ? formatDateShort(latest.date) : todayISO()}`, 102, 276);
+    ctx.fillText(`${shareName?state.profile.name+'  ·  ':''}${latest ? formatDateShort(latest.date) : todayISO()}`, 102, 276);
 
     // 2x2 stat grid
     const stats = [
@@ -1881,14 +1850,15 @@ export default function App() {
 
     ctx.fillStyle = 'rgba(200,205,214,0.55)';
     ctx.font = '500 18px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillText('Disciplined · Offline-First · Zero Noise', 102, 788);
+    ctx.fillText('More than a workout.', 102, 788);
+    ctx.restore();
   };
 
   useEffect(() => {
     if (showShareModal) {
-      setTimeout(drawShareCard, 60);
+      const t=setTimeout(drawShareCard,60);return()=>clearTimeout(t);
     }
-  }, [showShareModal, state.streak, state.xp, state.history.length, state.profile.unit]);
+  }, [showShareModal, state.streak, state.xp, state.history.length, state.profile.unit,sharePhoto,shareDim,shareFormat,shareName,shareTransparent]);
 
   const downloadShareCard = async () => {
     const canvas = shareCanvasRef.current;
@@ -3469,15 +3439,21 @@ export default function App() {
       <BottomSheet
         open={showShareModal}
         title="Shareable Card Studio"
-        subtitle="Rendered offline as a crisp Liquid Glass PNG card."
+        subtitle="Personalize your completed workout card offline."
         onClose={() => setShowShareModal(false)}
       >
         <div className="space-y-3">
           <canvas
             ref={shareCanvasRef}
             className="w-full rounded-2xl border border-white/15"
-            style={{ aspectRatio: '4 / 5' }}
+            style={{ aspectRatio: shareFormat==='story'?'9 / 16':shareFormat==='square'?'1 / 1':'4 / 5' }}
           />
+          <label className="block text-sm">Photo background<input className="block w-full mt-2" type="file" accept="image/*" onChange={pickSharePhoto}/></label>
+          {shareError&&<p role="alert">{shareError}</p>}
+          {sharePhoto&&<><button className="glass-soft rounded-xl p-2" onClick={()=>setSharePhoto(null)}>Remove photo</button><label className="block text-sm">Darkness <input type="range" min="0" max="85" value={shareDim} onChange={e=>setShareDim(Number(e.target.value))}/></label></>}
+          <label className="block text-sm">Format <select value={shareFormat} onChange={e=>setShareFormat(e.target.value)}><option value="portrait">Portrait (4:5)</option><option value="story">Story (9:16)</option><option value="square">Square</option></select></label>
+          <label className="block text-sm"><input type="checkbox" checked={shareName} onChange={e=>setShareName(e.target.checked)}/> Show name</label>
+          <label className="block text-sm"><input type="checkbox" checked={shareTransparent} onChange={e=>setShareTransparent(e.target.checked)}/> Transparent background</label>
           <button
             onClick={downloadShareCard}
             className="btn-accent w-full h-11 rounded-2xl text-xs font-semibold flex items-center justify-center gap-2"
