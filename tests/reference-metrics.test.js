@@ -1,0 +1,8 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readinessScore,readinessHistory} from '../src/readiness.js';
+import {muscleActivity,muscleColor} from '../src/muscle-activity.js';
+test('readiness does not fabricate missing or invalid answers',()=>{assert.equal(readinessScore(null),null);assert.equal(readinessScore({sleep:5,energy:5}),null);assert.equal(readinessScore({sleep:6,energy:5,soreness:1}),null)});
+test('readiness score uses inverse soreness and bounded self-report ratings',()=>{assert.equal(readinessScore({sleep:5,energy:5,soreness:1}),100);assert.equal(readinessScore({sleep:1,energy:1,soreness:5}),0);assert.equal(readinessScore({sleep:3,energy:3,soreness:3}),50)});
+test('readiness chart distinguishes zero from missing data',()=>{const days=readinessHistory({'2026-12-21':{sleep:1,energy:1,soreness:5}},7,new Date(2026,11,21,12));assert.equal(days.length,7);assert.equal(days[5].score,null);assert.equal(days[6].score,0)});
+test('muscle load uses only completed sets and half credit for secondary muscles',()=>{const now=Date.parse('2026-12-21T12:00:00Z');const db={bench:{primary:'Chest',secondary:['Triceps']}};const exercises=[{exerciseId:'bench',sets:[{done:true,weightKg:20,reps:10},{done:false,weightKg:20,reps:10}]}];const result=muscleActivity([{id:'w1',date:'2026-12-20T12:00:00Z',exercises},{id:'seed_1',date:'2026-12-20T12:00:00Z',exercises},{id:'future',date:'2026-12-22T12:00:00Z',exercises}],db,now);assert.equal(result.Chest.sets,1);assert.equal(result.Triceps.sets,.5);assert.equal(result.Chest.volume,200);assert.equal(muscleColor(result.Chest,'recovery',now),'#e7bb64');assert.equal(muscleColor(undefined,'recovery',now),'#5d6571')});
