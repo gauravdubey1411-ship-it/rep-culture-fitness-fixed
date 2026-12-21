@@ -17,3 +17,15 @@ export function assessFix(previous,fix,now=Date.now(),lastSignal=0,sport='Outdoo
 export function splitRoute(points){
  const segments=[];for(const p of points){if(!segments.length||p.segmentStart)segments.push([]);segments.at(-1).push(p)}return segments;
 }
+
+/** Remove all points inside either endpoint privacy radius, breaking the trace at gaps. */
+export function privateRoute(points,startRadius=500,finishRadius=500){
+ if(!Array.isArray(points)||points.length<2)return [];
+ const first=points[0],last=points.at(-1),result=[];
+ let gap=true;
+ for(const p of points){
+  if(distanceMetres(first,p)<startRadius||distanceMetres(last,p)<finishRadius){gap=true;continue;}
+  result.push({...p,segmentStart:gap||!!p.segmentStart});gap=false;
+ }
+ return splitRoute(result).filter(s=>s.length>1).flat();
+}
