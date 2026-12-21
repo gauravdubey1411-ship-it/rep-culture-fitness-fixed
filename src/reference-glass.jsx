@@ -129,7 +129,7 @@ function WaterSettings({goal,onGoal,onTick}){
  <p role="status">{message}</p></section>
 }
 
-export function PeriodReview({history=[],entries={},hydration={},meals=[],date}){
+export function PeriodReview({coach,check,history=[],entries={},hydration={},meals=[],date}){
  const [range,setRange]=useState(7);
  const end=new Date(date+'T12:00:00');
  const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -148,14 +148,19 @@ export function PeriodReview({history=[],entries={},hydration={},meals=[],date})
   const from=days[Math.floor(i*range/bins)].key,to=days[Math.floor((i+1)*range/bins)-1].key;
   return {from,to,n:workouts.filter(d=>d>=from&&d<=to).length};
  });
- const max=Math.max(1,...buckets.map(b=>b.n));
- return <section className="reference-pearl rep-review"><h3>Training review</h3>
- <div className="rep-range">{[[7,'7 days'],[30,'30 days'],[365,'365 days']].map(([v,l])=><button key={v} aria-pressed={range===v} onClick={()=>setRange(v)}>{l}</button>)}</div>
- <p>{first} – {date}</p>
- <h3>{count} logged {count===1?'session':'sessions'}</h3>
- <div className="rep-histogram">{buckets.map(b=><div key={b.from} aria-label={b.from+' to '+b.to+': '+b.n+' sessions'}><small>{b.n}</small><i style={{height:(b.n/max*66)+'px'}}/></div>)}</div>
- <p>{previous?'Previous '+range+' days · '+previous+' sessions':'No sessions recorded in the previous period.'}</p>
- {[[scores,'Readiness','/100'],[water,'Water',' ml'],[Array.from(kcal.values()),'Meal log',' kcal']].map(([values,label,unit])=><div key={label} className="reference-meal-row"><span>{label}<small>{values.length} logged days</small></span><strong>{average(values)}{values.length?unit:''}</strong></div>)}
- <small>Daily averages use logged days only. Readiness comes from check-ins.</small>
- </section>
+ const mean=a=>a.length?Math.round(a.reduce((s,v)=>s+v,0)/a.length):null;
+ const last=mean(readinessHistory(entries,range*2,end).slice(0,range).map(d=>d.score).filter(v=>v!==null));
+ const avg=mean(scores),delta=avg!==null&&last!==null?avg-last:null;
+ const label=range===7?'week':range===30?'month':'year';
+ return <section className="pearl-report">
+ <h2>Your {label}</h2><p>{first} – {date} · {range} days</p>
+ <div className="rep-range">{[[7,'Week'],[30,'Month'],[365,'Year']].map(([v,l])=><button key={v} aria-pressed={range===v} onClick={()=>setRange(v)}>{l}</button>)}</div>
+ <div className="report-card"><button onClick={check} style={{float:'right'}}>Check in ↗</button><small>Avg readiness</small><h2>{avg??'—'}</h2>
+ {delta!==null&&<small>{delta>0?'+':''}{delta} vs previous {label}</small>}
+ <div className="rep-histogram">{buckets.map((b,i)=>{
+ const n=mean(days.filter(d=>d.key>=b.from&&d.key<=b.to&&d.score!==null).map(d=>d.score));
+ return <div key={b.from} title={b.from+' – '+b.to}><small>{n??'–'}</small><i style={{height:n===null?0:Math.max(2,n*.9)+'px'}}/><small>{range===7?days[i].label.slice(0,1):new Date(b.from+'T12:00:00').toLocaleDateString('en',{[range===30?'day':'month']:range===30?'numeric':'narrow'})}</small></div>})}</div></div>
+ <div className="report-grid">{[[Footprints,count,'Workouts'],[Droplets,average(water),'Avg water · ml'],[Clock,scores.length,'Check-ins'],[Plus,average([...kcal.values()]),'Avg kcal']].map(([Icon,v,l])=><div key={l}><Icon/><span><b>{v}</b><small>{l}</small></span></div>)}</div>
+ <button className="report-coach" onClick={coach}><b>AI Coach ↗</b><p>{count} workouts this {label}. {previous?'You logged '+previous+' in the previous period.':'Ask about your next workout.'}</p></button>
+ <small>Averages use logged days only.</small></section>
 }

@@ -336,7 +336,7 @@ export default function RunPanel({
     if (mode !== "Treadmill" && r.metres === 0) {
       r.finishing=false;
       setError("");
-      if(window.confirm("No GPS distance was recorded. Discard this run? Choose Cancel to resume and try again.")) await discard(false);
+      if(window.confirm("No GPS distance was recorded. Discard this run? Cancel keeps it paused so you can resume.")) await discard(false);
       return;
     }
     if (r.status === "saved") return;

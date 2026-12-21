@@ -1221,6 +1221,7 @@ function VolumeLineChart({ history, unit }) {
 // ============================================================================
 
 export default function App() {
+  React.useLayoutEffect(()=>{try{document.documentElement.dataset.finish=localStorage.getItem('rep.finish')==='oled'?'oled':'pearl'}catch{document.documentElement.dataset.finish='pearl'}},[]);
   const account=useRepAccount();
   const uid=account.session?.user?.id;
   useEffect(()=>{if(account.ready){void selectStepAccount(account.registered?uid:'');if(!account.registered||!uid)void clearLive()}},[account.ready,account.registered,uid]);
@@ -1232,7 +1233,7 @@ function AthleteApp({account,storageKey}) {
   const haptics=state.feedback?.haptics!==false,audioBeta=state.feedback?.audioBeta===true;
   const restAlerted=useRef(0);
   useEffect(()=>{if(!audioBeta)stopAudio()},[audioBeta]);
-  const [tab, setTab] = useState('home');
+  const [finishUI,chooseFinish]=useState(document.documentElement.dataset.finish||"pearl");const [tab, setTab] = useState('home');
   const [checkOpen,setCheckOpen]=useState(false);
   const [menuOpen,setMenuOpen]=useState(false),[splash,setSplash]=useState(true),[calendarOpen,setCalendarOpen]=useState(false),[splitEditorOpen,setSplitEditorOpen]=useState(false);
   useEffect(()=>{const t=setTimeout(()=>setSplash(false),1350);return()=>clearTimeout(t)},[]);
@@ -2684,8 +2685,8 @@ function AthleteApp({account,storageKey}) {
         {tab==='body'&&<main className="animate-enter"><BodyLab initialMode={bodyStart} profile={state.profile} history={state.history} db={EXERCISE_MAP} onTick={()=>feedback('selection',haptics)} logs={state.bodyLogs||[]} onSave={log=>setState(p=>({...p,bodyLogs:p.bodyLogs?.some(l=>l.id===log.id)?p.bodyLogs.map(l=>l.id===log.id?log:l):[log,...(p.bodyLogs||[])]}))}/></main>}
         {/* ===================== TAB 4: PROGRESS ===================== */}
         {tab === 'progress' && (
-          <main className="space-y-4 animate-enter pearl-progress"><PrecisionHeading kicker="05 / PERFORMANCE" first="Progress" accent="." subtitle="Compounding over time."/><PeriodReview date={localDay} history={state.history} meals={state.meals} entries={state.readinessEntries} hydration={state.hydration}/>
-            <ReadinessTrend entries={state.readinessEntries||{}} onCheck={()=>setCheckOpen(true)}/>
+          <main className="space-y-4 animate-enter pearl-progress"><PeriodReview coach={()=>{setAiSubTab("coach");setTab("ai");window.scrollTo(0,0)}} check={()=>setCheckOpen(true)} date={localDay} history={state.history} meals={state.meals} entries={state.readinessEntries} hydration={state.hydration}/>
+            
             <WeightTrend logs={state.bodyLogs||[]} profile={state.profile} onLog={()=>{setBodyStart("measurements");setTab("body")}}/>
             <RecentMilestones history={state.history} db={EXERCISE_MAP} unit={state.profile.unit}/>
             {/* KPI cards */}
@@ -2843,7 +2844,7 @@ function AthleteApp({account,storageKey}) {
         {tab === 'profile' && (
           <main className="space-y-4 animate-enter">
             <AthleteProfileHero profile={state.profile} history={state.history} runs={state.runs||[]}/>
-            <AccountPanel account={account}/>
+            <section className="glass-panel p-4"><h3>Appearance</h3><div className="rep-range">{['pearl','oled'].map(v=><button key={v} aria-pressed={finishUI===v} onClick={()=>{document.documentElement.dataset.finish=v;chooseFinish(v);try{localStorage.setItem('rep.finish',v)}catch{showToast('Theme applied for this session')}}}>{v==='pearl'?'Pearl':'OLED'}</button>)}</div></section><AccountPanel account={account}/>
             <LivePreferences settings={liveOptions} onChange={liveOptions=>setState(p=>({...p,liveOptions}))}/>
             <section className="glass-panel rounded-2xl p-4 space-y-3"><h3 className="font-semibold">Training feedback</h3><label className="rep-setting-row"><span>Haptic feedback<small>Set completion, session milestones and timer alerts</small></span><input type="checkbox" checked={haptics} onChange={e=>{const enabled=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,haptics:enabled}}));feedback('tap',enabled)}}/></label><button type="button" className="glass-soft prism-wide" disabled={!haptics} onClick={async()=>{const result=await testHaptics(haptics);showToast(result.message)}}>Test haptic feedback</button><label className="rep-setting-row"><span>Audio coaching · BETA<small>Optional local English voice prompts on supported devices. Off by default.</small></span><input type="checkbox" checked={audioBeta} onChange={e=>{const enabled=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,audioBeta:enabled}}));if(enabled&&!announceBeta('REP audio coaching enabled',true))showToast('Local voice unavailable on this device. Audio may not play.')}}/></label></section>
             <section className="glass-panel p-4"><p className="rc-build-label">{BUILD_LABEL}</p><h3 className="text-base font-semibold">Motion & accessibility</h3><p className="text-sm mt-2 text-[var(--text-secondary)]">One signature design. Adjust motion and rendering for your device.</p><div className="grid grid-cols-2 gap-3 mt-3">{[['motion','Motion',['full','reduced','off']],['performance','Performance',['full','balanced','lite']]].map(([key,label,opts])=><label key={key} className="prism-field">{label}<select value={state.prism?.[key]||DEFAULT_PRISM[key]} onChange={e=>setState(v=>({...v,prism:{...DEFAULT_PRISM,...v.prism,[key]:e.target.value}}))}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}</div></section>

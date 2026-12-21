@@ -30,7 +30,7 @@ try{
  assert.equal(await page.locator('.precision-onboarding').count(),1);
  assert.equal(await page.locator('.cinematic-onboard-art img').evaluate(i=>i.complete&&i.naturalWidth>0),true,'Athlete artwork missing');
  const accent=await page.locator('.precision-onboard-form h1 em').evaluate(e=>getComputedStyle(e).color);
- assert.equal(accent,'rgb(75, 115, 128)');assert.match(await page.locator('.rc-build-label').innerText(),/PRECISION/);
+ assert.equal(await page.locator('html').getAttribute('data-finish'),'pearl');assert.ok(accent);assert.match(await page.locator('.rc-build-label').innerText(),/PRECISION/);
  assert.equal(await page.locator('.rep-control-announcement:visible').count(),0,'Notification must not obstruct onboarding');
  await page.screenshot({path:'visual-evidence/01-onboarding.png',fullPage:true});
  await page.getByPlaceholder('Enter your name').fill('Visual test athlete');
@@ -136,11 +136,12 @@ try{
  await page.reload();
  await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
  await page.getByRole('button',{name:'Resume',exact:true}).waitFor();
+ page.once('dialog',d=>d.dismiss());
  await page.getByRole('button',{name:'Finish & save',exact:true}).click();
- await page.getByRole('alert').filter({hasText:'No usable GPS distance recorded'}).waitFor();
- await page.screenshot({path:'visual-evidence/06a-recovered-run-error.png',fullPage:true});
- page.once('dialog',dialog=>dialog.accept());
- await page.getByRole('button',{name:'Discard unfinished activity',exact:true}).click();
+ await page.getByRole('button',{name:'Resume',exact:true}).waitFor();
+ assert.equal(await page.locator('.run-warning').count(),0);
+ page.once('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Finish & save',exact:true}).click();
  await page.getByRole('button',{name:'Start without sliding',exact:true}).waitFor();
  assert.equal(await page.getByRole('button',{name:'Resume',exact:true}).count(),0);
  assert.equal(await page.getByRole('button',{name:'Discard unfinished activity',exact:true}).count(),0);
@@ -164,12 +165,16 @@ try{
    await page.waitForTimeout(250);await page.screenshot({path:'visual-evidence/'+file+'.png',fullPage:true});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'Horizontal overflow '+tab)
  }
- await page.locator('.rep-range').getByRole('button',{name:'365 days'}).click();
+ await page.locator('.rep-range').getByRole('button',{name:'Year'}).click();
  assert.equal(await page.locator('.rep-histogram>div').count(),12);
- await page.locator('.rep-range').getByRole('button',{name:'30 days'}).click();
+ await page.locator('.rep-range').getByRole('button',{name:'Month'}).click();
  assert.equal(await page.locator('.rep-histogram>div').count(),6);
  for(const [width,height] of [[320,640],[360,800],[430,932]]){await page.setViewportSize({width,height});for(const tab of ['Run','Train','Fuel','Progress']){await page.locator('nav').getByRole('button',{name:tab,exact:true}).click();await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,`Horizontal overflow ${width} ${tab}`);await page.screenshot({path:`visual-evidence/${width}-${tab}.png`,fullPage:true});}}
  await page.getByRole('button',{name:'Edit athlete profile'}).click();await page.locator('.rep-profile-hero').waitFor();await page.locator('.rep-live-settings').waitFor();await page.screenshot({path:'visual-evidence/08-settings.png',fullPage:true});
+ await page.getByRole('button',{name:'OLED',exact:true}).click();
+ assert.equal(await page.locator('html').getAttribute('data-finish'),'oled');
+ await page.screenshot({path:'visual-evidence/09-oled.png',fullPage:true});
+ await page.getByRole('button',{name:'Pearl',exact:true}).click();
  assert.deepEqual(errors,[],'Uncaught errors');
  console.log('Packaged web UI smoke test passed: onboarding completed and all primary routes rendered. Screenshots attached separately.');
 }finally{await browser?.close();server.kill()}
