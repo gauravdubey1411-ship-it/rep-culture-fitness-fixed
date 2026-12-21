@@ -7,6 +7,19 @@ const style =
   import.meta.env.VITE_RUN_MAP_STYLE ||
   "https://tiles.openfreemap.org/styles/dark";
 const coord = (p) => [p.lon, p.lat];
+const empty = () => ({ type: "FeatureCollection", features: [] });
+function accuracyArea(p) {
+  if (!p || !Number.isFinite(p.accuracy) || p.accuracy <= 0 || p.accuracy > 10000) return empty();
+  const rad = Math.PI / 180, lat = p.lat * rad, lon = p.lon * rad;
+  const arc = p.accuracy / 6371000;
+  const ring = Array.from({ length: 65 }, (_, i) => {
+    const bearing = i * 2 * Math.PI / 64;
+    const y = Math.asin(Math.sin(lat) * Math.cos(arc) + Math.cos(lat) * Math.sin(arc) * Math.cos(bearing));
+    const x = lon + Math.atan2(Math.sin(bearing) * Math.sin(arc) * Math.cos(lat), Math.cos(arc) - Math.sin(lat) * Math.sin(y));
+    return [x / rad, y / rad];
+  });
+  return { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } }] };
+}
 export default function RunMap({
   points,
   position,
@@ -64,6 +77,9 @@ export default function RunMap({
         });
         map.on("dragstart", () => (follow.current = false));
         map.on("load", () => {
+          map.addSource("accuracy", { type: "geojson", data: empty() });
+          map.addLayer({ id: "accuracy-fill", type: "fill", source: "accuracy", paint: { "fill-color": "#c6ff2e", "fill-opacity": 0.12 } });
+          map.addLayer({ id: "accuracy-edge", type: "line", source: "accuracy", paint: { "line-color": "#c6ff2e", "line-opacity": 0.5, "line-width": 1 } });
           map.addSource("activity", {
             type: "geojson",
             data: { type: "FeatureCollection", features: [] },
@@ -84,6 +100,12 @@ export default function RunMap({
                 "line-opacity": opacity,
               },
             });
+          map.addSource("endpoints", { type: "geojson", data: empty() });
+          map.addLayer({ id: "route-endpoints", type: "circle", source: "endpoints", paint: {
+            "circle-radius": 7, "circle-color": ["match", ["get", "kind"], "start", "#c6ff2e", "#ffffff"],
+            "circle-stroke-color": "#101710", "circle-stroke-width": 3
+          } });
+          setOffline(false);
           setReady((x) => x + 1);
         });
         observer = new ResizeObserver(() => map.resize());
@@ -117,22 +139,29 @@ export default function RunMap({
         })),
     });
     const p = position || points.at(-1);
-    if (!p) return;
-    if (!v.marker) {
+    map.getSource("accuracy")?.setData(summary ? empty() : accuracyArea(position));
+    const endpoints = points.length ? [{ type: "Feature", properties: { kind: "start" }, geometry: { type: "Point", coordinates: coord(points[0]) } }] : [];
+    if (summary && points.length > 1) endpoints.push({ type: "Feature", properties: { kind: "finish" }, geometry: { type: "Point", coordinates: coord(points.at(-1)) } });
+    map.getSource("endpoints")?.setData({ type: "FeatureCollection", features: endpoints });
+    if (!p || summary) {
+      v.marker?.remove();
+      v.marker = null;
+      if (!p) return;
+    }
+    if (!summary && !v.marker) {
       const el = document.createElement("div");
       el.className = "run-dot";
       import("./run-map-engine.js").then(({ default: { Marker } }) => {
         if (view.current === v && !v.marker)
           v.marker = new Marker({ element: el }).setLngLat(coord(p)).addTo(map);
       });
-    } else v.marker.setLngLat(coord(p));
+    } else if (!summary) v.marker?.setLngLat(coord(p));
     if (summary && points.length > 1) {
-      const xs = points.map((p) => p.lon),
-        ys = points.map((p) => p.lat);
+      const bounds = points.reduce(([west, south, east, north], p) => [Math.min(west, p.lon), Math.min(south, p.lat), Math.max(east, p.lon), Math.max(north, p.lat)], [Infinity, Infinity, -Infinity, -Infinity]);
       map.fitBounds(
         [
-          [Math.min(...xs), Math.min(...ys)],
-          [Math.max(...xs), Math.max(...ys)],
+          [bounds[0], bounds[1]],
+          [bounds[2], bounds[3]],
         ],
         { padding: 40, maxZoom: 17, duration: 0 },
       );
