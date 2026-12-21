@@ -104,3 +104,22 @@ html:has(.precision-onboarding),body:has(.precision-onboarding),#root:has(.preci
 @media(max-width:360px){.reference-stepper button{width:30px;height:34px}.reference-stepper input{font-size:15px}.reference-focus{padding:14px 10px}.reference-shell nav.fixed button span{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.reference-dial-progress,.reference-water-fill,.reference-shell .prism-dock-lens{transition:none!important}.reference-water-fill svg{animation:none!important}}
 html[data-prism-motion=off] :is(.reference-water-fill svg,.reference-dial-progress,.reference-shell .prism-dock-lens),html[data-prism-motion=reduced] :is(.reference-water-fill svg,.reference-dial-progress,.reference-shell .prism-dock-lens){animation:none!important;transition:none!important}
+
+/* Fuel navigation and pearl surfaces from the approved boards. */
+.reference-shell nav.fixed .glass-dock{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0}
+.reference-shell .prism-dock-lens{width:calc((100% - 12px)/6)}
+.reference-fuel{display:grid;gap:14px}
+.reference-page-title{padding:12px 4px 6px}.reference-page-title small{letter-spacing:.14em;font-size:10px;color:#c9dce5}.reference-page-title h2{font-size:38px;line-height:1.1;font-weight:550;letter-spacing:-.045em}.reference-page-title p{font-size:13px;color:#c9dce5;margin-top:5px}
+.reference-pearl{background:linear-gradient(145deg,#fff,#eeedf3);color:#15232e;border-radius:27px;border:1px solid #ffffff9e;box-shadow:0 10px 28px #0002;padding:18px}
+.reference-pearl h3{font-size:17px;font-weight:650;margin-bottom:12px}.reference-pearl p,.reference-pearl small{color:#586976;font-size:12px}
+.reference-fuel-summary{display:flex;flex-direction:column;align-items:center;gap:12px}
+.reference-fuel-summary .reference-dial{width:min(100%,195px)}
+.reference-fuel-summary .reference-dial strong{font-size:48px}
+.reference-macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
+.reference-macros>div{background:#e4e8ec;border-radius:17px;padding:10px 6px;text-align:center;min-width:0}
+.reference-macros span{display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;color:#4c626e}.reference-macros i{width:7px;height:7px;border-radius:100%}
+.reference-macros strong{display:block;font-size:19px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.reference-meal-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #283b4815}.reference-meal-row:last-child{border:0}.reference-meal-row>span{min-width:0;overflow-wrap:anywhere}.reference-meal-row strong{font-size:14px}.reference-meal-row>span small{display:block;margin-top:4px}
+.reference-meal-quick{display:grid;gap:7px}.reference-meal-quick button{display:grid;grid-template-columns:1fr auto;text-align:left;align-items:center;gap:3px 10px;padding:12px;background:#e2e7eb;border-radius:15px;color:#183040}.reference-meal-quick button strong{font-size:13px}.reference-meal-quick button small{grid-row:2}.reference-meal-quick button svg{grid-column:2;grid-row:1/3}
+.reference-hydration-history{display:grid;gap:12px;margin-bottom:12px}.reference-hydration-history>div{display:grid;grid-template-columns:48px 1fr 66px;align-items:center;gap:9px}.reference-hydration-history span{height:12px;border-radius:999px;background:#dde6ec;overflow:hidden}.reference-hydration-history i{height:100%;display:block;border-radius:inherit;background:linear-gradient(90deg,#1e93c8,#81d9ef)}.reference-hydration-history strong{text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+@media(max-width:360px){.reference-pearl{padding:13px}.reference-shell nav.fixed button span{font-size:8px}.reference-macros strong{font-size:16px}}
