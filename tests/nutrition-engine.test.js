@@ -6,3 +6,5 @@ test('counts more than eight servings and separate breads',()=>{assert.equal(est
 test('unknown ingredients are reported rather than silently discarded',()=>{const x=estimate('rice and biryani');assert.equal(x.calories,240);assert.match(x.note,/Not estimated: biryani/)});
 test('negated foods are not counted and substrings do not match',()=>{assert.equal(estimate('no eggs').calories,'');assert.equal(estimate('eggplant').calories,'')});
 test('decimal quantities and conversions',()=>{assert.equal(estimate('0.5 l milk').calories,300);assert.equal(estimate('0.1 kg sattu').calories,400)});
+
+test('inline negation does not add eggs',()=>{const x=estimate('rice without eggs');assert.equal(x.calories,240);assert.match(x.note,/Excluded: egg/)});
