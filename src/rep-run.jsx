@@ -1,4 +1,4 @@
-import {WeeklyRunArc} from './reference-glass.jsx';
+import {WeeklyRunArc,SlideStart} from './reference-glass.jsx';
 import React, { useEffect, useRef, useState } from "react";
 import { Geolocation } from "@capacitor/geolocation";
 import {
@@ -685,7 +685,8 @@ export default function RunPanel({
               {locked ? <Unlock /> : <Lock />}
             </button>
           )}
-          <button
+          {!active?<SlideStart onStart={start} disabled={locked || reconciling || status==="starting"} label="SLIDE TO START"/>:(
+<button
             className="run-start"
             disabled={locked || reconciling || status === "starting"}
             onClick={status === "running" ? pause : start}
@@ -701,6 +702,7 @@ export default function RunPanel({
                     ? "Start"
                     : "Start " + (mode === "Outdoor run" ? "Run" : mode)}
           </button>
+          )}
           {active && (
             <button
               disabled={locked || reconciling || status === "starting"}
