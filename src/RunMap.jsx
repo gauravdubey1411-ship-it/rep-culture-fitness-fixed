@@ -178,6 +178,7 @@ export default function RunMap({
         className="street-map"
         ref={host}
         aria-label="Interactive street map"
+        data-map-ready={ready > 0 && !offline ? "true" : "false"}
       />
       {!position && !points.length && !summary && (
         <button className="map-prompt" onClick={locate}>
