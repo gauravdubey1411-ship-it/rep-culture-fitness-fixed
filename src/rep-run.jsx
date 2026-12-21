@@ -60,7 +60,7 @@ export default function RunPanel({
   notifications = false,
   draftKey,
 }) {
-  const recovered = useRef(readRunDraft(draftKey)).current;
+  const [recovered,setRecovered] = useState(()=>readRunDraft(draftKey));
   const [mode, setMode] = useState(recovered?.mode || initialMode),
     [status, setStatus] = useState(recovered ? "paused" : "idle"),
     [error, setError] = useState(""),
@@ -102,7 +102,7 @@ export default function RunPanel({
     r.epoch++;
     const id = r.id;
     r.id = null;
-    if (id !== null) clearWatch(id).catch(() => {});
+    return id !== null ? clearWatch(id).catch(() => {}) : Promise.resolve();
   };
   const elapsed = () =>
     r.elapsed + (r.status === "running" ? (Date.now() - r.started) / 1000 : 0);
@@ -236,6 +236,7 @@ export default function RunPanel({
         if(token!==r.epoch){await journal.end({token:journalToken});return;}
       }else persist();
       setStatus("running");
+      setRecovered(null);
       feedback("tap", haptics);
       announceBeta("Activity started", audio);
       if (mode === "Treadmill") return;
@@ -303,6 +304,7 @@ export default function RunPanel({
       setStatus(r.status);
       persist();
       if(r.nativeSegment)void reconcile();
+      setSignal("GPS unavailable — retry");
       setError(
         String(e?.message || "Could not start GPS") +
           " — check that Location is on and precise location is allowed.",
@@ -356,6 +358,27 @@ export default function RunPanel({
     feedback("success", haptics);
     announceBeta("Activity saved", audio);
     }finally{r.finishing=false;}
+  };
+  const discard = async () => {
+    if(r.finishing || r.status==="starting" || r.reconciliation) return;
+    if(!window.confirm("Discard this unfinished activity? Saved run history will be kept."))return;
+    r.finishing=true;
+    setReconciling(true);
+    try{
+      await stopWatch();
+      r.status="paused";
+      r.started=0;
+      if(android&&r.nativeSegment){
+        const token=r.nativeSegment.token;
+        await journal.end({token}).catch(()=>{});
+        await journal.clear({token});
+        r.nativeSegment=null;
+      }
+      clearRunDraft(draftKey);
+      r.status="idle";r.elapsed=0;r.metres=0;r.points=[];r.last=null;r.lastSignal=0;r.lastPersist=0;r.gaps=0;r.lastKm=0;
+      setStatus("idle");setSeconds(0);setMetres(0);setPoints([]);setRecovered(null);setLocked(false);setCompact(false);setLiveStats(false);setSummary(null);setError("");setSignal("Waiting");stopAudio();
+    }catch(e){setStatus("paused");setError("Could not clear native activity recovery. Retry discard; saved history is unchanged.");}
+    finally{r.finishing=false;setReconciling(false);}
   };
   const close = () => {
     if (
@@ -552,7 +575,7 @@ export default function RunPanel({
           {r.gaps ? " · " + r.gaps + " gaps" : ""}
         </button>
       )}
-      {statusBox}
+      {!active&&statusBox}
       {!active && <div className="run-hero-art" aria-hidden="true"><SceneImage scene="sprint" allowFallback={true}/><div><strong>REP RUN</strong><small>Track. Improve. Outrun.</small></div></div>}
       {!active&&<WeeklyRunArc runs={runs}/>}
       {map}
@@ -673,14 +696,17 @@ export default function RunPanel({
             {calories != null && <small>≈ {calories} kcal</small>}
           </div>
         )}
+        {active&&statusBox}
+        {reconciling&&<p className="reference-run-notice" role="status">Checking recovered GPS data…</p>}
         {recovered && status === "paused" && (
-          <p>Saved activity recovered. Resume when ready.</p>
+          <p className="reference-run-notice">Unfinished activity recovered. Resume it or discard it below.</p>
         )}
+        {active&&!indoor&&metres===0&&status==="paused"&&<p className="reference-run-notice">No distance recorded. Resume with precise location outdoors or discard this attempt.</p>}
         <div className="run-actions">
           {active && (
             <button
               aria-label={locked ? "Unlock" : "Lock"}
-              onClick={() => setLocked(!locked)}
+              onClick={() => {setLocked(!locked);feedback("tap",haptics)}}
             >
               {locked ? <Unlock /> : <Lock />}
             </button>
@@ -713,6 +739,7 @@ export default function RunPanel({
             </button>
           )}
         </div>
+        {active&&!locked&&status==="paused"&&<button type="button" className="reference-discard-run" disabled={reconciling} onClick={discard}>Discard unfinished activity</button>}
         {!indoor && (
           <small>
             {android ? "Background GPS requires location access. " : ""}Routes saved
