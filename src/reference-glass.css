@@ -190,3 +190,20 @@ html[data-prism-motion=off] .reference-ai-orb,html[data-prism-motion=reduced] .r
 .reference-shell .approved-run .sports button[aria-pressed=true]{background:linear-gradient(145deg,#e7f0f5,#b8cedc)!important;color:#172d3b!important;border:1px solid #e1f2ff!important;box-shadow:none!important}
 .reference-shell .approved-run .run-sheet{scroll-margin-top:85px}
 .reference-shell .rep-run-page{padding-bottom:80px}
+
+/* Standalone optical capsule. All six destinations have full-size touch targets. */
+.reference-shell .reference-floating-nav{position:fixed;z-index:40;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(328px,calc(100% - 32px));padding:0;margin:0;max-width:none;background:none;pointer-events:none}
+.reference-shell .reference-floating-dock{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;gap:0;width:100%;height:56px;box-sizing:border-box;padding:5px;border-radius:999px;border:1px solid #d7e9f57d;background:linear-gradient(145deg,#d1e5f334 0%,#8da9bb30 26%,#213849a8 60%,#b4a08c40 100%);box-shadow:inset 0 1px 1px #fff8,inset 1px 0 2px #c1e8ff38,inset 0 -1px 2px #cbe1ed30,0 8px 25px #0006;backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);pointer-events:auto}
+.reference-shell .reference-floating-dock::before{content:"";position:absolute;inset:2px;border-radius:inherit;border-top:1px solid #ffffff42;border-bottom:1px solid #ffffff15;pointer-events:none}
+.reference-shell .reference-floating-dock .reference-dock-item{position:relative;z-index:1;display:grid;place-items:center;width:100%;height:44px;min-width:0;padding:0;margin:0;border:0;border-radius:50%;background:transparent!important;box-shadow:none!important;color:#f0f6fb!important;transition:color .2s ease,transform .18s cubic-bezier(.2,.8,.3,1);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.reference-shell .reference-floating-dock .reference-dock-item[aria-current="page"]{color:#15232f!important}
+.reference-shell .reference-floating-dock .reference-dock-item svg{width:21px;height:21px;filter:drop-shadow(0 1px 2px #0003)}
+.reference-shell .reference-floating-dock .reference-dock-item[aria-current="page"] svg{filter:none}
+.reference-shell .reference-floating-dock .reference-dock-item:active{transform:scale(.9)}
+.reference-dock-lens{position:absolute;z-index:0;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/6);display:grid;place-items:center;transform:translateX(calc(var(--dock-index)*100%));transition:transform .38s cubic-bezier(.2,.78,.26,1.12),opacity .18s ease;pointer-events:none}
+.reference-dock-lens::after{content:"";display:block;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 30% 15%,#fff,#e5edf4 50%,#b8c9d6);border:1px solid #fff9;box-shadow:inset 0 1px 1px white,0 3px 10px #0004,0 0 10px #c3e8ff33}
+.reference-floating-dock[data-selected="false"] .reference-dock-lens{opacity:0}
+@media(max-width:320px){.reference-shell .reference-floating-nav{width:calc(100% - 20px)}.reference-dock-lens::after{width:40px;height:40px}}
+@media(prefers-reduced-motion:reduce){.reference-dock-lens,.reference-shell .reference-dock-item{transition:none!important}}
+html[data-prism-motion=off] .reference-dock-lens,html[data-prism-motion=reduced] .reference-dock-lens{transition:none!important}
+html[data-prism-performance=lite] .reference-shell .reference-floating-dock{backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(145deg,#506674,#243847)}
