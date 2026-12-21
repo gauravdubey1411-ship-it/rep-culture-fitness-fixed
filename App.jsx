@@ -4,6 +4,7 @@ import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/c
 import {resizePhoto} from './src/online-ai.js';
 import {estimateMealMacrosFromText} from './src/nutrition-engine.js';
 import RunPanel from './src/rep-run.jsx';
+import {AthleteHero,AthleteProfileHero,PerformanceRing} from './src/rep-visuals.jsx';
 import RepSteps,{selectStepAccount} from './src/rep-steps.jsx';
 import {clearLive,useLiveSurfaces,LivePreferences} from './src/rep-live.jsx';
 import {useRepAccount,AccountPanel} from './src/rep-account.jsx';
@@ -2049,7 +2050,7 @@ function AthleteApp({account,storageKey}) {
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
           <main className="space-y-4 animate-enter">
-            <PrecisionHeading kicker="01 / YOUR DAILY MISSION" first="Today’s" accent="Mission." subtitle={`Ready, ${state.profile.name}? Build your strongest self.`}/>
+            <AthleteHero profile={state.profile} weekCount={weekCount} streak={currentStreak} onProgress={()=>setTab('progress')}/>
             <section className="glass-panel rounded-3xl p-3 grid grid-cols-2 gap-2"><button className="glass-soft rounded-xl p-3 text-left" onClick={()=>{setRunInitialMode('Outdoor run');setShowRun(true)}}><strong>REP RUN</strong><p className="text-xs text-white/60">Track a run or walk</p></button><button className="glass-soft rounded-xl p-3 text-left" onClick={startBodyweight}><strong>REP ATHLETICS</strong><p className="text-xs text-white/60">Zero-equipment plan</p></button></section>
             <RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>
             
@@ -2153,6 +2154,7 @@ function AthleteApp({account,storageKey}) {
                 </button>
               </div>
 
+              <div className="rep-nutrition-ring"><PerformanceRing value={macroTotals.calories} target={state.profile.calorieTarget} label="KCAL LOGGED" labelValue={Math.round(macroTotals.calories).toLocaleString()} sub={"OF "+state.profile.calorieTarget}/></div>
               <div className="grid grid-cols-2 gap-3 mb-3">
                 <div>
                   <div className="flex justify-between text-[11px] mb-1 tabular-nums">
@@ -2856,7 +2858,7 @@ function AthleteApp({account,storageKey}) {
         {/* ===================== TAB 5: PROFILE ===================== */}
         {tab === 'profile' && (
           <main className="space-y-4 animate-enter">
-            <PrecisionHeading kicker="06 / ATHLETE PROFILE" first="Your" accent="identity." subtitle="Training preferences and app performance."/>
+            <AthleteProfileHero profile={state.profile} history={state.history} runs={state.runs||[]}/>
             <AccountPanel account={account}/>
             <LivePreferences settings={liveOptions} onChange={liveOptions=>setState(p=>({...p,liveOptions}))}/>
             <section className="glass-panel rounded-2xl p-4 space-y-3"><h3 className="font-semibold">Training feedback</h3><label className="rep-setting-row"><span>Haptic feedback<small>Set completion, session milestones and timer alerts</small></span><input type="checkbox" checked={haptics} onChange={e=>{const enabled=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,haptics:enabled}}));feedback('tap',enabled)}}/></label><label className="rep-setting-row"><span>Audio coaching · BETA<small>Optional local English voice prompts on supported devices. Off by default.</small></span><input type="checkbox" checked={audioBeta} onChange={e=>{const enabled=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,audioBeta:enabled}}));if(enabled&&!announceBeta('REP audio coaching enabled',true))showToast('Local voice unavailable on this device. Audio may not play.')}}/></label></section>
