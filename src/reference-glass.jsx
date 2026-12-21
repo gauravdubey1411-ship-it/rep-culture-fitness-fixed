@@ -1,4 +1,6 @@
-import React,{useId} from 'react';
+import React,{useId,useState} from 'react';
+import {SceneImage} from './rep-visuals.jsx';
+import {readinessScore,readinessHistory} from './readiness.js';
 import {Check,Plus,Minus,Droplets,Footprints,Clock} from 'lucide-react';
 
 export function GlassDial({value=0,max=1,label,display,sub}){
@@ -49,4 +51,18 @@ export function FuelDashboard({totals,profile,meals,hydration,onWater,onTick,onL
  <WaterSurface value={hydration?.[date]||0} onChange={onWater} onTick={onTick}/>
  <section className="reference-pearl"><h3>Hydration · recent logged days</h3>{days.length?<div className="reference-hydration-history">{days.map(([d,v])=><div key={d}><small>{new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small><span><i style={{width:Math.max(0,Math.min(100,Number(v)/max*100))+'%'}}/></span><strong>{fmt(v)} ml</strong></div>)}</div>:<p>No hydration recorded yet.</p>}<small>Daily totals only; individual beverage history is not recorded.</small></section>
  </main>
+}
+
+export function DailyHero({name,entry,weekCount,weekGoal,streak,onCheck,onProgress}){
+ const score=readinessScore(entry),h=new Date().getHours(),greeting=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+ return <section className="reference-daily-hero"><SceneImage scene="sprint" className="reference-daily-image" allowFallback={true}/><div className="reference-daily-overlay"/><div className="reference-daily-content"><small>{new Date().toLocaleDateString('en-IN',{weekday:'long',month:'short',day:'numeric'})}</small><div className="reference-daily-heading"><div><p>{greeting},</p><h2>{String(name||'Athlete').trim().split(/\s+/)[0]}</h2><button className="reference-check-pill" onClick={onCheck}>{score===null?'Check in today':'Update check-in'} <span>›</span></button></div><button className="reference-hero-dial" onClick={onCheck} aria-label="Open readiness check-in"><GlassDial value={score??0} max={100} label="READINESS" display={score??'—'} sub={score===null?'Check in':'Self-report'}/></button></div><div className="reference-daily-pills"><button onClick={onCheck}><small>Sleep quality</small><strong>{entry?.sleep?entry.sleep+'/5':'—'}</strong></button><button onClick={onProgress}><small>This week</small><strong>{weekCount}/{weekGoal}</strong></button><button onClick={onProgress}><small>Streak</small><strong>{streak} d</strong></button></div></div></section>
+}
+export function ReadinessCheck({entry,onSave,onTick}){
+ const [draft,setDraft]=useState(()=>entry&&readinessScore(entry)!==null?{...entry}:{sleep:null,energy:null,soreness:null});
+ const score=readinessScore(draft);
+ return <div className="reference-checkin"><p>Rate how you feel today. The score reflects your own answers, not a medical or sensor measurement.</p>{[['sleep','Sleep quality','Poor','Great'],['energy','Energy','Low','High'],['soreness','Muscle soreness','None','Very sore']].map(([key,label,lo,hi])=><div key={key} className="reference-check-item"><h4>{label}</h4><div className="reference-rating">{[1,2,3,4,5].map(n=><button type="button" key={n} aria-label={label+' '+n+' of 5'} aria-pressed={draft[key]===n} onClick={()=>{setDraft(p=>({...p,[key]:n}));onTick?.()}}>{n}</button>)}</div><div className="reference-rating-ends"><small>{lo}</small><small>{hi}</small></div></div>)}<div className="reference-check-score"><small>Self-reported readiness</small><strong>{score===null?'—':score+'/100'}</strong></div><button className="reference-primary" disabled={score===null} onClick={()=>onSave(draft)}><Check size={18}/> Save check-in</button></div>
+}
+export function ReadinessTrend({entries,onCheck}){
+ const days=readinessHistory(entries),logged=days.filter(d=>d.score!==null),avg=logged.length?Math.round(logged.reduce((s,d)=>s+d.score,0)/logged.length):null;
+ return <section className="reference-pearl reference-readiness-trend"><div className="reference-trend-head"><div><small>Average readiness · 7 days</small><h3>{avg??'—'}</h3></div><button onClick={onCheck}>Check in</button></div><div className="reference-trend-bars">{days.map(d=><div key={d.key}><small>{d.score??'—'}</small><div className="reference-trend-track"><i style={{height:d.score===null?'0%':d.score+'%'}}/></div><small>{d.label}</small></div>)}</div><p>{logged.length} of 7 days reported. Based only on sleep quality, energy and soreness check-ins.</p></section>
 }
