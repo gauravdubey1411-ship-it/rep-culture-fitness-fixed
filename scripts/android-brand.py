@@ -23,6 +23,10 @@ s=re.sub(r'android:roundIcon="[^"]+"','android:roundIcon="@drawable/rep_launcher
 for permission in ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION']:
     if f'android.permission.{permission}' not in s:
         s=s.replace('</manifest>',f'    <uses-permission android:name="android.permission.{permission}" />\n</manifest>')
+if 'xmlns:tools=' not in s:
+    s=s.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ',1)
+if 'BackgroundGeolocationService' not in s:
+    s=s.replace('</application>', '<service android:name="com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService" android:exported="false" android:foregroundServiceType="location" tools:replace="android:exported" /></application>')
 # Google OAuth callback is delivered to the existing Capacitor MainActivity.
 if 'android:scheme="com.repculture.app"' not in s:
     callback = '''<intent-filter>

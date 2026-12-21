@@ -1,3 +1,4 @@
+import {Birthday,Baseline,Goals} from './src/Baseline.jsx';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {Capacitor} from '@capacitor/core';
 import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/camera';
@@ -984,7 +985,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
           ))}
         </div>
 
-        <CinematicOnboardingArt step={step}/>
+        {step!==1&&<CinematicOnboardingArt step={step}/>}
         <div className="precision-onboard-form" key={step}>
 
           {step === 0 && (
@@ -1004,14 +1005,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
                   placeholder="Enter your name" />
               </label>
 
-              <label className={labelClass}>
-                AGE
-                <input className={fieldClass} type="number" min="13"
-                  value={draft.age}
-                  onChange={e => update('age', e.target.value)}
-                  placeholder="Your age" />
-              </label>
-
+              <Birthday age={draft.age} change={v=>update('age',v)}/>
               <label className={labelClass}>
                 GENDER (OPTIONAL)
                 <select className={fieldClass} value={draft.gender}
@@ -1031,23 +1025,11 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
                 <p className="text-xs text-white/40">02 / BODY METRICS</p>
                 <h1 className="text-2xl font-bold mt-2">Know your <em>baseline.</em></h1>
                 <p className="text-sm text-white/50 mt-1">
-                  These values help track your progress.
+                  Drag the scales or tap a number to enter your measurements.
                 </p>
               </div>
 
-              {[
-                ['heightCm', 'HEIGHT (CM)', '170'],
-                ['bodyWeightKg', 'CURRENT WEIGHT (KG)', '55'],
-                ['targetBodyWeightKg', 'TARGET WEIGHT (KG)', '60']
-              ].map(([key, title, placeholder]) => (
-                <label className={labelClass} key={key}>
-                  {title}
-                  <input className={fieldClass} type="number" min="1"
-                    value={draft[key]}
-                    onChange={e => update(key, e.target.value)}
-                    placeholder={placeholder} />
-                </label>
-              ))}
+              <Baseline draft={draft} update={update}/>
             </>
           )}
 
@@ -1058,21 +1040,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
                 <h1 className="text-2xl font-bold mt-2">Build your <em>direction.</em></h1>
               </div>
 
-              <label className={labelClass}>
-                PRIMARY GOAL
-                <select className={fieldClass} value={draft.goal}
-                  onChange={e => update('goal', e.target.value)}>
-                  {[
-                    'Muscle gain',
-                    'Fat loss',
-                    'Strength',
-                    'Aesthetic physique',
-                    'Athletic performance',
-                    'General fitness'
-                  ].map(x => <option key={x}>{x}</option>)}
-                </select>
-              </label>
-
+              <Goals value={draft.goal} change={v=>update('goal',v)}/>
               <label className={labelClass}>
                 TRAINING EXPERIENCE
                 <select className={fieldClass}
@@ -1119,12 +1087,12 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
               </div>
 
               <button type="button" className="glass-soft w-full rounded-xl p-3 text-sm" onClick={()=>setEquipment(['Bodyweight'])}>No equipment — bodyweight only</button>
-              <div className="flex flex-wrap gap-2">
+              <p role="status">{equipment.length} selected · {EXERCISE_DB.filter(ex=>exerciseAvailable(ex,equipment)).length} exercises available</p><div className="goal-grid">
                 {EQUIPMENT_LIST.map(item => (
                   <button
                     key={item}
                     type="button"
-                    onClick={() => toggleEquipment(item)}
+                    aria-pressed={equipment.includes(item)} onClick={() => toggleEquipment(item)}
                     className={`rounded-xl px-3 py-3 text-xs border ${
                       equipment.includes(item)
                         ? 'precision-equipment-selected'
@@ -2046,7 +2014,7 @@ function AthleteApp({account,storageKey}) {
         <BottomSheet open={splitEditorOpen} title="Custom split editor" onClose={()=>setSplitEditorOpen(false)}>{splitEditorOpen&&<SplitEditor split={state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
 
-        <main className="rep-run-page" style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<RunPanel draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShareRoute(false);setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>{setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}));void account.report('run')}} onClose={()=>{setShowRun(false);setTab("home")}}/>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
+        <main className="rep-run-page" style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<RunPanel visible={tab==="run"} weight={state.profile.bodyWeightKg} name={state.profile.name} draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShareRoute(false);setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>{setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}));void account.report('run')}} onClose={()=>{setShowRun(false);setTab("home")}}/>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
           <main className="space-y-4 animate-enter">

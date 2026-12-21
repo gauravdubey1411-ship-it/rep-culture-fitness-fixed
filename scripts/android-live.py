@@ -22,6 +22,10 @@ public class RepLivePlugin extends Plugin {
   i.putExtra("rep_route",route);i.putExtra("rep_session",session);i.putExtra("rep_deadline",deadline);
   return PendingIntent.getActivity(c,id,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
  }
+ @PluginMethod public void locationSettings(PluginCall call){
+  getActivity().startActivity(new Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+  call.resolve();
+ }
  private NotificationManager nm(){return (NotificationManager)getContext().getSystemService(Context.NOTIFICATION_SERVICE);}
  private boolean allowed(){return Build.VERSION.SDK_INT<33||getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED;}
  @PluginMethod public void permit(PluginCall c){if(!allowed()){requestPermissionForAlias("notifications",c,"permissionResult");return;}permissionResult(c);}

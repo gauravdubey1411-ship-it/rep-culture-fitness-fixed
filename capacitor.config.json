@@ -4,5 +4,9 @@
   "webDir": "dist",
   "server": {
     "androidScheme": "https"
+  },
+  "android": {
+    "appendUserAgent": " REP-CULTURE/5.1.0 (com.repculture.app)",
+    "useLegacyBridge": true
   }
 }

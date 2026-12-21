@@ -34,7 +34,7 @@ try{
  assert.equal(await page.locator('.rep-control-announcement:visible').count(),0,'Notification must not obstruct onboarding');
  await page.screenshot({path:'visual-evidence/01-onboarding.png',fullPage:true});
  await page.getByPlaceholder('Enter your name').fill('Visual test athlete');
- await page.getByPlaceholder('Your age').fill('24');
+ await page.getByLabel('Year',{exact:true}).selectOption(String(new Date().getFullYear()-24));await page.locator('.days button').nth(6).click();
  await page.locator('.precision-continue').click();
  await page.getByPlaceholder('170',{exact:true}).fill('175');await page.getByPlaceholder('55',{exact:true}).fill('70');await page.getByPlaceholder('60',{exact:true}).fill('75');
  await page.screenshot({path:'visual-evidence/02-body-metrics.png',fullPage:true});
@@ -45,18 +45,18 @@ try{
  assert.equal(await page.locator('.rep-steps-panel').count(),1,'Missing step dashboard');
  await page.screenshot({path:'visual-evidence/03-dashboard.png',fullPage:true});
  await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
- await page.getByRole('heading',{name:'Go further.'}).waitFor();
+ await page.getByRole('heading',{name:'Run. Track. Improve.'}).waitFor();
  await page.getByRole('button',{name:'Treadmill',exact:true}).click();
  await page.getByRole('button',{name:'Start',exact:true}).click();
  await page.waitForTimeout(5500);
  await page.getByRole('button',{name:'Finish & save'}).click();
- await page.getByRole('heading',{name:'Activity saved.'}).waitFor();
+ await page.getByRole('heading',{name:'Run Complete!'}).waitFor();
  await page.getByRole('button',{name:'Create social card',exact:true}).waitFor();
  await page.getByRole('button',{name:'Done',exact:true}).click();
- await page.getByRole('heading',{name:'Activity saved.'}).waitFor({state:'hidden'});
+ await page.getByRole('heading',{name:'Run Complete!'}).waitFor({state:'hidden'});
  await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
  await page.getByRole('button',{name:'Treadmill',exact:true}).waitFor();
- await page.locator('section').filter({has:page.getByRole('heading',{name:'Go further.'})}).getByRole('button',{name:'Close',exact:true}).click();
+ await page.locator('section').filter({has:page.getByRole('heading',{name:'Run. Track. Improve.'})}).getByRole('button',{name:'Close',exact:true}).click();
  for(const [tab,file] of [['Train','04-workout'],['REP AI','05-coach'],['Run','06-run'],['Progress','07-progress']]){
    await page.locator('nav').getByRole('button',{name:tab,exact:true}).click();
    await page.waitForTimeout(250);await page.screenshot({path:'visual-evidence/'+file+'.png',fullPage:true});

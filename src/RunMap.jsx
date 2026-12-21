@@ -1,0 +1,194 @@
+import React, { useEffect, useRef, useState } from "react";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { LocateFixed, Layers, Maximize2, Minimize2 } from "lucide-react";
+import { splitRoute } from "./gps-recovery.js";
+
+const style =
+  import.meta.env.VITE_RUN_MAP_STYLE ||
+  "https://tiles.openfreemap.org/styles/dark";
+const coord = (p) => [p.lon, p.lat];
+export default function RunMap({
+  points,
+  position,
+  locate,
+  summary = false,
+  visible = true,
+  indoor = false,
+}) {
+  const host = useRef(),
+    view = useRef(),
+    tap = useRef(),
+    follow = useRef(true);
+  tap.current = summary ? null : locate;
+  const [tilt, setTilt] = useState(false),
+    [full, setFull] = useState(false),
+    [offline, setOffline] = useState(false),
+    [attempt, retry] = useState(0),
+    [ready, setReady] = useState(0);
+  useEffect(() => {
+    if (indoor || !visible) return;
+    let dead = false,
+      map,
+      observer;
+    setOffline(false);
+    const online = () => retry((x) => x + 1);
+    window.addEventListener("online", online);
+    import("./run-map-engine.js")
+      .then(({ default: lib }) => {
+        if (dead) return;
+        map = new lib.Map({
+          container: host.current,
+          style,
+          center: [0, 20],
+          zoom: 1,
+          attributionControl: false,
+          renderWorldCopies: true,
+        });
+        view.current = { map };
+        follow.current = true;
+        map.addControl(
+          new lib.AttributionControl({ compact: true }),
+          "bottom-left",
+        );
+        map.addControl(
+          new lib.NavigationControl({ showCompass: false }),
+          "top-left",
+        );
+        map.on("error", (e) => {
+          if (!map.isStyleLoaded() || e.sourceId === "openmaptiles")
+            setOffline(true);
+        });
+        map.on("click", () => {
+          follow.current = true;
+          tap.current?.();
+        });
+        map.on("dragstart", () => (follow.current = false));
+        map.on("load", () => {
+          map.addSource("activity", {
+            type: "geojson",
+            data: { type: "FeatureCollection", features: [] },
+          });
+          for (const [id, width, blur, opacity] of [
+            ["glow", 15, 9, 0.6],
+            ["trail", 5, 0, 1],
+          ])
+            map.addLayer({
+              id,
+              type: "line",
+              source: "activity",
+              layout: { "line-cap": "round", "line-join": "round" },
+              paint: {
+                "line-color": "#c6ff2e",
+                "line-width": width,
+                "line-blur": blur,
+                "line-opacity": opacity,
+              },
+            });
+          setReady((x) => x + 1);
+        });
+        observer = new ResizeObserver(() => map.resize());
+        observer.observe(host.current);
+      })
+      .catch(() => {
+        if (!dead) setOffline(true);
+      });
+    return () => {
+      dead = true;
+      window.removeEventListener("online", online);
+      observer?.disconnect();
+      map?.remove();
+      view.current = null;
+    };
+  }, [indoor, visible, attempt]);
+  useEffect(() => {
+    const v = view.current,
+      source = v?.map.getSource("activity");
+    if (!source) return;
+    const { map } = v;
+    map.resize();
+    source.setData({
+      type: "FeatureCollection",
+      features: splitRoute(points)
+        .filter((s) => s.length > 1)
+        .map((s) => ({
+          type: "Feature",
+          properties: {},
+          geometry: { type: "LineString", coordinates: s.map(coord) },
+        })),
+    });
+    const p = position || points.at(-1);
+    if (!p) return;
+    if (!v.marker) {
+      const el = document.createElement("div");
+      el.className = "run-dot";
+      import("./run-map-engine.js").then(({ default: { Marker } }) => {
+        if (view.current === v && !v.marker)
+          v.marker = new Marker({ element: el }).setLngLat(coord(p)).addTo(map);
+      });
+    } else v.marker.setLngLat(coord(p));
+    if (summary && points.length > 1) {
+      const xs = points.map((p) => p.lon),
+        ys = points.map((p) => p.lat);
+      map.fitBounds(
+        [
+          [Math.min(...xs), Math.min(...ys)],
+          [Math.max(...xs), Math.max(...ys)],
+        ],
+        { padding: 40, maxZoom: 17, duration: 0 },
+      );
+    } else if (follow.current) {
+      map.jumpTo({ center: coord(p), zoom: v.centered ? map.getZoom() : 16 });
+      v.centered = true;
+    }
+  }, [points, position, ready, full, summary]);
+  if (indoor)
+    return <div className="indoor">Indoor timer · No GPS required</div>;
+  return (
+    <div className={"route-box " + (full && visible ? "expanded" : "")}>
+      <div
+        className="street-map"
+        ref={host}
+        aria-label="Interactive street map"
+      />
+      {!position && !points.length && !summary && (
+        <button className="map-prompt" onClick={locate}>
+          Tap to enable location
+        </button>
+      )}
+      <div className="map-keys">
+        <button
+          aria-label="Recenter map"
+          onClick={() => {
+            follow.current = true;
+            const p = position || points.at(-1);
+            if (p) view.current?.map.easeTo({ center: coord(p), zoom: 16 });
+            if (!summary) locate();
+            else setReady((x) => x + 1);
+          }}
+        >
+          <LocateFixed />
+        </button>
+        <button
+          aria-label="Tilt map"
+          onClick={() => {
+            view.current?.map.easeTo({ pitch: tilt ? 0 : 50 });
+            setTilt(!tilt);
+          }}
+        >
+          <Layers />
+        </button>
+        <button
+          aria-label={full ? "Shrink map" : "Expand map"}
+          onClick={() => setFull(!full)}
+        >
+          {full ? <Minimize2 /> : <Maximize2 />}
+        </button>
+      </div>
+      {offline && (
+        <button className="map-offline" onClick={() => retry((x) => x + 1)}>
+          Map unavailable · Retry
+        </button>
+      )}
+    </div>
+  );
+}
