@@ -31,6 +31,7 @@ try{
  assert.equal(await page.locator('.cinematic-onboard-art img').evaluate(i=>i.complete&&i.naturalWidth>0),true,'Athlete artwork missing');
  const accent=await page.locator('.precision-onboard-form h1 em').evaluate(e=>getComputedStyle(e).color);
  assert.equal(accent,'rgb(198, 255, 46)');assert.match(await page.locator('.rc-build-label').innerText(),/PRECISION/);
+ assert.equal(await page.locator('.rep-control-announcement:visible').count(),0,'Notification must not obstruct onboarding');
  await page.screenshot({path:'visual-evidence/01-onboarding.png',fullPage:true});
  await page.getByPlaceholder('Enter your name').fill('Visual test athlete');
  await page.getByPlaceholder('Your age').fill('24');
@@ -39,6 +40,9 @@ try{
  await page.screenshot({path:'visual-evidence/02-body-metrics.png',fullPage:true});
  await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();
  await page.locator('.cinematic-shell').waitFor();await page.locator('.cinematic-mission').waitFor();
+ await page.locator('.rep-athlete-hero').waitFor();
+ assert.equal(await page.locator('.rep-athlete-hero .rep-performance-ring').count(),1,'Missing athlete ring');
+ assert.equal(await page.locator('.rep-steps-panel').count(),1,'Missing step dashboard');
  await page.screenshot({path:'visual-evidence/03-dashboard.png',fullPage:true});
  await page.getByRole('button',{name:/REP RUN Track a run or walk/i}).click();
  await page.getByRole('heading',{name:'Go further.'}).waitFor();
@@ -58,7 +62,7 @@ try{
    await page.waitForTimeout(250);await page.screenshot({path:'visual-evidence/'+file+'.png',fullPage:true});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'Horizontal overflow '+tab)
  }
- await page.getByRole('button',{name:'Edit athlete profile'}).click();await page.screenshot({path:'visual-evidence/08-settings.png',fullPage:true});
+ await page.getByRole('button',{name:'Edit athlete profile'}).click();await page.locator('.rep-profile-hero').waitFor();await page.locator('.rep-live-settings').waitFor();await page.screenshot({path:'visual-evidence/08-settings.png',fullPage:true});
  assert.deepEqual(errors,[],'Uncaught errors');
  console.log('Packaged web UI smoke test passed: onboarding completed and all primary routes rendered. Screenshots attached separately.');
 }finally{await browser?.close();server.kill()}
