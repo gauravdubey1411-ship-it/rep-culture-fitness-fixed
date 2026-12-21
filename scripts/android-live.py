@@ -119,5 +119,5 @@ s=activity.read_text()
 if 'registerPlugin(RepLivePlugin.class)' not in s:
     s=s.replace('registerPlugin(RepStepsPlugin.class);','registerPlugin(RepStepsPlugin.class);registerPlugin(RepLivePlugin.class);')
 if 'void onNewIntent' not in s:
-    s=s.replace('extends BridgeActivity {','extends BridgeActivity {\n @Override protected void onNewIntent(android.content.Intent intent){super.onNewIntent(intent);setIntent(intent);}\n')
+    s=s.replace('extends BridgeActivity {','extends BridgeActivity {\n @Override public void onNewIntent(android.content.Intent intent){super.onNewIntent(intent);setIntent(intent);}\n')
 activity.write_text(s)
