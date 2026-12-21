@@ -3,6 +3,7 @@ import {Capacitor} from '@capacitor/core';
 import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/camera';
 import {resizePhoto} from './src/online-ai.js';
 import {estimateMealMacrosFromText} from './src/nutrition-engine.js';
+import RunPanel from './src/rep-run.jsx';
 import {IntelligenceHero,IntelligenceTopics} from './src/rep-intelligence.jsx';
 import {LightStream, PrecisionHeading, ActivityOverview, RestDial, WorkoutArtwork, DashboardMetrics, WeightTrend, RecentMilestones} from './src/precision.jsx';
 import {CinematicOnboardingArt, MotionSurface, BUILD_LABEL} from './src/cinematic.jsx';
@@ -179,6 +180,7 @@ function unweightedExercise(ex){return bodyweightExercise(ex)||ex?.equipment==='
 const EXERCISE_MAP = Object.fromEntries(EXERCISE_DB.map((ex) => [ex.id, ex]));
 
 const SPLIT_PRESETS = {
+  bodyweight3:{id:'bodyweight3',name:'REP Athletics · Bodyweight',subtitle:'Zero equipment · Strength foundations',daysPerWeek:3,days:[{id:'bw1',name:'Full Body A',focus:'Push · Legs · Core',exercises:['pushups','air_squat','prone_w','glute_bridge_bw','crunch_bw']},{id:'bw2',name:'Full Body B',focus:'Shoulders · Legs · Stability',exercises:['pike_pushup','reverse_lunge','hip_hinge_bw','calf_bw','reverse_crunch']},{id:'bw3',name:'Full Body C',focus:'Strength · Control',exercises:['close_pushup','air_squat','db_ham_walkout','prone_w','crunch_bw']}]},
   hybrid6: {
     id: 'hybrid6',
     name: '6-Day Hybrid',
@@ -803,7 +805,7 @@ function getDefaultState() {
     activeSessionDraft: null,
     sampleSeeded: false,
     prism: {...DEFAULT_PRISM}, hydration: {}, bodyLogs: [], calendarPlan: {},
-    history: [], meals: [],
+    history: [], meals: [], runs: [],
     chat: [{id:'welcome',role:'ai',title:'Your local coach',body:'Ask about training, exercise substitutions or nutrition. Coaching uses local rules and your logged information.'}]
 
   };
@@ -1296,6 +1298,8 @@ export default function App() {
   const [mealDraft, setMealDraft] = useState({ name: '', calories: '', protein: '', carbs: '', fat: '', note: '' });
   const [finishSummary, setFinishSummary] = useState(null);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showRun,setShowRun]=useState(false);
+  const startBodyweight=()=>{if(sessionActive){showToast('Finish the current workout first');return}if(!window.confirm('Switch to the zero-equipment routine? Your current plan will be replaced, but workout history is retained.'))return;setState(p=>({...p,equipment:[...new Set([...p.equipment,'Bodyweight'])],split:adaptEquipment(buildSplitFromPreset('bodyweight3'),[...new Set([...p.equipment,'Bodyweight'])]),activeDayIndex:0}));setTab('workout');showToast('Bodyweight plan applied')};
   const [sharePhoto,setSharePhoto]=useState(null);
   const [shareDim,setShareDim]=useState(45);
   const [shareFormat,setShareFormat]=useState('portrait');
@@ -1744,9 +1748,9 @@ export default function App() {
     canvas.height = Math.round(H*1.5);
     ctx.scale(1.5,1.5);
     ctx.clearRect(0,0,W,H);
+    if(sharePhoto&&!shareTransparent){const k=Math.max(W/sharePhoto.width,H/sharePhoto.height);ctx.drawImage(sharePhoto,(W-sharePhoto.width*k)/2,(H-sharePhoto.height*k)/2,sharePhoto.width*k,sharePhoto.height*k);ctx.fillStyle='rgba(0,0,0,'+shareDim/100+')';ctx.fillRect(0,0,W,H);}else if(!shareTransparent){ctx.fillStyle='#050506';ctx.fillRect(0,0,W,H);}
     ctx.save();
     if(H<900){ctx.translate((W-W*H/900)/2,0);ctx.scale(H/900,H/900);}else ctx.translate(0,(H-900)/2);
-    if(sharePhoto&&!shareTransparent){const k=Math.max(W/sharePhoto.width,H/sharePhoto.height);ctx.drawImage(sharePhoto,(W-sharePhoto.width*k)/2,(900-sharePhoto.height*k)/2,sharePhoto.width*k,sharePhoto.height*k);ctx.fillStyle='rgba(0,0,0,'+shareDim/100+')';ctx.fillRect(0,(900-H)/2,W,H);}
     if(!sharePhoto&&!shareTransparent){
 
     // Background obsidian gradient
@@ -1787,7 +1791,7 @@ export default function App() {
     };
 
     drawRoundRect(56, 66, W - 112, 768, 44);
-    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.fillStyle = shareTransparent?'rgba(0,0,0,0)':'rgba(255,255,255,0.06)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(245,242,235,0.22)';
     ctx.lineWidth = 2;
@@ -2007,15 +2011,17 @@ export default function App() {
       <div className="w-full max-w-[460px] min-h-[100dvh] relative px-4 pt-3 pb-36">
         {/* Top Bar */}
         <header className="prism-header"><button className="prism-icon glass-soft" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={22}/></button><div className="prism-brand"><ChromeMark/><div><h1>REP CULTURE</h1><small>More than a workout.</small></div></div><button className="prism-icon glass-soft" aria-label="Edit athlete profile" onClick={()=>setTab('profile')}>{String(state.profile.name||'A').trim().slice(0,1).toUpperCase()}</button></header>
-        <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('home');setShowMealModal(true)}else if(id==='creator')setShowShareModal(true);else setTab(id)}}/>
+        <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('home');setShowMealModal(true)}else if(id==='creator')setShowShareModal(true);else if(id==='run')setShowRun(true);else if(id==='athletics')startBodyweight();else setTab(id)}}/>
 
         <BottomSheet open={calendarOpen} title="Training calendar" onClose={()=>setCalendarOpen(false)}><TrainingCalendar history={state.history} split={state.split} activeIndex={state.activeDayIndex} plan={state.calendarPlan||{}} onPlan={(d,entry)=>setState(p=>{let next={...p.calendarPlan};if(entry)next[d]=entry;else delete next[d];return {...p,calendarPlan:next}})} onSelectDay={id=>{if(sessionActive){showToast('Finish your active workout first');return}let idx=state.split.days.findIndex(d=>d.id===id);if(idx<0){showToast('That split day no longer exists');return}setState(p=>({...p,activeDayIndex:idx}));setCalendarOpen(false);setTab('workout')}}/></BottomSheet>
         <BottomSheet open={splitEditorOpen} title="Custom split editor" onClose={()=>setSplitEditorOpen(false)}>{splitEditorOpen&&<SplitEditor split={state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
 
+        <BottomSheet open={showRun} title="REP RUN" onClose={()=>{if(window.confirm('Close the running screen? Unsaved activity will be discarded.'))setShowRun(false)}}>{showRun&&<RunPanel runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}))} onClose={()=>setShowRun(false)}/>}</BottomSheet>
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
           <main className="space-y-4 animate-enter">
+            <section className="glass-panel rounded-3xl p-3 grid grid-cols-2 gap-2"><button className="glass-soft rounded-xl p-3 text-left" onClick={()=>setShowRun(true)}><strong>REP RUN</strong><p className="text-xs text-white/60">Track a run or walk</p></button><button className="glass-soft rounded-xl p-3 text-left" onClick={startBodyweight}><strong>REP ATHLETICS</strong><p className="text-xs text-white/60">Zero-equipment plan</p></button></section>
             <PrecisionHeading kicker="01 / YOUR DAILY MISSION" first="Today’s" accent="Mission." subtitle={`Ready, ${state.profile.name}? Build your strongest self.`}/>
             <section className="glass-panel rounded-[28px] p-5 prism-mission cinematic-mission"><WorkoutArtwork/><p className="precision-ready"><span/> {sessionActive?"IN SESSION":"NEXT SESSION"}</p>
               <div className="flex items-center justify-between text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
