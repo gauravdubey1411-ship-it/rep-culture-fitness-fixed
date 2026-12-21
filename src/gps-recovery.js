@@ -9,7 +9,7 @@ export function assessFix(previous,fix,now=Date.now(),lastSignal=0,sport='Outdoo
  if(lastSignal&&fix.t<=lastSignal)return {kind:'reject'};
  if(!previous||!lastSignal||fix.t-lastSignal>GAP_MS)return {kind:'anchor',distance:0,point:{...fix,segmentStart:true}};
  const dt=(fix.t-previous.t)/1000,d=distanceMetres(previous,fix);
- const speedLimit=({Cycling:30,Walking:4,Sprinting:15,Marathon:10})[sport]??12;
+ const speedLimit=({Cycling:30,Walking:4,Sprint:15,Sprinting:15,Marathon:10})[sport]??12;
  if(dt<=0||d/dt>speedLimit)return {kind:'reject'};
  if(d<Math.max(4,fix.accuracy*.35))return {kind:'still'};
  return {kind:'move',distance:d,point:{...fix,segmentStart:false}};
