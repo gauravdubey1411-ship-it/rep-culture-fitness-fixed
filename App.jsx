@@ -10,7 +10,7 @@ import RepSteps,{selectStepAccount} from './src/rep-steps.jsx';
 import {clearLive,useLiveSurfaces,LivePreferences} from './src/rep-live.jsx';
 import {useRepAccount,AccountPanel} from './src/rep-account.jsx';
 import {feedback,announceBeta,stopAudio} from './src/rep-feedback.js';
-import {splitRoute} from './src/gps-recovery.js';
+import {splitRoute,privateRoute} from './src/gps-recovery.js';
 import {IntelligenceHero,IntelligenceTopics} from './src/rep-intelligence.jsx';
 import {LightStream, PrecisionHeading, ActivityOverview, RestDial, WorkoutArtwork, DashboardMetrics, WeightTrend, RecentMilestones} from './src/precision.jsx';
 import {CinematicOnboardingArt, MotionSurface, BUILD_LABEL} from './src/cinematic.jsx';
@@ -893,12 +893,13 @@ function Toast({ message }) {
 }
 
 function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, onStep }) {
-  const [step, setStep] = useState(saved?.step || 0);
+  const [step, setStep] = useState(()=>Math.max(0,Math.min(4,saved?.schema===2?(saved.step||0):saved?.step===1?2:saved?.step===2?3:(saved?.step||0)>=3?4:0)));
   const [error, setError] = useState('');
 
   const [draft, setDraft] = useState(() => ({
     name: saved?.draft?.name ?? (initialProfile.name === 'Athlete' ? '' : initialProfile.name || ''),
     age: saved?.draft?.age ?? initialProfile.age ?? '',
+    dob: saved?.draft?.dob || '',
     gender: saved?.draft?.gender ?? initialProfile.gender ?? '',
     heightCm: saved?.draft?.heightCm ?? (initialProfile.name==='Athlete'?'':initialProfile.heightCm??''),
     bodyWeightKg: saved?.draft?.bodyWeightKg ?? (initialProfile.name==='Athlete'?'':initialProfile.bodyWeightKg??''),
@@ -916,6 +917,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
 
   const update = (key, value) =>
     setDraft(prev => ({ ...prev, [key]: value }));
+  useEffect(()=>{onStep({schema:2,step,draft,equipment})},[step,draft,equipment]);
 
   const toggleEquipment = (item) => {
     setEquipment(prev =>
@@ -928,25 +930,26 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
   const next = () => {
     setError('');
 
-    if (step === 0 && (!draft.name.trim() || !Number.isInteger(Number(draft.age)) || Number(draft.age) < 13 || Number(draft.age)>120)) {
+    if (step === 0 && !draft.name.trim()) {setError('Enter your name.');return;}
+    if (step === 1 && (!Number.isInteger(Number(draft.age)) || Number(draft.age) < 13 || Number(draft.age)>120)) {
       setError('Enter your name and a valid age (13 or above).');
       return;
     }
 
-    if (step === 1 && (
+    if (step === 2 && (
       ![draft.heightCm,draft.bodyWeightKg,draft.targetBodyWeightKg].every(v=>String(v).trim()!==''&&Number.isFinite(Number(v))&&Number(v)>0) || Number(draft.heightCm)>260 || Number(draft.bodyWeightKg)>500 || Number(draft.targetBodyWeightKg)>500
     )) {
       setError('Please enter your height and both weight values.');
       return;
     }
 
-    if (step === 3 && !EXERCISE_DB.some(ex=>exerciseAvailable(ex,equipment))) {
+    if (step === 4 && !EXERCISE_DB.some(ex=>exerciseAvailable(ex,equipment))) {
       setError('Select at least one equipment option.');
       return;
     }
 
     if (step < 4) {
-      onStep({step:step+1,draft,equipment});
+      onStep({schema:2,step:step+1,draft,equipment});
       setStep(s => s + 1);
       return;
     }
@@ -955,6 +958,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
     onComplete({
       profile: {
         ...draft,
+        dob: undefined,
         age: Number(draft.age),
         heightCm: Number(draft.heightCm),
         bodyWeightKg: Number(draft.bodyWeightKg),
@@ -985,7 +989,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
           ))}
         </div>
 
-        {step!==1&&<CinematicOnboardingArt step={step}/>}
+        {step!==2&&<CinematicOnboardingArt step={step===1?0:step===3?2:step}/>}
         <div className="precision-onboard-form" key={step}>
 
           {step === 0 && (
@@ -994,7 +998,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
                 <p className="text-xs text-white/40">01 / IDENTITY</p>
                 <h1 className="text-2xl font-bold mt-2">Meet your <em>athlete.</em></h1>
                 <p className="text-sm text-white/50 mt-1">
-                  Let's start with the basics.
+                  {draft.name.trim()?`Welcome, ${draft.name.trim()}. Your journey starts here.`:"Let's start with the basics."}
                 </p>
               </div>
 
@@ -1005,24 +1009,16 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
                   placeholder="Enter your name" />
               </label>
 
-              <Birthday age={draft.age} change={v=>update('age',v)}/>
-              <label className={labelClass}>
-                GENDER (OPTIONAL)
-                <select className={fieldClass} value={draft.gender}
-                  onChange={e => update('gender', e.target.value)}>
-                  <option value="">Prefer not to say</option>
-                  <option>Male</option>
-                  <option>Female</option>
-                  <option>Other</option>
-                </select>
-              </label>
+              <div className={labelClass}>GENDER (OPTIONAL)</div>
+              <div className="goal-grid">{[['','Prefer not to say'],['Male','Male'],['Female','Female'],['Other','Other']].map(([v,label])=><button key={label} type="button" aria-pressed={draft.gender===v} onClick={()=>update('gender',v)}>{label}</button>)}</div>
             </>
           )}
 
-          {step === 1 && (
+          {step === 1 && <><p className="text-xs text-white/40">02 / DATE OF BIRTH</p><Birthday age={draft.age} change={v=>update('age',v)} dob={draft.dob} changeDob={v=>update('dob',v)}/></>}
+          {step === 2 && (
             <>
               <div>
-                <p className="text-xs text-white/40">02 / BODY METRICS</p>
+                <p className="text-xs text-white/40">03 / BODY METRICS</p>
                 <h1 className="text-2xl font-bold mt-2">Know your <em>baseline.</em></h1>
                 <p className="text-sm text-white/50 mt-1">
                   Drag the scales or tap a number to enter your measurements.
@@ -1033,10 +1029,10 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
             </>
           )}
 
-          {step === 2 && (
+          {step === 3 && (
             <>
               <div>
-                <p className="text-xs text-white/40">03 / YOUR GOALS</p>
+                <p className="text-xs text-white/40">04 / YOUR GOALS</p>
                 <h1 className="text-2xl font-bold mt-2">Build your <em>direction.</em></h1>
               </div>
 
@@ -1076,10 +1072,10 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
             </>
           )}
 
-          {step === 3 && (
+          {step === 4 && (
             <>
               <div>
-                <p className="text-xs text-white/40">04 / EQUIPMENT</p>
+                <p className="text-xs text-white/40">05 / EQUIPMENT & LIFESTYLE</p>
                 <h1 className="text-2xl font-bold mt-2">Your training <em>setup.</em></h1>
                 <p className="text-sm text-white/50 mt-1">
                   Select everything you can access.
@@ -1124,7 +1120,7 @@ function OnboardingFlow({ initialProfile, initialEquipment, onComplete, saved, o
             <button
               onClick={() => {
                 setError('');
-                onStep({step:step-1,draft,equipment});
+                onStep({schema:2,step:step-1,draft,equipment});
                 setStep(s => s - 1);
               }}
               className="w-full text-xs text-white/50 py-2"
@@ -1291,6 +1287,7 @@ function AthleteApp({account,storageKey}) {
   const [shareFormat,setShareFormat]=useState('portrait');
   const [shareEdition,setShareEdition]=useState('lift');
   const [shareRoute,setShareRoute]=useState(false);
+  const [shareStartRadius,setShareStartRadius]=useState(500),[shareFinishRadius,setShareFinishRadius]=useState(500);
   const [shareName,setShareName]=useState(true);
   const [shareTransparent,setShareTransparent]=useState(false);
   const [shareError,setShareError]=useState('');
@@ -1826,7 +1823,7 @@ function AthleteApp({account,storageKey}) {
       ctx.fillText(st.value, sx + 26, sy + 100,196);
     });
 
-    if(run&&shareRoute&&Array.isArray(run.points)&&run.points.length>12){const n=Math.ceil(run.points.length*.2),pts=run.points.slice(n,-n);const xs=pts.map(p=>p.lon),ys=pts.map(p=>p.lat),loX=Math.min(...xs),loY=Math.min(...ys),w=Math.max(.00001,Math.max(...xs)-loX),h=Math.max(.00001,Math.max(...ys)-loY);ctx.beginPath();splitRoute(pts).forEach(seg=>seg.forEach((p,i)=>{const x=120+480*(p.lon-loX)/w,y=760-80*(p.lat-loY)/h;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}));ctx.strokeStyle='#c6ff2e';ctx.lineWidth=4;ctx.stroke();}
+    if(run&&shareRoute&&Array.isArray(run.points)){const pts=privateRoute(run.points,shareStartRadius,shareFinishRadius);if(pts.length>1){const [loX,loY,hiX,hiY]=pts.reduce(([a,b,c,d],p)=>[Math.min(a,p.lon),Math.min(b,p.lat),Math.max(c,p.lon),Math.max(d,p.lat)],[Infinity,Infinity,-Infinity,-Infinity]),w=Math.max(.00001,hiX-loX),h=Math.max(.00001,hiY-loY);ctx.beginPath();splitRoute(pts).forEach(seg=>seg.forEach((p,i)=>{const x=120+480*(p.lon-loX)/w,y=760-80*(p.lat-loY)/h;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}));ctx.strokeStyle='#c6ff2e';ctx.lineWidth=4;ctx.stroke();}}
     if(!run){
     // XP progress bar
     ctx.fillStyle = 'rgba(200,205,214,0.7)';
@@ -1852,7 +1849,7 @@ function AthleteApp({account,storageKey}) {
     if (showShareModal) {
       const t=setTimeout(drawShareCard,60);return()=>clearTimeout(t);
     }
-  }, [showShareModal, state.streak, state.xp, state.history.length, state.profile.unit,sharePhoto,shareDim,shareFormat,shareName,shareTransparent,shareEdition,shareRoute,state.runs]);
+  }, [showShareModal, state.streak, state.xp, state.history.length, state.profile.unit,sharePhoto,shareDim,shareFormat,shareName,shareTransparent,shareEdition,shareRoute,shareStartRadius,shareFinishRadius,state.runs]);
 
   const downloadShareCard = async () => {
     void account.report('studio');
@@ -3458,7 +3455,7 @@ function AthleteApp({account,storageKey}) {
             style={{ aspectRatio: shareFormat==='story'?'9 / 16':shareFormat==='square'?'1 / 1':'4 / 5' }}
           />
           <label className="block text-sm">Card edition <select value={shareEdition} onChange={e=>{setShareEdition(e.target.value);setShareRoute(false)}}><option value="lift">LIFT</option><option value="run">RUN</option><option value="athletics">ATHLETICS</option></select></label>
-          {shareEdition==='run'&&<label className="block text-sm"><input type="checkbox" checked={shareRoute} onChange={e=>setShareRoute(e.target.checked)}/> Share cropped route trace (may reveal location)</label>}
+          {shareEdition==='run'&&<><label className="block text-sm"><input type="checkbox" checked={shareRoute} onChange={e=>setShareRoute(e.target.checked)}/> Share cropped route trace (may reveal location)</label>{shareRoute&&<><label className="block text-sm">Hide near start <select value={shareStartRadius} onChange={e=>setShareStartRadius(Number(e.target.value))}>{[200,500,1000].map(n=><option key={n} value={n}>{n} m</option>)}</select></label><label className="block text-sm">Hide near finish <select value={shareFinishRadius} onChange={e=>setShareFinishRadius(Number(e.target.value))}>{[200,500,1000].map(n=><option key={n} value={n}>{n} m</option>)}</select></label><small>Short routes may be hidden completely. Route shape may still identify an area.</small></>}</>}
           <label className="block text-sm">Photo background<input className="block w-full mt-2" type="file" accept="image/*" onChange={pickSharePhoto}/></label>
           {shareError&&<p role="alert">{shareError}</p>}
           {sharePhoto&&<><button className="glass-soft rounded-xl p-2" onClick={()=>setSharePhoto(null)}>Remove photo</button><label className="block text-sm">Darkness <input type="range" min="0" max="85" value={shareDim} onChange={e=>setShareDim(Number(e.target.value))}/></label></>}
