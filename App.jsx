@@ -4,6 +4,7 @@ import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/c
 import {resizePhoto} from './src/online-ai.js';
 import {estimateMealMacrosFromText} from './src/nutrition-engine.js';
 import RunPanel from './src/rep-run.jsx';
+import {useRepAccount,AccountPanel} from './src/rep-account.jsx';
 import {feedback,announceBeta,stopAudio} from './src/rep-feedback.js';
 import {splitRoute} from './src/gps-recovery.js';
 import {IntelligenceHero,IntelligenceTopics} from './src/rep-intelligence.jsx';
@@ -1252,6 +1253,7 @@ function VolumeLineChart({ history, unit }) {
 
 export default function App() {
   const [state, setState] = useState(() => loadState());
+  const account=useRepAccount();
   const haptics=state.feedback?.haptics!==false,audioBeta=state.feedback?.audioBeta===true;
   const restAlerted=useRef(0);
   useEffect(()=>{if(!audioBeta)stopAudio()},[audioBeta]);
@@ -1663,18 +1665,19 @@ export default function App() {
     setElapsedSec(0);
     stopRest();
     setTimeCrunchMode('full');
-    setFinishSummary({ ...entry, xpEarned });feedback(prs>0?'milestone':'success',haptics);announceBeta('Workout complete',audioBeta);
+    setFinishSummary({ ...entry, xpEarned });void account.report('workout');feedback(prs>0?'milestone':'success',haptics);announceBeta('Workout complete',audioBeta);
   };
 
   // Coach send
   const sendCoachPrompt=(overrideText=null)=>{
     const text=(overrideText??chatInput).trim();if(!text)return;
-    const reply=generateCoachReply(text,state);
+    const reply=generateCoachReply(text,state);void account.report('coach');
     setState(p=>({...p,chat:[...p.chat,{id:uid(),role:'user',body:text,mode:'local'},{id:uid(),role:'ai',title:reply.title,body:reply.body,mode:'local'}]}));setChatInput('');
   };
 
   // Meal helpers
   const quickAddMealPreset = (preset) => {
+    void account.report('meal');
     const now = new Date();
     const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     setState((prev) => ({
@@ -1710,7 +1713,7 @@ export default function App() {
       showToast('Enter a meal name or calories');
       return;
     }
-    mealSaveLock.current=true;
+    mealSaveLock.current=true;void account.report('meal');
     const now = new Date();
     const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     setState((prev) => ({
@@ -1875,6 +1878,7 @@ export default function App() {
   }, [showShareModal, state.streak, state.xp, state.history.length, state.profile.unit,sharePhoto,shareDim,shareFormat,shareName,shareTransparent,shareEdition,shareRoute,state.runs]);
 
   const downloadShareCard = async () => {
+    void account.report('studio');
     const canvas = shareCanvasRef.current;
     if (!canvas) return;
     canvas.toBlob(async (blob) => {
@@ -2027,10 +2031,11 @@ export default function App() {
         <BottomSheet open={splitEditorOpen} title="Custom split editor" onClose={()=>setSplitEditorOpen(false)}>{splitEditorOpen&&<SplitEditor split={state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
 
-        <BottomSheet open={showRun} title="REP RUN" onClose={()=>{if(window.confirm('Close the running screen? Unsaved activity will be discarded.'))setShowRun(false)}}>{showRun&&<RunPanel haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setShareEdition('run');setShareRoute(false);setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}))} onClose={()=>setShowRun(false)}/>}</BottomSheet>
+        <BottomSheet open={showRun} title="REP RUN" onClose={()=>{if(window.confirm('Close the running screen? Unsaved activity will be discarded.'))setShowRun(false)}}>{showRun&&<RunPanel haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setShareEdition('run');setShareRoute(false);setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>{setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}));void account.report('run')}} onClose={()=>setShowRun(false)}/>}</BottomSheet>
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
           <main className="space-y-4 animate-enter">
+            {!account.session&&account.ready&&<AccountPanel account={account}/>}
             <section className="glass-panel rounded-3xl p-3 grid grid-cols-2 gap-2"><button className="glass-soft rounded-xl p-3 text-left" onClick={()=>setShowRun(true)}><strong>REP RUN</strong><p className="text-xs text-white/60">Track a run or walk</p></button><button className="glass-soft rounded-xl p-3 text-left" onClick={startBodyweight}><strong>REP ATHLETICS</strong><p className="text-xs text-white/60">Zero-equipment plan</p></button></section>
             <PrecisionHeading kicker="01 / YOUR DAILY MISSION" first="Today’s" accent="Mission." subtitle={`Ready, ${state.profile.name}? Build your strongest self.`}/>
             <section className="glass-panel rounded-[28px] p-5 prism-mission cinematic-mission"><WorkoutArtwork/><p className="precision-ready"><span/> {sessionActive?"IN SESSION":"NEXT SESSION"}</p>
@@ -2837,6 +2842,7 @@ export default function App() {
         {tab === 'profile' && (
           <main className="space-y-4 animate-enter">
             <PrecisionHeading kicker="06 / ATHLETE PROFILE" first="Your" accent="identity." subtitle="Training preferences and app performance."/>
+            <AccountPanel account={account}/>
             <section className="glass-panel rounded-2xl p-4 space-y-3"><h3 className="font-semibold">Training feedback</h3><label className="rep-setting-row"><span>Haptic feedback<small>Set completion, session milestones and timer alerts</small></span><input type="checkbox" checked={haptics} onChange={e=>{const enabled=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,haptics:enabled}}));feedback('tap',enabled)}}/></label><label className="rep-setting-row"><span>Audio coaching · BETA<small>Optional local English voice prompts on supported devices. Off by default.</small></span><input type="checkbox" checked={audioBeta} onChange={e=>{const enabled=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,audioBeta:enabled}}));if(enabled&&!announceBeta('REP audio coaching enabled',true))showToast('Local voice unavailable on this device. Audio may not play.')}}/></label></section>
             <section className="glass-panel p-4"><p className="rc-build-label">{BUILD_LABEL}</p><h3 className="text-base font-semibold">Motion & accessibility</h3><p className="text-sm mt-2 text-[var(--text-secondary)]">One signature design. Adjust motion and rendering for your device.</p><div className="grid grid-cols-2 gap-3 mt-3">{[['motion','Motion',['full','reduced','off']],['performance','Performance',['full','balanced','lite']]].map(([key,label,opts])=><label key={key} className="prism-field">{label}<select value={state.prism?.[key]||DEFAULT_PRISM[key]} onChange={e=>setState(v=>({...v,prism:{...DEFAULT_PRISM,...v.prism,[key]:e.target.value}}))}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}</div></section>
             {/* Athlete Settings */}
