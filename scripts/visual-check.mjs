@@ -64,6 +64,22 @@ try{
  await page.getByRole('button',{name:'Expand map'}).click();
  await page.getByRole('button',{name:'Shrink map'}).click();
  await page.screenshot({path:'visual-evidence/06-real-map.png',fullPage:true});
+ // Regression: a zero-distance recovered run must be discardable without deleting saved history.
+ await page.getByRole('button',{name:'Start without sliding',exact:true}).click();
+ await page.getByRole('button',{name:'Pause',exact:true}).waitFor();
+ await page.waitForTimeout(5500);
+ await page.reload();
+ await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
+ await page.getByRole('button',{name:'Resume',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Finish & save',exact:true}).click();
+ await page.getByRole('alert').filter({hasText:'No usable GPS distance recorded'}).waitFor();
+ await page.screenshot({path:'visual-evidence/06a-recovered-run-error.png',fullPage:true});
+ page.once('dialog',dialog=>dialog.accept());
+ await page.getByRole('button',{name:'Discard unfinished activity',exact:true}).click();
+ await page.getByRole('button',{name:'Start without sliding',exact:true}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Resume',exact:true}).count(),0);
+ assert.equal(await page.getByRole('button',{name:'Discard unfinished activity',exact:true}).count(),0);
+ await page.screenshot({path:'visual-evidence/06a-recovered-run-reset.png',fullPage:true});
  await page.getByRole('button',{name:'Cycle',exact:true}).click();
  assert.equal(await page.getByRole('button',{name:'Cycle',exact:true}).getAttribute('aria-pressed'),'true');
  await page.getByRole('button',{name:'Treadmill',exact:true}).click();
