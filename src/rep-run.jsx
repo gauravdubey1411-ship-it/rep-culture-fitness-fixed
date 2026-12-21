@@ -1,3 +1,4 @@
+import {WeeklyRunArc} from './reference-glass.jsx';
 import React, { useEffect, useRef, useState } from "react";
 import { Geolocation } from "@capacitor/geolocation";
 import {
@@ -553,6 +554,7 @@ export default function RunPanel({
       )}
       {statusBox}
       {!active && <div className="run-hero-art" aria-hidden="true"><SceneImage scene="sprint" allowFallback={true}/><div><strong>REP RUN</strong><small>Track. Improve. Outrun.</small></div></div>}
+      {!active&&<WeeklyRunArc runs={runs}/>}
       {map}
       <div className="run-sheet">
         <button
