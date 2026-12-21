@@ -1,3 +1,5 @@
+import {Capacitor} from '@capacitor/core';
+import {LocalNotifications} from '@capacitor/local-notifications';
 import React,{useId,useState,useRef} from 'react';
 import {SceneImage} from './rep-visuals.jsx';
 import {readinessScore,readinessHistory} from './readiness.js';
@@ -24,10 +26,10 @@ export function FocusedSet({row,exercise,unit,elapsed,onChange,onComplete,onTick
  <button className="reference-primary" onClick={()=>onComplete(row.rowId,set.id)}><Check size={18}/> Complete set</button></>}
  </section>
 }
-export function WaterSurface({value,onChange,onTick}){
- const ml=Math.max(0,Number(value)||0),goal=2000,pct=Math.min(100,ml/goal*100);
+export function WaterSurface({value,onChange,onTick,goal=2000}){
+ const ml=Math.max(0,Number(value)||0),pct=Math.min(100,ml/goal*100);
  const add=n=>{onChange(Math.max(0,ml+n),n);onTick?.()};
- return <section className="reference-water" aria-label="Hydration"><div className="reference-water-hero"><div className="reference-water-fill" style={{height:pct+'%'}}><svg viewBox="0 0 400 42" preserveAspectRatio="none" aria-hidden="true"><path fill="#70d8f5" fillOpacity=".7" d="M0 21 Q50 0 100 21 T200 21 T300 21 T400 21 V42 H0Z"/><path fill="#2498cf" fillOpacity=".65" d="M0 28 Q50 44 100 28 T200 28 T300 28 T400 28 V42 H0Z"/></svg></div><div className="reference-water-copy"><span><Droplets size={17}/> Today's hydration</span><strong>{ml.toLocaleString()} <small>ml</small></strong><p>{Math.round(ml/goal*100)}% of {goal.toLocaleString()} ml reference</p></div></div><div className="reference-water-actions"><button aria-label="Remove 250 ml" disabled={ml===0} onClick={()=>add(-250)}><Minus size={16}/></button><button onClick={()=>add(250)}><Plus size={16}/> Glass · 250 ml</button><button onClick={()=>add(500)}><Plus size={16}/> Bottle · 500 ml</button></div></section>
+ return <section className="reference-water" aria-label="Hydration"><div className="reference-water-hero"><div className="reference-water-fill" style={{height:pct+'%'}}><svg viewBox="0 0 400 42" preserveAspectRatio="none" aria-hidden="true"><path fill="#70d8f5" fillOpacity=".7" d="M0 21 Q50 0 100 21 T200 21 T300 21 T400 21 V42 H0Z"/><path fill="#2498cf" fillOpacity=".65" d="M0 28 Q50 44 100 28 T200 28 T300 28 T400 28 V42 H0Z"/></svg></div><div className="reference-water-copy"><span><Droplets size={17}/> Today's hydration</span><strong>{ml.toLocaleString()} <small>ml</small></strong><p>{Math.round(ml/goal*100)}% of {goal.toLocaleString()} ml goal</p></div></div><div className="reference-water-actions"><button aria-label="Remove 250 ml" disabled={ml===0} onClick={()=>add(-250)}><Minus size={16}/></button><button onClick={()=>add(250)}><Plus size={16}/> Glass · 250 ml</button><button onClick={()=>add(500)}><Plus size={16}/> Bottle · 500 ml</button></div></section>
 }
 export function WeeklyRunArc({runs=[]}){
  const key=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');
@@ -35,7 +37,7 @@ export function WeeklyRunArc({runs=[]}){
  return <div className="reference-run-week"><div className="reference-run-arc">{days.map((d,i)=><div key={i} style={{transform:'translateY('+((3-i)*(3-i)*3)+'px)'}}><small>{d.label}</small><strong>{(d.metres/1000).toFixed(1)}</strong><small>km</small></div>)}</div><div className="reference-run-total"><Footprints size={17}/><span>Last 7 days</span><strong>{(days.reduce((n,d)=>n+d.metres,0)/1000).toFixed(1)} km</strong></div></div>
 }
 
-export function FuelDashboard({totals,profile,meals,hydration,waterEntries={},onWater,onTick,onLog,onQuick,quick=[],date}){
+export function FuelDashboard({goal,onGoal,totals,profile,meals,hydration,waterEntries={},onWater,onTick,onLog,onQuick,quick=[],date}){
  const [selectedDate,pickDate]=useState('');
  const day=selectedDate||date;
  const target=Number(profile.calorieTarget)||0,protein=Number(profile.proteinTarget)||0;
@@ -50,13 +52,13 @@ export function FuelDashboard({totals,profile,meals,hydration,waterEntries={},on
  <button className="reference-primary" onClick={onLog}><Plus size={18}/> Log meal / photo</button></section>
  <section className="reference-pearl"><h3>Meals today</h3>{meals.length?meals.map(m=><div className="reference-meal-row" key={m.id}><span><strong>{m.name}</strong><small>{m.time||'Time not recorded'} · {fmt(m.protein)} g protein</small></span><strong>{fmt(m.calories)} <small>kcal</small></strong></div>):<p>No meals logged yet.</p>}</section>
  <section className="reference-pearl"><h3>Quick meals</h3><div className="reference-meal-quick">{quick.map(m=><button key={m.id} onClick={()=>onQuick(m)}><strong>{m.name}</strong><small>{fmt(m.calories)} kcal · {fmt(m.protein)} g protein</small><Plus size={16}/></button>)}</div></section>
- <WaterSurface value={hydration?.[date]||0} onChange={onWater} onTick={onTick}/>
+ <WaterSurface goal={goal} value={hydration?.[date]||0} onChange={onWater} onTick={onTick}/>
  <section className="reference-pearl">
  <div className="reference-water-log"><h3>Water log</h3><input aria-label="Water log date" type="date" max={date} value={day} onChange={e=>pickDate(e.target.value<=date?e.target.value:'')}/></div>
  <p>{fmt(hydration[day])} ml recorded{selectedDate&&<button type="button" className="ml-3 underline" onClick={()=>pickDate('')}>Today</button>}</p>
  {waterEntries[day]?.length?waterEntries[day].map((entry,i)=><div className="reference-meal-row" key={entry.at+i}><span>{entry.ml<0?'Correction':'Water'}<small>{new Date(entry.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></span><strong>{entry.ml>0?'+':''}{entry.ml} ml</strong></div>):<p>{hydration[day]?'Only a daily total was recorded.':'No entries for this date.'}</p>}
  </section>
- <section className="reference-pearl"><h3>Hydration · recent logged days</h3>{days.length?<div className="reference-hydration-history">{days.map(([d,v])=><div key={d}><small>{new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small><span><i style={{width:Math.max(0,Math.min(100,Number(v)/max*100))+'%'}}/></span><strong>{fmt(v)} ml</strong></div>)}</div>:<p>No hydration recorded yet.</p>}<small>Select a date in Water log to see individual entries.</small></section>
+ <WaterSettings goal={goal} onGoal={onGoal} onTick={onTick}/><section className="reference-pearl"><h3>Hydration · recent logged days</h3>{days.length?<div className="reference-hydration-history">{days.map(([d,v])=><div key={d}><small>{new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small><span><i style={{width:Math.max(0,Math.min(100,Number(v)/max*100))+'%'}}/></span><strong>{fmt(v)} ml</strong></div>)}</div>:<p>No hydration recorded yet.</p>}<small>Select a date in Water log to see individual entries.</small></section>
  </main>
 }
 
@@ -78,4 +80,82 @@ export function SlideStart({onStart,disabled=false,label='Slide to start'}){
  const [offset,setOffset]=useState(0),[drag,setDrag]=useState(false);const pointer=useRef(null);
  const reset=()=>{pointer.current=null;setOffset(0);setDrag(false)};
  return <div className="reference-slide-wrap"><button type="button" className="reference-slide-start" disabled={disabled} data-dragging={drag} aria-label={label+' (or press Enter)'} onClick={e=>{if(e.detail===0&&!disabled)onStart()}} onPointerDown={e=>{if(disabled||!e.isPrimary||e.button!==0)return;const rect=e.currentTarget.getBoundingClientRect();if(e.clientX-rect.left>76)return;pointer.current={id:e.pointerId,x:e.clientX,max:Math.max(1,rect.width-66)};e.currentTarget.setPointerCapture(e.pointerId);setDrag(true)}} onPointerMove={e=>{const p=pointer.current;if(p?.id===e.pointerId)setOffset(Math.max(0,Math.min(p.max,e.clientX-p.x)))}} onPointerUp={e=>{const p=pointer.current;if(p?.id!==e.pointerId)return;const complete=e.clientX-p.x>=p.max*.85;reset();if(complete&&!disabled)onStart()}} onPointerCancel={reset} onLostPointerCapture={reset}><span className="reference-slide-track"><span className="reference-slide-knob" style={{transform:'translateX('+offset+'px)'}}><Play size={19} fill="currentColor"/></span></span><span className="reference-slide-label" style={{opacity:drag?.35:1}}>{label}</span><ChevronsRight size={17} style={{marginRight:12}}/></button><button type="button" className="reference-start-alternative" disabled={disabled} onClick={onStart}>Start without sliding</button></div>
+}
+
+function WaterSettings({goal,onGoal,onTick}){
+ const [draft,setDraft]=useState(String(goal)),[clock,setClock]=useState('10:00');
+ const [busy,setBusy]=useState(false),[message,say]=useState(''),[scheduled,setScheduled]=useState('');
+ const id=847301;
+ const native=Capacitor.isNativePlatform()&&Capacitor.isPluginAvailable('LocalNotifications');
+ const pending=async()=>{
+  const {notifications}=await LocalNotifications.getPending();
+  const item=notifications.find(n=>n.id===id);
+  if(!item)return '';
+  const time=item.schedule?.on;
+  return time?[time.hour,time.minute].map(n=>String(n).padStart(2,'0')).join(':'):'active';
+ };
+ React.useEffect(()=>{
+  if(!native)return;
+  let alive=true;
+  pending().then(t=>{if(alive){setScheduled(t);if(t&&t!=='active')setClock(t)}}).catch(()=>{if(alive)say('Could not read device reminders.')});
+  return ()=>{alive=false};
+ },[native]);
+ async function change(enable){
+  setBusy(true);say('');
+  try{
+   if(enable){
+    const [hour,minute]=clock.split(':').map(Number);
+    if(!Number.isInteger(hour)||!Number.isInteger(minute))return say('Choose a reminder time.');
+    const permission=await LocalNotifications.requestPermissions();
+    if(permission.display!=='granted')return say('Allow notifications in Android settings to schedule a reminder.');
+    await LocalNotifications.schedule({notifications:[{id,title:'REP CULTURE',body:'Time for a water break. Log your drink in Fuel.',schedule:{on:{hour,minute},repeats:true}}]});
+   }else await LocalNotifications.cancel({notifications:[{id}]});
+   const saved=await pending();setScheduled(saved);
+   say(Boolean(saved)===enable?(enable?'Daily device reminder scheduled.':'Reminder cancelled.'):'Could not confirm the change on this device.');
+   onTick?.();
+  }catch{say('Unable to change this reminder. Check notification permissions.')}
+  finally{setBusy(false)}
+ }
+ return <section className="reference-pearl rep-water-settings">
+ <h3>Water preferences</h3>
+ <form onSubmit={e=>{e.preventDefault();const v=Number(draft);if(Number.isInteger(v)&&v>0){onGoal(v);onTick?.();say('Daily goal saved.')}}}>
+ <label>Daily goal (ml)<input type="number" min="1" step="1" required inputMode="numeric" value={draft} onChange={e=>setDraft(e.target.value)}/></label>
+ <button className="reference-primary" type="submit">Save goal</button></form>
+ {native?<><p>Daily reminder on this device · {scheduled||'Off'}</p>
+ <div><label>Local time<input type="time" value={clock} onChange={e=>setClock(e.target.value)}/></label>
+ <button className="reference-primary" type="button" disabled={busy||!clock} onClick={()=>change(true)}>{scheduled?'Change time':'Enable'}</button></div>
+ {scheduled&&<button type="button" disabled={busy} onClick={()=>change(false)}>Turn off reminder</button>}
+ <small>Applies to this phone until turned off. Android may delay delivery.</small></>:<small>Daily reminders require the Android app.</small>}
+ <p role="status">{message}</p></section>
+}
+
+export function PeriodReview({history=[],entries={},hydration={},meals=[],date}){
+ const [range,setRange]=useState(7);
+ const end=new Date(date+'T12:00:00');
+ const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+ const day=i=>{const d=new Date(end);d.setDate(d.getDate()-i);return key(d)};
+ const first=day(range-1),prior=day(2*range-1);
+ const workouts=history.filter(w=>!String(w.id||'').startsWith('seed_')&&Number.isFinite(Date.parse(w.date))).map(w=>key(new Date(w.date))).filter(d=>d<=date&&d>=prior);
+ const count=workouts.filter(d=>d>=first).length,previous=workouts.length-count;
+ const days=readinessHistory(entries,range,end);
+ const scores=days.map(d=>d.score).filter(v=>v!==null);
+ const water=days.map(d=>hydration[d.key]).filter(v=>Number.isFinite(v));
+ const kcal=new Map();
+ for(const meal of meals)if(meal.date>=first&&meal.date<=date&&Number.isFinite(Number(meal.calories)))kcal.set(meal.date,(kcal.get(meal.date)||0)+Number(meal.calories));
+ const average=a=>a.length?Math.round(a.reduce((sum,v)=>sum+v,0)/a.length).toLocaleString():'—';
+ const bins=range===7?7:range===30?6:12;
+ const buckets=Array.from({length:bins},(_,i)=>{
+  const from=days[Math.floor(i*range/bins)].key,to=days[Math.floor((i+1)*range/bins)-1].key;
+  return {from,to,n:workouts.filter(d=>d>=from&&d<=to).length};
+ });
+ const max=Math.max(1,...buckets.map(b=>b.n));
+ return <section className="reference-pearl rep-review"><h3>Training review</h3>
+ <div className="rep-range">{[[7,'7 days'],[30,'30 days'],[365,'365 days']].map(([v,l])=><button key={v} aria-pressed={range===v} onClick={()=>setRange(v)}>{l}</button>)}</div>
+ <p>{first} – {date}</p>
+ <h3>{count} logged {count===1?'session':'sessions'}</h3>
+ <div className="rep-histogram">{buckets.map(b=><div key={b.from} aria-label={b.from+' to '+b.to+': '+b.n+' sessions'}><small>{b.n}</small><i style={{height:(b.n/max*66)+'px'}}/></div>)}</div>
+ <p>{previous?'Previous '+range+' days · '+previous+' sessions':'No sessions recorded in the previous period.'}</p>
+ {[[scores,'Readiness','/100'],[water,'Water',' ml'],[Array.from(kcal.values()),'Meal log',' kcal']].map(([values,label,unit])=><div key={label} className="reference-meal-row"><span>{label}<small>{values.length} logged days</small></span><strong>{average(values)}{values.length?unit:''}</strong></div>)}
+ <small>Daily averages use logged days only. Readiness comes from check-ins.</small>
+ </section>
 }

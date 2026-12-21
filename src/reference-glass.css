@@ -343,3 +343,15 @@ html .reference-shell[data-page] .reference-daily-heading h2{overflow-wrap:anywh
 html .reference-shell[data-page] :is(input,select,textarea,button){scroll-margin-block:96px 130px}
 html .reference-shell[data-page] .reference-water-actions button:disabled{opacity:.74}
 html .reference-shell[data-page] .precision-workout .precision-exercise :is(input,select):focus-visible{outline-offset:0}
+
+.rep-water-settings :is(form,div){display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:12px 0}
+.rep-water-settings label{flex:1;min-width:115px;color:#465766;font-size:13px}
+html .reference-shell .rep-water-settings input{display:block;width:100%;background:#e4ebee!important;color:#142230!important;border-radius:16px;padding:11px;font-size:16px;margin-top:5px;min-height:46px}
+html .reference-shell .rep-water-settings button{min-height:46px;width:auto;padding-inline:15px}
+.rep-review .rep-range{display:flex;background:#e5eaee;border-radius:23px;padding:3px;margin-bottom:12px}
+.rep-review .rep-range button{flex:1;border-radius:22px;color:#26323e;min-height:44px;font-size:13px;font-weight:600}
+.rep-review .rep-range button[aria-pressed=true]{background:linear-gradient(135deg,#334956,#101922);color:white}
+.rep-review .rep-histogram{display:flex;align-items:end;gap:4px;height:98px;margin:10px 0;padding:0 6px;border-bottom:1px solid #bacad3;background:repeating-linear-gradient(to top,transparent 0 31px,#2a3b490e 31px 32px)}
+.rep-histogram>div{flex:1;text-align:center;min-width:0}
+.rep-histogram i{display:block;background:linear-gradient(#67d9b5,#24736f);border-radius:7px 7px 0 0}
+.rep-review p+h3{margin-top:8px}

@@ -114,6 +114,9 @@ try{
  await page.getByText('+250 ml',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Remove 250 ml',exact:true}).click();
  await page.getByText('-250 ml',{exact:true}).waitFor();
+ await page.getByLabel('Daily goal (ml)',{exact:true}).fill('2250');
+ await page.getByRole('button',{name:'Save goal',exact:true}).click();
+ await page.getByText('Daily goal saved.',{exact:true}).waitFor();
  await page.screenshot({path:'visual-evidence/03e-hydration.png',fullPage:true});
  await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
  await page.getByRole('heading',{name:'Run. Track. Improve.'}).waitFor();
@@ -161,6 +164,10 @@ try{
    await page.waitForTimeout(250);await page.screenshot({path:'visual-evidence/'+file+'.png',fullPage:true});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'Horizontal overflow '+tab)
  }
+ await page.locator('.rep-range').getByRole('button',{name:'365 days'}).click();
+ assert.equal(await page.locator('.rep-histogram>div').count(),12);
+ await page.locator('.rep-range').getByRole('button',{name:'30 days'}).click();
+ assert.equal(await page.locator('.rep-histogram>div').count(),6);
  for(const [width,height] of [[320,640],[360,800],[430,932]]){await page.setViewportSize({width,height});for(const tab of ['Run','Train','Fuel','Progress']){await page.locator('nav').getByRole('button',{name:tab,exact:true}).click();await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,`Horizontal overflow ${width} ${tab}`);await page.screenshot({path:`visual-evidence/${width}-${tab}.png`,fullPage:true});}}
  await page.getByRole('button',{name:'Edit athlete profile'}).click();await page.locator('.rep-profile-hero').waitFor();await page.locator('.rep-live-settings').waitFor();await page.screenshot({path:'visual-evidence/08-settings.png',fullPage:true});
  assert.deepEqual(errors,[],'Uncaught errors');

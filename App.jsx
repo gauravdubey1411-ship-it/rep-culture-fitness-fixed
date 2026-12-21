@@ -1,4 +1,4 @@
-import {FocusedSet,WaterSurface,FuelDashboard,DailyHero,ReadinessCheck,ReadinessTrend} from './src/reference-glass.jsx';
+import {FocusedSet,WaterSurface,FuelDashboard,DailyHero,ReadinessCheck,ReadinessTrend,PeriodReview} from './src/reference-glass.jsx';
 import {Birthday,Baseline,Goals} from './src/Baseline.jsx';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {Capacitor} from '@capacitor/core';
@@ -2169,7 +2169,7 @@ function AthleteApp({account,storageKey}) {
               </div>
             </section>
 
-            <WaterSurface value={state.hydration?.[todayISO()]||0} onChange={recordWater} onTick={()=>feedback("success",haptics)}/>
+            <WaterSurface goal={state.waterGoal||2000} value={state.hydration?.[todayISO()]||0} onChange={recordWater} onTick={()=>feedback("success",haptics)}/>
             {/* Weekly Fractional Volume Snapshot */}
             <section className="glass-panel rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-3">
@@ -2210,7 +2210,7 @@ function AthleteApp({account,storageKey}) {
           </main>
         )}
 
-        {tab==='fuel'&&<FuelDashboard totals={macroTotals} profile={state.profile} meals={todayMeals} hydration={state.hydration||{}} date={localDay} onWater={recordWater} waterEntries={state.waterEntries||{}} onTick={()=>feedback('success',haptics)} onLog={()=>setShowMealModal(true)} onQuick={quickAddMealPreset} quick={eligibleMeals(state.profile.diet,state.profile.budget).slice(0,6)}/>}
+        {tab==='fuel'&&<FuelDashboard goal={state.waterGoal||2000} onGoal={v=>setState(p=>({...p,waterGoal:v}))} totals={macroTotals} profile={state.profile} meals={todayMeals} hydration={state.hydration||{}} date={localDay} onWater={recordWater} waterEntries={state.waterEntries||{}} onTick={()=>feedback('success',haptics)} onLog={()=>setShowMealModal(true)} onQuick={quickAddMealPreset} quick={eligibleMeals(state.profile.diet,state.profile.budget).slice(0,6)}/>}
         {/* ===================== TAB 2: WORKOUT ===================== */}
         {tab === 'workout' && (
           <main className="space-y-3.5 animate-enter precision-workout"><PrecisionHeading kicker="02 / TRAINING" first="Train with" accent="intent." subtitle="Every set counts."/>
@@ -2684,7 +2684,7 @@ function AthleteApp({account,storageKey}) {
         {tab==='body'&&<main className="animate-enter"><BodyLab initialMode={bodyStart} profile={state.profile} history={state.history} db={EXERCISE_MAP} onTick={()=>feedback('selection',haptics)} logs={state.bodyLogs||[]} onSave={log=>setState(p=>({...p,bodyLogs:p.bodyLogs?.some(l=>l.id===log.id)?p.bodyLogs.map(l=>l.id===log.id?log:l):[log,...(p.bodyLogs||[])]}))}/></main>}
         {/* ===================== TAB 4: PROGRESS ===================== */}
         {tab === 'progress' && (
-          <main className="space-y-4 animate-enter pearl-progress"><PrecisionHeading kicker="05 / PERFORMANCE" first="Progress" accent="." subtitle="Compounding over time."/><ActivityOverview history={state.history}/>
+          <main className="space-y-4 animate-enter pearl-progress"><PrecisionHeading kicker="05 / PERFORMANCE" first="Progress" accent="." subtitle="Compounding over time."/><PeriodReview date={localDay} history={state.history} meals={state.meals} entries={state.readinessEntries} hydration={state.hydration}/>
             <ReadinessTrend entries={state.readinessEntries||{}} onCheck={()=>setCheckOpen(true)}/>
             <WeightTrend logs={state.bodyLogs||[]} profile={state.profile} onLog={()=>{setBodyStart("measurements");setTab("body")}}/>
             <RecentMilestones history={state.history} db={EXERCISE_MAP} unit={state.profile.unit}/>
