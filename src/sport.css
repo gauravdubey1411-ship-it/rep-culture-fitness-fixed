@@ -566,3 +566,13 @@
 .run-ui.review .completed-metrics{padding:15px}
 @media(max-width:350px){.approved-onboarding .precision-onboarding-inner{padding:12px}.approved-onboarding .identity-options button{min-height:80px}.approved-run.tracking .route-box:not(.expanded){height:43dvh}}
 @media(prefers-reduced-motion:reduce){.approved-onboarding *, .approved-run *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.approved-auth{position:relative;isolation:isolate}
+.approved-auth-art{height:clamp(180px,36dvh,330px);position:relative;overflow:hidden;border-radius:16px;margin:8px 0 0;background:#080a08}
+.approved-auth-art img{width:100%;height:100%;object-fit:cover;object-position:center 30%}
+.approved-auth-art::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#070909 0%,transparent 45%,#07090955)}
+.approved-auth h1{position:relative;margin-top:-20px;z-index:1;letter-spacing:-.05em}
+.approved-auth h1 span{color:#c6ff2e}
+.approved-greeting h2{font-size:clamp(19px,5.8vw,27px);font-weight:750;letter-spacing:-.04em}
+.approved-greeting small{color:#aeb5ac;font-size:12px}
+.history-trace{width:32px;height:38px;color:#c6ff2e;background:#151c12;border-radius:7px;padding:2px}
