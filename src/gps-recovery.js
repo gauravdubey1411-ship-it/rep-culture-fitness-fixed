@@ -4,11 +4,13 @@ export function distanceMetres(a,b){
  return 6371000*2*Math.asin(Math.sqrt(Math.min(1,Math.max(0,h))));
 }
 export const GAP_MS=15000;
-export function assessFix(previous,fix,now=Date.now(),lastSignal=0){
+export function assessFix(previous,fix,now=Date.now(),lastSignal=0,sport='Outdoor run'){
  if(!fix||![fix.lat,fix.lon,fix.t,fix.accuracy].every(Number.isFinite)||Math.abs(fix.lat)>90||Math.abs(fix.lon)>180||fix.accuracy<0||fix.accuracy>35||now-fix.t>GAP_MS||fix.t>now+3000)return {kind:'weak'};
+ if(lastSignal&&fix.t<=lastSignal)return {kind:'reject'};
  if(!previous||!lastSignal||fix.t-lastSignal>GAP_MS)return {kind:'anchor',distance:0,point:{...fix,segmentStart:true}};
  const dt=(fix.t-previous.t)/1000,d=distanceMetres(previous,fix);
- if(dt<=0||fix.t<=lastSignal||d/dt>12)return {kind:'reject'};
+ const speedLimit=({Cycling:30,Walking:4,Sprinting:15,Marathon:10})[sport]??12;
+ if(dt<=0||d/dt>speedLimit)return {kind:'reject'};
  if(d<Math.max(4,fix.accuracy*.35))return {kind:'still'};
  return {kind:'move',distance:d,point:{...fix,segmentStart:false}};
 }
