@@ -1396,7 +1396,17 @@ function AthleteApp({account,storageKey}) {
     tick();const t=setInterval(tick,250);document.addEventListener('visibilitychange',tick);
     return()=>{clearInterval(t);document.removeEventListener('visibilitychange',tick)};
   },[restDeadline,haptics,audioBeta]);
+  const [bodyStart,setBodyStart]=useState('load');
   const [localDay,setLocalDay]=useState(todayISO);
+  const recordWater=(ml,delta)=>{
+    const day=todayISO(),at=new Date().toISOString();
+    setState(p=>{
+      const before=Number(p.hydration?.[day])||0;
+      const total=Math.max(0,before+delta);
+      if(total===before)return p;
+      return {...p,hydration:{...p.hydration,[day]:total},waterEntries:{...p.waterEntries,[day]:[{at,ml:total-before},...(p.waterEntries?.[day]||[])]}};
+    });
+  };
   useEffect(()=>{const sync=()=>setLocalDay(todayISO());const t=setInterval(sync,30000);document.addEventListener('visibilitychange',sync);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',sync)}},[]);
   // Scroll chat to end
   useEffect(() => {
@@ -2008,7 +2018,7 @@ function AthleteApp({account,storageKey}) {
       <div className="w-full max-w-[460px] min-h-[100dvh] relative px-5 pt-4 pb-36">
         {/* Top Bar */}
         <header className="prism-header"><button className="prism-icon glass-soft" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={22}/></button><div className="prism-brand"><ChromeMark/><div><h1>REP CULTURE</h1><small>More than a workout.</small></div></div><button className="prism-icon glass-soft" aria-label="Edit athlete profile" onClick={()=>setTab('profile')}>{String(state.profile.name||'A').trim().slice(0,1).toUpperCase()}</button></header>
-        <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('fuel')}else if(id==='creator')setShowShareModal(true);else if(id==='run'){setShowRun(true);setTab('run')}else if(id==='athletics')startBodyweight();else setTab(id)}}/>
+        <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==="body")setBodyStart("load");if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('fuel')}else if(id==='creator')setShowShareModal(true);else if(id==='run'){setShowRun(true);setTab('run')}else if(id==='athletics')startBodyweight();else setTab(id)}}/>
 
         <BottomSheet open={checkOpen} title="Daily readiness" onClose={()=>setCheckOpen(false)}><ReadinessCheck key={localDay} entry={state.readinessEntries?.[localDay]} onTick={()=>feedback('selection',haptics)} onSave={entry=>{setState(p=>({...p,readinessEntries:{...p.readinessEntries,[localDay]:entry}}));setCheckOpen(false);feedback('success',haptics);showToast('Readiness check-in saved')}}/></BottomSheet>
         <BottomSheet variant="calendar" open={calendarOpen} title="Training calendar" onClose={()=>setCalendarOpen(false)}><TrainingCalendar onTick={()=>feedback("selection",haptics)} history={state.history} split={state.split} activeIndex={state.activeDayIndex} plan={state.calendarPlan||{}} onPlan={(d,entry)=>setState(p=>{let next={...p.calendarPlan};if(entry)next[d]=entry;else delete next[d];return {...p,calendarPlan:next}})} onSelectDay={id=>{if(sessionActive){showToast('Finish your active workout first');return}let idx=state.split.days.findIndex(d=>d.id===id);if(idx<0){showToast('That split day no longer exists');return}setState(p=>({...p,activeDayIndex:idx}));setCalendarOpen(false);setTab('workout')}}/></BottomSheet>
@@ -2159,7 +2169,7 @@ function AthleteApp({account,storageKey}) {
               </div>
             </section>
 
-            <WaterSurface value={state.hydration?.[todayISO()]||0} onChange={ml=>setState(p=>({...p,hydration:{...p.hydration,[todayISO()]:ml}}))} onTick={()=>feedback("success",haptics)}/>
+            <WaterSurface value={state.hydration?.[todayISO()]||0} onChange={recordWater} onTick={()=>feedback("success",haptics)}/>
             {/* Weekly Fractional Volume Snapshot */}
             <section className="glass-panel rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-3">
@@ -2200,7 +2210,7 @@ function AthleteApp({account,storageKey}) {
           </main>
         )}
 
-        {tab==='fuel'&&<FuelDashboard totals={macroTotals} profile={state.profile} meals={todayMeals} hydration={state.hydration||{}} date={localDay} onWater={ml=>setState(p=>({...p,hydration:{...p.hydration,[localDay]:ml}}))} onTick={()=>feedback('success',haptics)} onLog={()=>setShowMealModal(true)} onQuick={quickAddMealPreset} quick={eligibleMeals(state.profile.diet,state.profile.budget).slice(0,6)}/>}
+        {tab==='fuel'&&<FuelDashboard totals={macroTotals} profile={state.profile} meals={todayMeals} hydration={state.hydration||{}} date={localDay} onWater={recordWater} waterEntries={state.waterEntries||{}} onTick={()=>feedback('success',haptics)} onLog={()=>setShowMealModal(true)} onQuick={quickAddMealPreset} quick={eligibleMeals(state.profile.diet,state.profile.budget).slice(0,6)}/>}
         {/* ===================== TAB 2: WORKOUT ===================== */}
         {tab === 'workout' && (
           <main className="space-y-3.5 animate-enter precision-workout"><PrecisionHeading kicker="02 / TRAINING" first="Train with" accent="intent." subtitle="Every set counts."/>
@@ -2671,12 +2681,12 @@ function AthleteApp({account,storageKey}) {
           </main>
         )}
 
-        {tab==='body'&&<main className="animate-enter"><BodyLab profile={state.profile} history={state.history} db={EXERCISE_MAP} onTick={()=>feedback('selection',haptics)} logs={state.bodyLogs||[]} onSave={log=>setState(p=>({...p,bodyLogs:[log,...(p.bodyLogs||[])]}))}/></main>}
+        {tab==='body'&&<main className="animate-enter"><BodyLab initialMode={bodyStart} profile={state.profile} history={state.history} db={EXERCISE_MAP} onTick={()=>feedback('selection',haptics)} logs={state.bodyLogs||[]} onSave={log=>setState(p=>({...p,bodyLogs:p.bodyLogs?.some(l=>l.id===log.id)?p.bodyLogs.map(l=>l.id===log.id?log:l):[log,...(p.bodyLogs||[])]}))}/></main>}
         {/* ===================== TAB 4: PROGRESS ===================== */}
         {tab === 'progress' && (
           <main className="space-y-4 animate-enter pearl-progress"><PrecisionHeading kicker="05 / PERFORMANCE" first="Progress" accent="." subtitle="Compounding over time."/><ActivityOverview history={state.history}/>
             <ReadinessTrend entries={state.readinessEntries||{}} onCheck={()=>setCheckOpen(true)}/>
-            <WeightTrend logs={state.bodyLogs||[]} profile={state.profile} onLog={()=>setTab("body")}/>
+            <WeightTrend logs={state.bodyLogs||[]} profile={state.profile} onLog={()=>{setBodyStart("measurements");setTab("body")}}/>
             <RecentMilestones history={state.history} db={EXERCISE_MAP} unit={state.profile.unit}/>
             {/* KPI cards */}
             <section className="grid grid-cols-2 gap-2.5">

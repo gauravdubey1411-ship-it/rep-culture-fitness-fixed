@@ -26,7 +26,7 @@ export function FocusedSet({row,exercise,unit,elapsed,onChange,onComplete,onTick
 }
 export function WaterSurface({value,onChange,onTick}){
  const ml=Math.max(0,Number(value)||0),goal=2000,pct=Math.min(100,ml/goal*100);
- const add=n=>{onChange(Math.max(0,ml+n));onTick?.()};
+ const add=n=>{onChange(Math.max(0,ml+n),n);onTick?.()};
  return <section className="reference-water" aria-label="Hydration"><div className="reference-water-hero"><div className="reference-water-fill" style={{height:pct+'%'}}><svg viewBox="0 0 400 42" preserveAspectRatio="none" aria-hidden="true"><path fill="#70d8f5" fillOpacity=".7" d="M0 21 Q50 0 100 21 T200 21 T300 21 T400 21 V42 H0Z"/><path fill="#2498cf" fillOpacity=".65" d="M0 28 Q50 44 100 28 T200 28 T300 28 T400 28 V42 H0Z"/></svg></div><div className="reference-water-copy"><span><Droplets size={17}/> Today's hydration</span><strong>{ml.toLocaleString()} <small>ml</small></strong><p>{Math.round(ml/goal*100)}% of {goal.toLocaleString()} ml reference</p></div></div><div className="reference-water-actions"><button aria-label="Remove 250 ml" disabled={ml===0} onClick={()=>add(-250)}><Minus size={16}/></button><button onClick={()=>add(250)}><Plus size={16}/> Glass · 250 ml</button><button onClick={()=>add(500)}><Plus size={16}/> Bottle · 500 ml</button></div></section>
 }
 export function WeeklyRunArc({runs=[]}){
@@ -35,7 +35,9 @@ export function WeeklyRunArc({runs=[]}){
  return <div className="reference-run-week"><div className="reference-run-arc">{days.map((d,i)=><div key={i} style={{transform:'translateY('+((3-i)*(3-i)*3)+'px)'}}><small>{d.label}</small><strong>{(d.metres/1000).toFixed(1)}</strong><small>km</small></div>)}</div><div className="reference-run-total"><Footprints size={17}/><span>Last 7 days</span><strong>{(days.reduce((n,d)=>n+d.metres,0)/1000).toFixed(1)} km</strong></div></div>
 }
 
-export function FuelDashboard({totals,profile,meals,hydration,onWater,onTick,onLog,onQuick,quick=[],date}){
+export function FuelDashboard({totals,profile,meals,hydration,waterEntries={},onWater,onTick,onLog,onQuick,quick=[],date}){
+ const [selectedDate,pickDate]=useState('');
+ const day=selectedDate||date;
  const target=Number(profile.calorieTarget)||0,protein=Number(profile.proteinTarget)||0;
  const fmt=n=>Math.round(Number(n)||0).toLocaleString();
  const days=Object.entries(hydration||{}).filter(([d,v])=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=date&&Number.isFinite(Number(v))).sort(([a],[b])=>b.localeCompare(a)).slice(0,7);
@@ -49,7 +51,12 @@ export function FuelDashboard({totals,profile,meals,hydration,onWater,onTick,onL
  <section className="reference-pearl"><h3>Meals today</h3>{meals.length?meals.map(m=><div className="reference-meal-row" key={m.id}><span><strong>{m.name}</strong><small>{m.time||'Time not recorded'} · {fmt(m.protein)} g protein</small></span><strong>{fmt(m.calories)} <small>kcal</small></strong></div>):<p>No meals logged yet.</p>}</section>
  <section className="reference-pearl"><h3>Quick meals</h3><div className="reference-meal-quick">{quick.map(m=><button key={m.id} onClick={()=>onQuick(m)}><strong>{m.name}</strong><small>{fmt(m.calories)} kcal · {fmt(m.protein)} g protein</small><Plus size={16}/></button>)}</div></section>
  <WaterSurface value={hydration?.[date]||0} onChange={onWater} onTick={onTick}/>
- <section className="reference-pearl"><h3>Hydration · recent logged days</h3>{days.length?<div className="reference-hydration-history">{days.map(([d,v])=><div key={d}><small>{new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small><span><i style={{width:Math.max(0,Math.min(100,Number(v)/max*100))+'%'}}/></span><strong>{fmt(v)} ml</strong></div>)}</div>:<p>No hydration recorded yet.</p>}<small>Daily totals only; individual beverage history is not recorded.</small></section>
+ <section className="reference-pearl">
+ <div className="reference-water-log"><h3>Water log</h3><input aria-label="Water log date" type="date" max={date} value={day} onChange={e=>pickDate(e.target.value<=date?e.target.value:'')}/></div>
+ <p>{fmt(hydration[day])} ml recorded{selectedDate&&<button type="button" className="ml-3 underline" onClick={()=>pickDate('')}>Today</button>}</p>
+ {waterEntries[day]?.length?waterEntries[day].map((entry,i)=><div className="reference-meal-row" key={entry.at+i}><span>{entry.ml<0?'Correction':'Water'}<small>{new Date(entry.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></span><strong>{entry.ml>0?'+':''}{entry.ml} ml</strong></div>):<p>{hydration[day]?'Only a daily total was recorded.':'No entries for this date.'}</p>}
+ </section>
+ <section className="reference-pearl"><h3>Hydration · recent logged days</h3>{days.length?<div className="reference-hydration-history">{days.map(([d,v])=><div key={d}><small>{new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small><span><i style={{width:Math.max(0,Math.min(100,Number(v)/max*100))+'%'}}/></span><strong>{fmt(v)} ml</strong></div>)}</div>:<p>No hydration recorded yet.</p>}<small>Select a date in Water log to see individual entries.</small></section>
  </main>
 }
 

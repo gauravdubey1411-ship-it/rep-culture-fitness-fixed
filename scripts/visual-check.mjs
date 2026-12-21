@@ -101,6 +101,20 @@ try{
  await page.screenshot({path:'visual-evidence/03d-body-recovery.png',fullPage:true});
  await lab.getByRole('button',{name:'Measurements',exact:true}).click();
  assert.equal(await figure.count(),0,'Release the 3D canvas on exit');
+ const weight=lab.locator('form input').first();
+ await weight.fill('62.5');
+ await lab.getByRole('button',{name:'Save measurements',exact:true}).click();
+ await lab.getByRole('button',{name:'Edit',exact:true}).click();
+ await weight.fill('63.5');
+ await lab.getByRole('button',{name:/^Update /}).click();
+ await lab.getByRole('button',{name:'Edit',exact:true}).waitFor();
+ await lab.getByText(/weight: 63\.5 kg/).waitFor();
+ await dock.getByRole('button',{name:'Fuel',exact:true}).click();
+ await page.locator('.reference-water-actions').getByRole('button',{name:/Glass/}).click();
+ await page.getByText('+250 ml',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Remove 250 ml',exact:true}).click();
+ await page.getByText('-250 ml',{exact:true}).waitFor();
+ await page.screenshot({path:'visual-evidence/03e-hydration.png',fullPage:true});
  await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
  await page.getByRole('heading',{name:'Run. Track. Improve.'}).waitFor();
  // Test-only device position; the map style and tiles are real network resources.

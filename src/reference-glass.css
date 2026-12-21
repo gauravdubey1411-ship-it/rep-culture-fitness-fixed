@@ -326,3 +326,20 @@ html .reference-shell[data-page] .precision-exercise .precision-check-complete s
  .reference-shell[data-page] .prism-brand h1{font-size:13px!important}
 }
 @media(prefers-reduced-motion:reduce){.reference-shell *,.approved-onboarding *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+html .approved-onboarding .setup-equipment summary{background:linear-gradient(150deg,#314353,#101d27)!important;color:#fff!important;min-height:48px;padding:14px!important;border-radius:17px}
+html .approved-onboarding .goal-grid button[aria-pressed=false],html .approved-onboarding .goal-grid button:not([aria-pressed]){background:linear-gradient(150deg,#fff,#e4e9ed)!important;color:#162533!important;border:1px solid #c4cdd5!important;box-shadow:0 4px 10px #1124330c!important}
+html .approved-onboarding .goal-grid button:is([aria-pressed=true],.active,.selected){background:linear-gradient(145deg,#304f60,#0c1721)!important;color:#fff!important;box-shadow:inset 0 1px #ffffff7a,0 4px 12px #1d35422b!important;border:1px solid #67879b!important}
+
+.reference-water-log{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.reference-water-log h3{margin:0}
+html .reference-shell .reference-water-log input{min-height:44px;max-width:100%;background:#e6ecf1!important;color:#122232!important;border-radius:15px;padding:8px;font-size:14px}
+html .reference-shell[data-page] .pearl-progress .precision-link{color:#11594e!important;min-height:44px}
+html .reference-shell[data-page] :is(.pearl-progress,.precision-workout) .glass-panel .btn-accent svg.lucide{color:#fff!important}
+html .reference-shell[data-page] .run-goal-tabs button[aria-pressed=true]{background:linear-gradient(140deg,#c8ffe3,#8ad3bc)!important;color:#09231c!important}
+html .reference-shell[data-page] .run-goal-tabs button{min-height:44px}
+html .reference-shell[data-page] :is(.reference-check-pill,.reference-primary,.reference-meal-quick button){min-height:44px}
+html .reference-shell[data-page] .reference-daily-heading h2{overflow-wrap:anywhere}
+html .reference-shell[data-page] :is(input,select,textarea,button){scroll-margin-block:96px 130px}
+html .reference-shell[data-page] .reference-water-actions button:disabled{opacity:.74}
+html .reference-shell[data-page] .precision-workout .precision-exercise :is(input,select):focus-visible{outline-offset:0}
