@@ -171,3 +171,9 @@ html[data-prism-motion=off] .reference-ai-orb,html[data-prism-motion=reduced] .r
 .reference-slide-start[data-dragging=true] .reference-slide-knob{transition:none}
 .reference-slide-label{display:block;margin-left:68px;flex:1;text-align:center;font-size:12px;font-weight:600;letter-spacing:.08em;padding-right:10px}
 .reference-slide-start:disabled{opacity:.4}
+
+.reference-slide-wrap{flex:1;min-width:0;display:grid;gap:8px}
+.reference-shell .run-actions .reference-slide-start{width:100%;min-height:58px;padding:0;display:flex;flex-direction:row;background:linear-gradient(110deg,#92c6e22b,#141d27bf,#d8b29130);border-radius:999px}
+.reference-shell .run-actions .reference-start-alternative{min-height:44px;width:100%;padding:8px;color:#dbe9ef;font-size:12px;background:transparent;border:0;border-radius:999px}
+.reference-shell .reference-slide-start:active{transform:none}
+@media(prefers-reduced-motion:reduce){.reference-slide-knob{transition:none}}
