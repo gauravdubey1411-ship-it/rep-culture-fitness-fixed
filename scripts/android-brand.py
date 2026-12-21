@@ -18,6 +18,17 @@ s=re.sub(r'android:roundIcon="[^"]+"','android:roundIcon="@drawable/rep_launcher
 for permission in ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION']:
     if f'android.permission.{permission}' not in s:
         s=s.replace('</manifest>',f'    <uses-permission android:name="android.permission.{permission}" />\n</manifest>')
+# Google OAuth callback is delivered to the existing Capacitor MainActivity.
+if 'com.repculture.app' not in s:
+    callback = '''<intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.repculture.app" android:host="auth" android:path="/callback" />
+            </intent-filter>'''
+    s = re.sub(r'(<activity\b[^>]*android:name="\.MainActivity"[^>]*>)',r'\1'+callback,s,count=1,flags=re.S)
+    if 'android:scheme="com.repculture.app"' not in s:
+        raise RuntimeError('OAuth callback intent filter could not be installed')
 manifest.write_text(s)
 gradle=Path('android/app/build.gradle')
 s=gradle.read_text()
