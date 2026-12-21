@@ -41,3 +41,5 @@ gradle.write_text(s)
 # Native steps are installed into the generated Capacitor project.
 import runpy
 runpy.run_path('scripts/android-steps.py',run_name='__main__')
+
+runpy.run_path('scripts/android-live.py',run_name='__main__')
