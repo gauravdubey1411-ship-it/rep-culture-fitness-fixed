@@ -1,0 +1,106 @@
+/* Reference-led shared design layer. Existing feature behavior remains in its original components. */
+:root,html[data-theme]{--ref-ink:#101922;--ref-pearl:#f4f3f6;--ref-aqua:#63c6c0;--ref-mint:#a2dca6;--ref-gold:#f2cd78;--bg-base:#111c26;--surface:rgba(36,52,65,.76);--surface-strong:#21323f;--surface-soft:#ffffff0c;--surface-hover:#ffffff19;--text-primary:#f8fafc;--text-secondary:#d7dfe5;--text-muted:#b6c4ce;--border:#ffffff25;--border-strong:#ffffff48;--accent:#e8eff6;--accent-ink:#111922;--silver:#d4e4ef;--dock-bg:#253744;--rc-card-radius:26px;--rc-control-radius:18px;--blur-val:18px;--blur-dock:24px;accent-color:#77c7b4}
+html,body,#root{background:#111c26!important;color:#f8fafc;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+html[data-theme] .rc-shell,.cinematic-shell,.rc-shell{background:radial-gradient(ellipse at 10% 4%,#4d7085 0%,transparent 45%),radial-gradient(ellipse at 100% 44%,#665343 0%,transparent 46%),linear-gradient(160deg,#101a23,#172630 60%,#0b1119)!important}
+.reference-shell .rep-spectral-field,.reference-shell .precision-stream,.reference-shell .cinematic-spotlight,.precision-onboarding .rep-spectral-field,.precision-splash .rep-spectral-field{display:none}
+html[data-prism-language] .reference-shell :is(.glass-panel,.glass-panel-strong),.reference-shell :is(.glass-panel,.glass-panel-strong){background:linear-gradient(145deg,#ffffff13,#ffffff03 60%),var(--surface);border:1px solid var(--border);border-top-color:#ffffff49;border-radius:26px;box-shadow:inset 0 1px 1px #fff2,0 14px 32px #0002;backdrop-filter:blur(16px)}
+.reference-shell :is(.glass-panel,.glass-panel-strong)::after{background:none}
+.reference-shell .glass-soft{background:#ffffff0e;border:1px solid #ffffff28;border-radius:17px}
+.reference-shell .btn-accent,.precision-onboarding .btn-accent{background:linear-gradient(145deg,#fff,#d5e2ed)!important;color:#111922!important;border:1px solid #fff9;border-radius:999px!important;box-shadow:0 5px 18px #0002;font-weight:650}
+.reference-shell .prism-header{background:#172733c9!important;border:1px solid #ffffff18;border-radius:24px;padding:10px!important;backdrop-filter:blur(18px);top:max(5px,env(safe-area-inset-top));margin-bottom:16px}
+.reference-shell .prism-icon{border-radius:50%}
+.reference-shell .prism-brand h1{font-weight:800;letter-spacing:.06em}
+.reference-shell .precision-heading h2{font-size:clamp(30px,8vw,44px)!important;letter-spacing:-.045em!important;line-height:1.1}
+.reference-shell .precision-heading h2 em,.reference-shell .prism-body h2 em{font-family:inherit;font-style:normal;color:#c2e2e8;font-weight:500}
+.reference-shell .precision-kicker,.reference-shell .prism-kicker{font-family:inherit;letter-spacing:.09em}
+.reference-shell .approved-greeting h2{font-size:clamp(26px,7vw,36px);line-height:1.12;font-weight:550;letter-spacing:-.04em}
+.reference-shell .cinematic-mission{min-height:270px;background:#192b3a!important}
+.reference-shell .cinematic-mission .precision-ready{background:#dcebf2;color:#182a35;box-shadow:none}
+.reference-shell .cinematic-mission .precision-ready span{background:#409d86}
+.reference-shell .cinematic-mission::before{background:linear-gradient(0deg,#14242fe8,transparent 78%),linear-gradient(90deg,#172a37de,transparent)}
+.reference-shell .cinematic-mission .glass-soft{background:#dcebf218}
+.reference-shell .precision-bar-track i{background:linear-gradient(0deg,#5c92b0,#9edfc9);border-radius:999px}
+.reference-shell .precision-bar-track{border-radius:999px}
+.reference-shell .precision-set-complete{border-color:#7cd0ac;background:#7cd0ac19}
+.reference-shell .precision-check-complete{background:#a4dfbf;color:#172c29}
+.reference-shell .precision-record>svg,.reference-shell .precision-record-value,.reference-shell .precision-link,.reference-shell .precision-metric-label svg{color:#aee2db}
+.reference-shell .precision-run-summary{border-color:#ffffff2b;border-radius:22px;background:#172c3bc4}
+.reference-shell .precision-workout .precision-exercise :is(input,select){min-width:0}
+.reference-shell nav.fixed .glass-dock{position:relative;background:linear-gradient(140deg,#435e72d9,#182733e8)!important;border:1px solid #ffffff50;border-top-color:#ffffffa0;border-radius:999px;padding:5px 6px!important;box-shadow:0 10px 35px #0006,inset 0 1px 4px #ffffff25;backdrop-filter:blur(20px)}
+.reference-shell .prism-dock-lens{position:absolute;top:5px;bottom:5px;left:6px;width:calc((100% - 12px)/5);height:auto;border-radius:999px;background:linear-gradient(155deg,#fff,#cbd9e4);transform:translateX(calc(var(--dock-index)*100%));box-shadow:0 2px 12px #0002;transition:transform .36s cubic-bezier(.18,.85,.3,1.18);pointer-events:none}
+.reference-shell nav.fixed button{position:relative;z-index:1;min-width:0;color:#e8eff5;border-radius:999px}
+.reference-shell nav.fixed .prism-selected{color:#16232f!important}
+.reference-shell nav.fixed .prism-selected svg{filter:none}
+.reference-shell nav.fixed button span{white-space:nowrap;font-size:9px}
+.reference-shell button{transition:transform .18s cubic-bezier(.2,.8,.3,1),background-color .2s,border-color .2s,box-shadow .2s}
+.reference-shell button:active:not(:disabled){transform:scale(.96)}
+.reference-shell :is(button,input,select,textarea):focus-visible{outline:2px solid #8bdacf;outline-offset:2px}
+.reference-shell .rep-intelligence-hero{background:radial-gradient(ellipse at 50% 25%,#64859b70,transparent 70%),#182b3a!important;border-radius:30px}
+.reference-shell .rep-topic{background:#253b4ad9;border-radius:22px}
+.reference-shell .rep-hero-copy h2 em{color:#c5e2e8;font-family:inherit;font-style:normal}
+.precision-onboarding{background:radial-gradient(ellipse at 10% 10%,#e4e8ed,transparent 55%),linear-gradient(145deg,#f6f2ef,#e9e8ef)!important;color:#151d26!important}
+html:has(.precision-onboarding),body:has(.precision-onboarding),#root:has(.precision-onboarding){background:#f4f3f6!important;color:#151d26}
+.precision-onboarding :is(h1,h2,h3,strong,label,.precision-label){color:#151d26!important}
+.precision-onboarding .precision-onboard-form h1{font-size:clamp(35px,10vw,49px)!important;font-weight:650;letter-spacing:-.05em;line-height:1.04}
+.precision-onboarding .precision-onboard-form h1 em{color:#4b7380;font-family:inherit;font-style:normal}
+.precision-onboarding :is(.precision-field,.fit-panel,.glass-soft){color:#151d26;background:#ffffffa8!important;border:1px solid #a6b5c13c!important;border-radius:20px;box-shadow:0 5px 14px #2537460b}
+.precision-onboarding .precision-field option{color:#151d26;background:white}
+.precision-onboarding :is(.precision-onboard-brand small,.precision-onboard-foot,.prism-kicker,.precision-onboard-form p,.precision-label,.rc-build-label){color:#4d606e!important}
+.precision-onboarding .precision-continue.btn-accent{background:#14222c!important;color:#fff!important;border:0;box-shadow:0 8px 18px #172a3620}
+.precision-onboarding .precision-step-active{background:linear-gradient(90deg,#e8bc5c,#72c8b1);box-shadow:none}
+.precision-onboarding .precision-step-inactive{background:#172a3620}
+.precision-onboarding .precision-equipment-selected{background:#223743!important;color:#fff!important;border-color:#223743}
+.precision-onboarding .precision-equipment-unselected{background:#ffffffa8!important;color:#182630!important;border-color:#a6b5c13c}
+.precision-onboarding .cinematic-onboard-art{background:#294554;border-radius:26px}
+.precision-onboarding .cinematic-art-caption{color:#e4f1f5}
+.reference-focus{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 16px;border-radius:30px;background:radial-gradient(ellipse at 70% 10%,#e5f1ef,transparent 65%),linear-gradient(150deg,#fff,#eeedf4);color:#13212b;box-shadow:0 15px 38px #0003}
+.reference-focus-top{display:flex;align-items:center;justify-content:space-between;width:100%;color:#596a76;font-size:12px}
+.reference-focus-top span:last-child{display:flex;gap:5px;align-items:center}
+.reference-dial{position:relative;width:min(100%,232px);aspect-ratio:1;display:grid;place-items:center}
+.reference-dial svg{position:absolute;inset:0;width:100%;height:100%}
+.reference-dial-progress{transition:stroke-dashoffset .45s cubic-bezier(.22,1,.36,1)}
+.reference-dial>div{display:flex;flex-direction:column;text-align:center;align-items:center}
+.reference-dial small{font-size:11px;letter-spacing:.15em;color:#60727c}
+.reference-dial strong{font-size:58px;font-weight:450;line-height:1.05;letter-spacing:-.065em;font-variant-numeric:tabular-nums}
+.reference-dial span{font-size:12px;color:#50676c}
+.reference-focus h3{font-size:23px;font-weight:650;letter-spacing:-.04em;text-align:center}
+.reference-focus p{font-size:12px;color:#536570;margin-top:-9px}
+.reference-set-steps{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.reference-set-steps span{min-width:31px;height:31px;border:1px solid #23384622;display:grid;place-items:center;border-radius:99px;font-size:12px}
+.reference-set-steps .done{background:#c2e8d1;color:#25694d}.reference-set-steps .current{background:#20313e;color:white}
+.reference-steppers{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px}
+.reference-stepper{display:flex;align-items:center;justify-content:space-between;gap:3px;background:#e4e7eb;border-radius:24px;padding:5px;min-width:0}
+.reference-stepper button{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:50%;background:white;color:#172630}
+.reference-stepper button:last-child{background:#172630;color:white}
+.reference-stepper label{min-width:0;flex:1;text-align:center}
+.reference-stepper input{width:100%;min-width:0;text-align:center;background:none;color:#172630;font-size:18px;font-weight:650;appearance:textfield}
+.reference-stepper input::-webkit-inner-spin-button{appearance:none}
+.reference-stepper small{display:block;font-size:10px;color:#5d6c77}
+.reference-primary{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:8px;background:#14232e;color:white;border-radius:999px;font-weight:650}
+.reference-water{overflow:hidden;border-radius:29px;border:1px solid #ffffff3d;background:linear-gradient(140deg,#30556c,#142b3d);box-shadow:0 12px 25px #0002}
+.reference-water-hero{position:relative;min-height:195px;overflow:hidden;isolation:isolate}
+.reference-water-fill{position:absolute;inset:auto 0 0;background:linear-gradient(160deg,#5fc5e0aa,#04699ebd);transition:height .65s cubic-bezier(.2,.8,.25,1);z-index:-1}
+.reference-water-fill svg{position:absolute;top:-25px;left:0;width:200%;height:28px;animation:reference-wave 7s linear infinite}
+@keyframes reference-wave{to{transform:translateX(-50%)}}
+.reference-water-copy{padding:20px;position:relative;color:#fff;text-shadow:0 1px 5px #163747}
+.reference-water-copy span{display:flex;align-items:center;gap:6px;font-size:13px}
+.reference-water-copy strong{font-size:44px;letter-spacing:-.055em;font-variant-numeric:tabular-nums;line-height:1.25;font-weight:600}
+.reference-water-copy strong small{font-size:19px;font-weight:400}
+.reference-water-copy p{font-size:12px}
+.reference-water-actions{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;flex-wrap:wrap}
+.reference-water-actions button{display:flex;align-items:center;justify-content:center;gap:4px;border-radius:999px;background:#e6f4f9;color:#18364a;min-height:44px;padding:0 12px;font-size:12px;font-weight:600}
+.reference-water-actions button:disabled{opacity:.5}
+.reference-run-week{padding:12px 8px 16px;border-radius:26px;background:#233948b5;border:1px solid #ffffff30}
+.reference-run-arc{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;align-items:center;min-height:100px}
+.reference-run-arc>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:15px;min-height:56px;background:linear-gradient(145deg,#ffffff26,#ffffff08);border:1px solid #ffffff30;transform:translateY(calc((3 - var(--i))*(3 - var(--i))*3px));color:#f3f8fc}
+.reference-run-arc strong{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.reference-run-arc small{font-size:9px;color:#c8dce9}
+.reference-run-total{display:flex;align-items:center;gap:7px;color:#e0ebf3;font-size:12px;padding:4px 6px}
+.reference-run-total strong{margin-left:auto;font-size:18px}
+.reference-shell .run-ui{--lime:#b4e2d8;background:transparent;color:#f5f8fc}
+.reference-shell .run-card,.reference-shell .run-sheet{border-radius:26px;background:linear-gradient(145deg,#395465da,#1a2a37e8);border:1px solid #ffffff3b;box-shadow:0 12px 30px #0003}
+.reference-shell .run-primary{background:linear-gradient(145deg,#fff,#ccdde9);color:#142532;border-radius:999px}
+.reference-shell .run-hero-art{border-radius:28px;overflow:hidden}
+@media(max-width:360px){.reference-stepper button{width:30px;height:34px}.reference-stepper input{font-size:15px}.reference-focus{padding:14px 10px}.reference-shell nav.fixed button span{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.reference-dial-progress,.reference-water-fill,.reference-shell .prism-dock-lens{transition:none!important}.reference-water-fill svg{animation:none!important}}
+html[data-prism-motion=off] :is(.reference-water-fill svg,.reference-dial-progress,.reference-shell .prism-dock-lens),html[data-prism-motion=reduced] :is(.reference-water-fill svg,.reference-dial-progress,.reference-shell .prism-dock-lens){animation:none!important;transition:none!important}
