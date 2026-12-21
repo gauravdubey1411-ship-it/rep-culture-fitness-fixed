@@ -426,3 +426,11 @@ html[data-finish] #root#root .cinematic-mission .glass-soft *{color:var(--ink)!i
 html[data-finish] #root#root .run-sheet .run-actions button:not(.run-start){background:var(--quiet)!important;color:var(--ink)!important}
 html[data-finish] #root#root .run-sheet :is(.run-goal-tabs,.run-stats,.run-card) button:not([aria-pressed=true]){background:var(--quiet)!important;color:var(--ink)!important}
 html[data-finish] #root#root .reference-daily-hero .reference-daily-heading h2{color:#fff!important}
+
+html[data-finish] #root#root .reference-floating-dock .reference-dock-lens{background:transparent!important}
+html[data-finish] #root#root .reference-floating-dock .reference-dock-lens::after{background:var(--action)!important;border:0;box-shadow:none}
+html[data-finish] #root#root .reference-floating-dock button[aria-current=page] svg{color:var(--reverse)!important;filter:none!important}
+html[data-finish] #root#root .run-ui header button,html[data-finish] #root#root .run-ui button.gps{background:var(--quiet)!important;color:var(--ink)!important;border:1px solid var(--edge)!important}
+html[data-finish] #root#root .cinematic-mission :is(.btn-accent,button:not(.glass-soft)){background:#fff!important;color:#161616!important}
+html[data-finish] #root#root .cinematic-mission button *{color:inherit!important}
+html[data-finish] #root#root .rep-topic-grid button{color:var(--ink)!important}
