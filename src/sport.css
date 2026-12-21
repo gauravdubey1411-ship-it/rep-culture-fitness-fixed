@@ -477,3 +477,8 @@
 .run-ui .maplibregl-ctrl-attrib a {
   color: #222;
 }
+
+/* Six sports, with comfortable touch targets even on compact phones. */
+.run-ui .sports { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+.run-ui .sports button { min-height: 48px; }
+.run-ui .run-card select { color: white; background: #121511; border-radius: 8px; padding: 8px; max-width: 100%; }
