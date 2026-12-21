@@ -31,7 +31,7 @@ public class RepLivePlugin extends Plugin {
   String uid=c.getString("uid","");
   if(!RepStepStore.valid(uid)||!uid.equals(RepStepStore.uid(getContext()))){c.reject("No active athlete");return;}
   boolean enabled=c.getBoolean("widgets",false);
-  SharedPreferences.Editor e=prefs(getContext()).edit().putBoolean("widgets",enabled);
+  SharedPreferences.Editor e=prefs(getContext()).edit().putBoolean("widgets",enabled).putString("uid",uid).putString("day",RepStepStore.day());
   if(enabled)e.putString("training",c.getString("training","Training")).putString("trainingDetail",c.getString("trainingDetail","")).putString("nutrition",c.getString("nutrition","")).putString("nutritionDetail",c.getString("nutritionDetail","")).putString("week",c.getString("week","")).putLong("updated",System.currentTimeMillis());
   else e.remove("training").remove("trainingDetail").remove("nutrition").remove("nutritionDetail").remove("week");
   e.apply();RepPanelWidget.refresh(getContext());c.resolve();
@@ -85,14 +85,14 @@ public abstract class RepPanelWidget extends AppWidgetProvider {
   }
  }
  static void render(Context c,AppWidgetManager m,int id,Class<?> cls){
-  android.content.SharedPreferences p=RepLivePlugin.prefs(c);boolean show=p.getBoolean("widgets",false)&&!RepStepStore.uid(c).isEmpty();
+  android.content.SharedPreferences p=RepLivePlugin.prefs(c);boolean show=p.getBoolean("widgets",false)&&!RepStepStore.uid(c).isEmpty()&&RepStepStore.uid(c).equals(p.getString("uid",""))&&RepStepStore.day().equals(p.getString("day",""));
   boolean quick=cls==RepQuickWidget.class;
   RemoteViews v=new RemoteViews(c.getPackageName(),quick?R.layout.rep_quick_widget:R.layout.rep_panel_widget);
   if(quick){for(int j=0;j<4;j++){int view=new int[]{R.id.rep_quick_walk,R.id.rep_quick_run,R.id.rep_quick_sprint,R.id.rep_quick_lift}[j];String route=new String[]{"walk","run","sprint","workout"}[j];v.setOnClickPendingIntent(view,RepLivePlugin.open(c,route,1000+id*4+j,0,0));}}
   else{
    String kind=cls==RepTrainingWidget.class?"training":cls==RepNutritionWidget.class?"nutrition":"week";
    String title=kind.equals("training")?"TODAY'S TRAINING":kind.equals("nutrition")?"NUTRITION":"THIS WEEK";
-   v.setTextViewText(R.id.rep_panel_title,title);v.setTextViewText(R.id.rep_panel_value,show?p.getString(kind,"—"):"—");v.setTextViewText(R.id.rep_panel_note,show?p.getString(kind+"Detail","Last saved in app"):"Open REP CULTURE");
+   v.setTextViewText(R.id.rep_panel_title,title);v.setTextViewText(R.id.rep_panel_value,show?p.getString(kind,"—"):"—");v.setTextViewText(R.id.rep_panel_note,show?p.getString(kind+"Detail","Last saved in app"):"Open app to refresh");
    String route=kind.equals("training")?"workout":kind.equals("nutrition")?"nutrition":"progress";
    v.setOnClickPendingIntent(R.id.rep_panel_root,RepLivePlugin.open(c,route,2000+id,0,0));
   }
