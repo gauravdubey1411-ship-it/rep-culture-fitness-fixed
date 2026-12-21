@@ -44,3 +44,5 @@ export function clearWatch(id) {
     android ? background.removeWatcher({ id }) : Geolocation.clearWatch({ id })
   ).catch(() => {});
 }
+
+export const journal = registerPlugin("RepRunJournal");
