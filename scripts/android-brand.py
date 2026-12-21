@@ -3,12 +3,17 @@ import re, json, os
 from xml.sax.saxutils import escape
 root=Path('android/app/src/main')
 res=root/'res'
-# Android launcher vector is the same lime R path used by the web and app mark.
+# Android launcher uses the same chrome R silhouette as the in-app mark.
 drawable=res/'drawable'
 drawable.mkdir(parents=True,exist_ok=True)
 path='M15 9H49Q59 9 55 19L50 29Q47 36 35 36L48 53H32L19 37L7 53H0L22 25H40Q43 25 45 20L46 19H9Z'
-vector='<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#050506" android:pathData="M0,0H108V108H0Z"/><group android:translateX="23" android:translateY="23" android:scaleX=".97" android:scaleY=".97"><path android:fillColor="#C6FF2E" android:pathData="'+path+'"/></group></vector>'
+# A silver fallback for older Android versions; optical chrome gradient on API 24+.
+vector='<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#050607" android:pathData="M0,0H108V108H0Z"/><group android:translateX="23" android:translateY="23" android:scaleX=".97" android:scaleY=".97"><path android:fillColor="#C9D4D9" android:pathData="'+path+'"/><path android:fillColor="#C6FF2E" android:pathData="M7 53L19 37L17 45L11 53Z"/></group></vector>'
 (drawable/'rep_launcher.xml').write_text(vector)
+chrome=vector.replace('xmlns:android="http://schemas.android.com/apk/res/android"','xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"').replace('<path android:fillColor="#C9D4D9" android:pathData="'+path+'"/>','<path android:pathData="'+path+'"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="10" android:startY="6" android:endX="48" android:endY="55"><item android:offset="0" android:color="#FAFFFF"/><item android:offset=".24" android:color="#87939F"/><item android:offset=".40" android:color="#F0F5F5"/><item android:offset=".55" android:color="#39434A"/><item android:offset=".73" android:color="#C9D4D9"/><item android:offset="1" android:color="#F1FFCA"/></gradient></aapt:attr></path>')
+v24=res/'drawable-v24'
+v24.mkdir(exist_ok=True)
+(v24/'rep_launcher.xml').write_text(chrome)
 manifest=root/'AndroidManifest.xml'
 s=manifest.read_text()
 s=re.sub(r'android:icon="[^"]+"','android:icon="@drawable/rep_launcher"',s)
