@@ -52,3 +52,5 @@ import runpy
 runpy.run_path('scripts/android-steps.py',run_name='__main__')
 
 runpy.run_path('scripts/android-live.py',run_name='__main__')
+
+runpy.run_path('scripts/android-run-journal.py',run_name='__main__')
