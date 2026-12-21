@@ -31,7 +31,7 @@ final class RepStepStore {
   int raw=(int)value,prev=p(c).getInt("raw",-1),boot=Settings.Global.getInt(c.getContentResolver(),Settings.Global.BOOT_COUNT,-1);
   String d=day();long now=SystemClock.elapsedRealtime(),last=p(c).getLong("rawElapsed",0);
   int count=steps(c);
-  if(prev>=0&&raw>=prev&&boot>=0&&boot==p(c).getInt("boot",-2)&&u.equals(p(c).getString("rawUid",""))&&d.equals(p(c).getString("rawDay",""))&&now>=last){
+  if(prev>=0&&raw>=prev&&(boot<0||boot==p(c).getInt("boot",-2))&&u.equals(p(c).getString("rawUid",""))&&d.equals(p(c).getString("rawDay",""))&&now>=last){
    int delta=raw-prev;
    // A conservative physiological ceiling; never invent distance or steps.
    if(delta<=Math.max(12L,(now-last)/1000L*5L+12L))count=(int)Math.min(Integer.MAX_VALUE,(long)count+delta);
@@ -59,7 +59,7 @@ public class RepStepService extends Service implements SensorEventListener {
   Intent open=new Intent(this,MainActivity.class);open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
   PendingIntent launch=PendingIntent.getActivity(this,901,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
   PendingIntent stop=PendingIntent.getService(this,902,new Intent(this,RepStepService.class).setAction("STOP"),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-  Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this);return builder.setSmallIcon(android.R.drawable.ic_menu_directions).setContentTitle("REP STEPS").setContentText(String.format(java.util.Locale.getDefault(),"%,d / %,d steps",RepStepStore.steps(this),RepStepStore.goal(this))).setProgress(RepStepStore.goal(this),Math.min(RepStepStore.goal(this),RepStepStore.steps(this)),false).setColor(0xffc6ff2e).setContentIntent(launch).setOngoing(true).setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PRIVATE).addAction(new Notification.Action.Builder(null,"Stop background tracking",stop).build()).build();
+  Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this);return builder.setSmallIcon(android.R.drawable.ic_menu_directions).setContentTitle("REP STEPS").setContentText(String.format(java.util.Locale.getDefault(),"%,d / %,d steps",RepStepStore.steps(this),RepStepStore.goal(this))).setProgress(RepStepStore.goal(this),Math.min(RepStepStore.goal(this),RepStepStore.steps(this)),false).setColor(0xffc6ff2e).setContentIntent(launch).setOngoing(true).setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PRIVATE).addAction(new Notification.Action.Builder(null,"Pause tracking",stop).build()).build();
  }
  @Override public int onStartCommand(Intent i,int flags,int id){
   if(i!=null&&"STOP".equals(i.getAction())){RepStepStore.continuous(this,false);stopSelf();return START_NOT_STICKY;}
@@ -123,7 +123,7 @@ public class RepStepsPlugin extends Plugin implements SensorEventListener {
  @Override protected void handleOnDestroy(){unlisten();}
  @Override public void onSensorChanged(SensorEvent e){RepStepStore.record(getContext(),e.values[0]);long now=android.os.SystemClock.elapsedRealtime();if(now-lastWidget>15000){lastWidget=now;RepStepWidget.refresh(getContext());}}
  @Override public void onAccuracyChanged(Sensor s,int a){}
- private void respond(PluginCall call){JSObject r=new JSObject();r.put("supported",RepStepStore.supported(getContext()));r.put("enabled",RepStepStore.p(getContext()).getBoolean("enabled",false)&&motion());r.put("continuous",RepStepStore.p(getContext()).getBoolean("continuous",false));r.put("steps",RepStepStore.steps(getContext()));r.put("day",RepStepStore.day());r.put("updated",RepStepStore.p(getContext()).getLong("updated",0));call.resolve(r);}
+ private void respond(PluginCall call){JSObject r=new JSObject();r.put("supported",RepStepStore.supported(getContext()));r.put("enabled",RepStepStore.p(getContext()).getBoolean("enabled",false)&&motion());r.put("continuous",RepStepStore.p(getContext()).getBoolean("continuous",false)&&motion());r.put("steps",RepStepStore.steps(getContext()));r.put("day",RepStepStore.day());r.put("updated",RepStepStore.p(getContext()).getLong("updated",0));call.resolve(r);}
  @PluginMethod public void select(PluginCall call){String u=call.getString("uid","");if(!u.isEmpty()&&!RepStepStore.valid(u)){call.reject("Invalid athlete identity");return;}getActivity().runOnUiThread(()->{unlisten();RepStepStore.select(getContext(),u);listen();respond(call);});}
  @PluginMethod public void status(PluginCall call){respond(call);}
  @PluginMethod public void goal(PluginCall call){String u=RepStepStore.uid(getContext());if(u.isEmpty()){call.reject("No active athlete");return;}int goal=call.getInt("goal",8000);RepStepStore.p(getContext()).edit().putInt(u+":goal",Math.max(1000,Math.min(50000,goal))).apply();RepStepWidget.refresh(getContext());respond(call);}
