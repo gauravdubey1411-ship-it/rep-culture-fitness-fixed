@@ -44,6 +44,13 @@ try{
  await page.locator('.precision-continue').click();await page.screenshot({path:'visual-evidence/02b-goals.png',fullPage:true});await page.locator('.precision-continue').click();await page.screenshot({path:'visual-evidence/02c-lifestyle.png',fullPage:true});await page.locator('.precision-continue').click();
  await page.locator('.cinematic-shell').waitFor();await page.locator('.cinematic-mission').waitFor();
  await page.locator('.reference-daily-hero').waitFor();
+ const dock=page.locator('.reference-floating-dock');
+ assert.equal(await dock.getByRole('button').count(),6,'All six routes must remain in the floating dock');
+ const dockBox=await dock.boundingBox();
+ assert.ok(dockBox&&dockBox.width<=328.5&&dockBox.height>=54&&dockBox.height<=57,'Compact floating capsule dimensions');
+ for(const name of ['Today','Train','Run','Fuel','REP AI','Progress'])assert.equal(await dock.getByRole('button',{name,exact:true}).count(),1,'Missing dock destination '+name);
+ await page.screenshot({path:'visual-evidence/03a-floating-dock.png',fullPage:false});
+
  assert.equal(await page.locator('.reference-daily-hero .reference-dial').count(),1,'Missing readiness ring');
  await page.getByRole('button',{name:'Check in today'}).click();
  await page.getByRole('button',{name:'Sleep quality 4 of 5',exact:true}).click();
