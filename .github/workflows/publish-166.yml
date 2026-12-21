@@ -1,0 +1,27 @@
+name: Publish verified Build 166
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-166.yml'
+    branches: [release/athlete-v6-stability]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-release-166
+          run-id: 50807712351
+          github-token: ${{ github.token }}
+          path: release
+      - name: Verify and publish signed artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum -c *.apk.sha256
+          gh release create v5.1.0-build166 *.apk *.apk.sha256 --repo "$GITHUB_REPOSITORY" --target dfd4fdd22bc5df4cf6146b3c3c025998883ad515 --title "REP CULTURE — Build 166" --notes "Incremental update: dedicated Run tab, GPS retry and route fixes, step tracking improvements. Physical Android testing remains pending."
