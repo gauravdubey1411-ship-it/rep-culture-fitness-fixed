@@ -24,9 +24,9 @@ public final class RepRunJournalStore {
  private static final String PREF="rep_run_journal_v1";
  private static boolean valid(String t){return t!=null&&t.matches("[a-fA-F0-9-]{36}");}
  public static synchronized String active(Context c){return c.getSharedPreferences(PREF,0).getString("active","");}
- public static synchronized void begin(Context c,String t){if(!valid(t))throw new IllegalArgumentException("Invalid recording token");if(!c.getSharedPreferences(PREF,0).edit().putString("active",t).commit())throw new IllegalStateException("Cannot save recording state");}
+ public static synchronized void begin(Context c,String t){if(!valid(t))throw new IllegalArgumentException("Invalid recording token");try(SQLiteDatabase d=db(c)){d.delete("fixes","t<?",new String[]{Long.toString(System.currentTimeMillis()-7L*86400000L)});}if(!c.getSharedPreferences(PREF,0).edit().putString("active",t).commit())throw new IllegalStateException("Cannot save recording state");}
  public static synchronized void end(Context c,String t){if(t.equals(active(c)))c.getSharedPreferences(PREF,0).edit().remove("active").commit();}
- private static SQLiteDatabase db(Context c){SQLiteDatabase d=c.openOrCreateDatabase(PREF+".db",Context.MODE_PRIVATE,null);d.execSQL("CREATE TABLE IF NOT EXISTS fixes(token TEXT NOT NULL,t INTEGER NOT NULL,lat REAL,lon REAL,accuracy REAL,alt REAL,PRIMARY KEY(token,t))");return d;}
+ private static SQLiteDatabase db(Context c){SQLiteDatabase d=SQLiteDatabase.openOrCreateDatabase(new java.io.File(c.getNoBackupFilesDir(),PREF+".db"),null);d.execSQL("CREATE TABLE IF NOT EXISTS fixes(token TEXT NOT NULL,t INTEGER NOT NULL,lat REAL,lon REAL,accuracy REAL,alt REAL,PRIMARY KEY(token,t))");return d;}
  public static synchronized void append(Context c,String token,Location p){
   if(!valid(token)||!token.equals(active(c))||p==null||!p.hasAccuracy()||p.getAccuracy()>35||p.getAccuracy()<0||Math.abs(System.currentTimeMillis()-p.getTime())>15000)return;
   try(SQLiteDatabase d=db(c)){
