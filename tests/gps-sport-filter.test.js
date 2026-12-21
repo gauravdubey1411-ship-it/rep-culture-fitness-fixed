@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assessFix, splitRoute, privateRoute, distanceMetres } from "../src/gps-recovery.js";
+import { assessFix, splitRoute, privateRoute, distanceMetres, replayNativeSegment } from "../src/gps-recovery.js";
 
 const a = { lat: 17.4, lon: 78.4, t: 100000, accuracy: 5 };
 const b = { ...a, lat: 17.40018, t: 101000 };
@@ -34,4 +34,16 @@ test("route privacy removes points near both endpoints and hides short routes", 
   assert.ok(cropped.length>1);
   assert.ok(cropped.every(p=>distanceMetres(route[0],p)>=500&&distanceMetres(route.at(-1),p)>=500));
   assert.deepEqual(privateRoute(route.slice(0,3),500,500),[]);
+});
+
+test("native recovery reconstructs missing fixes without counting live distance twice", () => {
+ const segment={baseCount:0,baseMetres:0,baseGaps:0,baseElapsed:0,started:a.t};
+ const c={...b,lat:a.lat+.00036,t:b.t+1000};
+ const replay=replayNativeSegment([a,b],segment,[a,b,c],"Cycling");
+ assert.equal(replay.points.length,3);
+ assert.ok(Math.abs(replay.metres-distanceMetres(a,c))<.01);
+ assert.equal(replayNativeSegment([a,b],segment,[a,c],"Cycling"),null);
+ const gap=replayNativeSegment([],segment,[a,b,{...c,t:b.t+24000}],"Cycling");
+ assert.equal(gap.gaps,1);
+ assert.equal(gap.points.at(-1).segmentStart,true);
 });
