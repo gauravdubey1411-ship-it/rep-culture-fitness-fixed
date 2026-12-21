@@ -8,15 +8,17 @@ import android.content.*;
 import android.hardware.*;
 import android.os.SystemClock;
 import android.provider.Settings;
-import java.time.LocalDate;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 import java.util.regex.Pattern;
 final class RepStepStore {
  static final String PREF="rep_steps_v1";
  static android.content.SharedPreferences p(Context c){return c.getSharedPreferences(PREF,0);}
- static String day(){return LocalDate.now().toString();}
+ static String day(){return new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date());}
  static String uid(Context c){return p(c).getString("uid","");}
  static boolean valid(String u){return u!=null&&Pattern.matches("[a-zA-Z0-9-]{1,80}",u);}
- static boolean supported(Context c){return ((SensorManager)c.getSystemService(Context.SENSOR_SERVICE)).getDefaultSensor(Sensor.TYPE_STEP_COUNTER)!=null;}
+ static boolean supported(Context c){return android.os.Build.VERSION.SDK_INT>=24&&((SensorManager)c.getSystemService(Context.SENSOR_SERVICE)).getDefaultSensor(Sensor.TYPE_STEP_COUNTER)!=null;}
  static synchronized int steps(Context c){String u=uid(c);return u.isEmpty()?0:Math.max(0,p(c).getInt(u+":"+day(),0));}
  static synchronized void select(Context c,String u){
   String old=uid(c);if(old.equals(u))return;
@@ -24,7 +26,7 @@ final class RepStepStore {
   c.stopService(new Intent(c,RepStepService.class));RepStepWidget.refresh(c);
  }
  static synchronized void record(Context c,float value){
-  String u=uid(c);if(u.isEmpty()||!p(c).getBoolean("enabled",false)||!Float.isFinite(value)||value<0)return;
+  String u=uid(c);if(u.isEmpty()||!p(c).getBoolean("enabled",false)||(Float.isNaN(value)||Float.isInfinite(value))||value<0)return;
   int raw=(int)value,prev=p(c).getInt("raw",-1),boot=Settings.Global.getInt(c.getContentResolver(),Settings.Global.BOOT_COUNT,-1);
   String d=day();long now=SystemClock.elapsedRealtime(),last=p(c).getLong("rawElapsed",0);
   int count=steps(c);
@@ -51,12 +53,12 @@ public class RepStepService extends Service implements SensorEventListener {
  private long lastRender=0;
  private final Handler handler=new Handler(Looper.getMainLooper());
  private final Runnable tick=new Runnable(){public void run(){render();handler.postDelayed(this,30000);}};
- @Override public void onCreate(){super.onCreate();sensors=(SensorManager)getSystemService(SENSOR_SERVICE);NotificationManager n=getSystemService(NotificationManager.class);n.createNotificationChannel(new NotificationChannel(CHANNEL,"Daily step tracking",NotificationManager.IMPORTANCE_LOW));}
+ @Override public void onCreate(){super.onCreate();sensors=(SensorManager)getSystemService(SENSOR_SERVICE);NotificationManager n=getSystemService(NotificationManager.class);if(Build.VERSION.SDK_INT>=26)n.createNotificationChannel(new NotificationChannel(CHANNEL,"Daily step tracking",NotificationManager.IMPORTANCE_LOW));}
  private Notification notification(){
   Intent open=new Intent(this,MainActivity.class);open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
   PendingIntent launch=PendingIntent.getActivity(this,901,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
   PendingIntent stop=PendingIntent.getService(this,902,new Intent(this,RepStepService.class).setAction("STOP"),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-  return new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_menu_directions).setContentTitle("REP STEPS").setContentText(String.format(java.util.Locale.getDefault(),"%,d steps today",RepStepStore.steps(this))).setContentIntent(launch).setOngoing(true).setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PRIVATE).addAction(new Notification.Action.Builder(null,"Stop background tracking",stop).build()).build();
+  Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this);return builder.setSmallIcon(android.R.drawable.ic_menu_directions).setContentTitle("REP STEPS").setContentText(String.format(java.util.Locale.getDefault(),"%,d steps today",RepStepStore.steps(this))).setContentIntent(launch).setOngoing(true).setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PRIVATE).addAction(new Notification.Action.Builder(null,"Stop background tracking",stop).build()).build();
  }
  @Override public int onStartCommand(Intent i,int flags,int id){
   if(i!=null&&"STOP".equals(i.getAction())){RepStepStore.continuous(this,false);stopSelf();return START_NOT_STICKY;}
@@ -108,7 +110,7 @@ import com.getcapacitor.*;
 import com.getcapacitor.annotation.*;
 @CapacitorPlugin(name="RepSteps",permissions={@Permission(alias="motion",strings={Manifest.permission.ACTIVITY_RECOGNITION}),@Permission(alias="notifications",strings={Manifest.permission.POST_NOTIFICATIONS})})
 public class RepStepsPlugin extends Plugin implements SensorEventListener {
- private SensorManager sensors;private boolean listening=false;
+ private SensorManager sensors;private boolean listening=false;private long lastWidget=0;
  @Override public void load(){sensors=(SensorManager)getContext().getSystemService(Context.SENSOR_SERVICE);}
  private boolean motion(){return Build.VERSION.SDK_INT<29||getContext().checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)==PackageManager.PERMISSION_GRANTED;}
  private boolean notifications(){return Build.VERSION.SDK_INT<33||getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED;}
@@ -117,7 +119,7 @@ public class RepStepsPlugin extends Plugin implements SensorEventListener {
  @Override protected void handleOnPause(){unlisten();}
  @Override protected void handleOnResume(){listen();}
  @Override protected void handleOnDestroy(){unlisten();}
- @Override public void onSensorChanged(SensorEvent e){RepStepStore.record(getContext(),e.values[0]);}
+ @Override public void onSensorChanged(SensorEvent e){RepStepStore.record(getContext(),e.values[0]);long now=android.os.SystemClock.elapsedRealtime();if(now-lastWidget>15000){lastWidget=now;RepStepWidget.refresh(getContext());}}
  @Override public void onAccuracyChanged(Sensor s,int a){}
  private void respond(PluginCall call){JSObject r=new JSObject();r.put("supported",RepStepStore.supported(getContext()));r.put("enabled",RepStepStore.p(getContext()).getBoolean("enabled",false)&&motion());r.put("continuous",RepStepStore.p(getContext()).getBoolean("continuous",false));r.put("steps",RepStepStore.steps(getContext()));r.put("day",RepStepStore.day());r.put("updated",RepStepStore.p(getContext()).getLong("updated",0));call.resolve(r);}
  @PluginMethod public void select(PluginCall call){String u=call.getString("uid","");if(!u.isEmpty()&&!RepStepStore.valid(u)){call.reject("Invalid athlete identity");return;}getActivity().runOnUiThread(()->{unlisten();RepStepStore.select(getContext(),u);listen();respond(call);});}
