@@ -846,16 +846,6 @@ function loadState(storageKey=STORAGE_KEY) {
 // REUSABLE UI COMPONENTS
 // ============================================================================
 
-function MealBreakdown({meal,remaining}){
- const data=[['Protein','protein',4,'#ade4ae'],['Carbs','carbs',4,'#f7dc77'],['Fat','fat',9,'#8ccce4']];
- const grams=data.map(([,k])=>Math.max(0,Number(meal[k])||0)),energy=data.map(([,k,c],i)=>grams[i]*c);
- const total=energy.reduce((a,b)=>a+b,0),pct=energy.map(v=>total?v*100/total:0);
- const left=Math.round(remaining-(Number(meal.calories)||0));
- return <div className="meal-review">
- <div style={{background:total?'conic-gradient(#ade4ae 0 '+pct[0]+'%,#f7dc77 0 '+(pct[0]+pct[1])+'%,#8ccce4 0)':'var(--quiet)'}}><strong>{meal.calories||'—'}<small>kcal</small></strong></div>
- <section>{data.map(([label,key,c,color],i)=><p key={key}><i style={{background:color}}/>{label}<b>{meal[key]===''?'—':grams[i]+' g'}</b><small>{total?Math.round(pct[i])+'%':'—'}</small></p>)}
- {Number.isFinite(remaining)&&<small>{Math.abs(left)} kcal {left<0?'above goal':'left today'} after logging</small>}</section></div>
-}
 function BottomSheet({ open, title, subtitle, onClose, children, variant='' }) {
   if (!open) return null;
   return (
@@ -3487,4 +3477,15 @@ function AthleteApp({account,storageKey}) {
       </BottomSheet>
     </div>
   );
+}
+
+function MealBreakdown({meal,remaining}){
+ const data=[['Protein','protein',4,'#ade4ae'],['Carbs','carbs',4,'#f7dc77'],['Fat','fat',9,'#8ccce4']];
+ const grams=data.map(([,k])=>Math.max(0,Number(meal[k])||0)),energy=data.map(([,k,c],i)=>grams[i]*c);
+ const total=energy.reduce((a,b)=>a+b,0),pct=energy.map(v=>total?v*100/total:0);
+ const left=Math.round(remaining-(Number(meal.calories)||0));
+ return <div className="meal-review">
+ <div style={{background:total?'conic-gradient(#ade4ae 0 '+pct[0]+'%,#f7dc77 0 '+(pct[0]+pct[1])+'%,#8ccce4 0)':'var(--quiet)'}}><strong>{meal.calories||'—'}<small>kcal</small></strong></div>
+ <section>{data.map(([label,key,c,color],i)=><p key={key}><i style={{background:color}}/>{label}<b>{meal[key]===''?'—':grams[i]+' g'}</b><small>{total?Math.round(pct[i])+'%':'—'}</small></p>)}
+ {Number.isFinite(remaining)&&<small>{Math.abs(left)} kcal {left<0?'above goal':'left today'} after logging</small>}</section></div>
 }

@@ -415,3 +415,14 @@ html[data-finish] #root#root .reference-calendar-date:not([aria-pressed=true]){b
 html[data-finish] #root#root .reference-calendar-date[aria-pressed=true]>span{background:var(--action)!important;color:var(--reverse)!important}
 html[data-finish] #root#root .reference-calendar-summary{background:var(--quiet)!important;color:var(--ink)!important}
 html[data-finish] #root#root .rep-auth-content .approved-auth-art{color:#fff!important}
+
+html[data-finish] #root#root :is(.rep-auth-content h1,.rep-auth-content h1 span,.rep-auth-intro,.rep-intelligence-eyebrow,.run-ui header h2,.run-ui header h2 em,.run-ui header small,.run-tag,.reference-run-arc>div,.reference-run-arc small,.reference-run-total,.run-stats small,.run-stats strong,.reference-run-total strong,.rep-hero-copy,.reference-water-log,.reference-body-tabs button:not([aria-pressed=true])){color:var(--ink)!important;opacity:1!important;text-shadow:none!important}
+html[data-finish] #root#root .reference-run-arc>div{background:var(--quiet)!important;border-color:var(--edge)!important}
+html[data-finish] #root#root .reference-floating-dock button.reference-dock-item[aria-current=page]{background:transparent!important;color:var(--reverse)!important}
+html[data-finish] #root#root .reference-floating-dock .reference-dock-lens{background:var(--action)!important;border-radius:50%!important}
+html[data-finish] #root#root .reference-orb-core span{color:white!important}
+html[data-finish] #root#root .cinematic-mission :is(small,p,h2,h3){color:white!important}
+html[data-finish] #root#root .cinematic-mission .glass-soft *{color:var(--ink)!important}
+html[data-finish] #root#root .run-sheet .run-actions button:not(.run-start){background:var(--quiet)!important;color:var(--ink)!important}
+html[data-finish] #root#root .run-sheet :is(.run-goal-tabs,.run-stats,.run-card) button:not([aria-pressed=true]){background:var(--quiet)!important;color:var(--ink)!important}
+html[data-finish] #root#root .reference-daily-hero .reference-daily-heading h2{color:#fff!important}
