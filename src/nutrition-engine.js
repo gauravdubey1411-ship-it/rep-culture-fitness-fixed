@@ -33,6 +33,7 @@ export function estimateMealMacrosFromText(text){
    if(item.index<cursor)continue;
    const [name,,base,baseUnit,c,p,cb,f,defaultCount]=item.food;
    const before=clause.slice(cursor,item.index).trim();
+   if(/\b(?:no|without|skip|zero)\b/.test(before)){review.push('Excluded: '+name);cursor=item.end;continue}
    const amount=before.match(/(?:^|\s)(\d+(?:\.\d+)?)\s*(kg|grams?|g|millilit(?:er|re)s?|ml|lit(?:er|re)s?|l|scoops?|pieces?|whole|x)?\s*$/);
    let factor=defaultCount, portion='assumed '+defaultCount+' serving(s)';
    if(amount){
