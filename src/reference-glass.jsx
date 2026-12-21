@@ -30,5 +30,5 @@ export function WaterSurface({value,onChange,onTick}){
 export function WeeklyRunArc({runs=[]}){
  const key=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');
  const now=new Date();const days=Array.from({length:7},(_,i)=>{const d=new Date(now);d.setDate(now.getDate()-6+i);let metres=0;for(const r of runs){const t=new Date(r.date);if(Number.isFinite(t.getTime())&&key(t)===key(d))metres+=Math.max(0,Number(r.metres)||0)}return {label:d.toLocaleDateString('en-IN',{weekday:'short'}),metres}});
- return <div className="reference-run-week"><div className="reference-run-arc">{days.map((d,i)=><div key={i} style={{'--i':i}}><small>{d.label}</small><strong>{(d.metres/1000).toFixed(1)}</strong><small>km</small></div>)}</div><div className="reference-run-total"><Footprints size={17}/><span>Last 7 days</span><strong>{(days.reduce((n,d)=>n+d.metres,0)/1000).toFixed(1)} km</strong></div></div>
+ return <div className="reference-run-week"><div className="reference-run-arc">{days.map((d,i)=><div key={i} style={{transform:'translateY('+((3-i)*(3-i)*3)+'px)'}}><small>{d.label}</small><strong>{(d.metres/1000).toFixed(1)}</strong><small>km</small></div>)}</div><div className="reference-run-total"><Footprints size={17}/><span>Last 7 days</span><strong>{(days.reduce((n,d)=>n+d.metres,0)/1000).toFixed(1)} km</strong></div></div>
 }
