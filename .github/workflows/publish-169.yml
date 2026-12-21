@@ -1,0 +1,27 @@
+name: Publish verified Build 169
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-169.yml'
+    branches: [feature/rep-run-maplibre]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-release-169
+          run-id: 50841883048
+          github-token: ${{ github.token }}
+          path: release
+      - name: Verify and publish signed artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum -c *.apk.sha256
+          gh release create v5.1.0-build169 *.apk *.apk.sha256 --repo "$GITHUB_REPOSITORY" --target 58c2c434c46a3262f237426720436a983caae015 --title "REP CULTURE — Build 169" --notes "Redesigned onboarding and REP RUN, native GPS recovery, live stats and route history. Physical Android testing remains pending."
