@@ -221,14 +221,15 @@ export default function RunPanel({
       r.last = null;
       r.lastSignal = 0;
       r.mode = mode;
-      setStatus("running");
       setSignal(mode === "Treadmill" ? "Indoor" : "Acquiring GPS");
       if(android && mode !== "Treadmill") {
         r.nativeSegment={token:globalThis.crypto.randomUUID(),baseCount:r.points.length,baseMetres:r.metres,baseGaps:r.gaps,baseElapsed:r.elapsed,started:r.started};
+        const journalToken=r.nativeSegment.token;
         if(!persist())throw Error("Cannot save activity recovery data");
-        await journal.begin({token:r.nativeSegment.token});
-        if(token!==r.epoch){if(r.nativeSegment)await journal.end({token:r.nativeSegment.token});return;}
+        await journal.begin({token:journalToken});
+        if(token!==r.epoch){await journal.end({token:journalToken});return;}
       }else persist();
+      setStatus("running");
       feedback("tap", haptics);
       announceBeta("Activity started", audio);
       if (mode === "Treadmill") return;
