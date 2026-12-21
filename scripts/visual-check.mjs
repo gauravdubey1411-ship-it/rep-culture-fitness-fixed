@@ -10,7 +10,23 @@ try{
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,reducedMotion:'reduce'});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await mkdir('visual-evidence',{recursive:true});await page.goto('http://127.0.0.1:4173');
+ // Verify the shipped authentication gate before using isolated test fixtures.
+ await page.getByRole('button',{name:'Continue with Google'}).waitFor();
+ assert.equal(await page.locator('.precision-onboarding').count(),0,'Unauthenticated onboarding must be locked');
+ await page.screenshot({path:'visual-evidence/00-sign-in.png',fullPage:true});
+ // Test-only browser storage and HTTP interception; production code has no bypass.
+ const uid='00000000-0000-4000-8000-000000000116';
+ const user={id:uid,aud:'authenticated',role:'authenticated',email:'athlete@example.invalid',app_metadata:{provider:'google',providers:['google']},user_metadata:{name:'Visual test athlete'},created_at:new Date().toISOString()};
+ const exp=Math.floor(Date.now()/1000)+3600;
+ const token=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url')+'.'+Buffer.from(JSON.stringify({sub:uid,exp,aud:'authenticated',role:'authenticated'})).toString('base64url')+'.test';
+ await page.route('**/auth/v1/user',route=>route.fulfill({json:user}));
+ await page.route('**/rest/v1/rpc/rep_app_checkin',route=>route.fulfill({json:null}));
+ await page.route('**/rest/v1/rep_app_activity*',route=>route.fulfill({status:201,body:''}));
+ await page.evaluate(({user,token,exp})=>localStorage.setItem('rep-account-v1',JSON.stringify({access_token:token,refresh_token:'visual-test-refresh',token_type:'bearer',expires_at:exp,expires_in:3600,user})),{user,token,exp});
+ await page.reload();
  await page.locator('.precision-onboard-form').waitFor();
+ assert.equal(await page.evaluate(uid=>localStorage.getItem('rep-registered-v2:'+uid),uid),'yes','Registration acknowledgement required');
+
  assert.equal(await page.locator('.precision-onboarding').count(),1);
  assert.equal(await page.locator('.cinematic-onboard-art img').evaluate(i=>i.complete&&i.naturalWidth>0),true,'Athlete artwork missing');
  const accent=await page.locator('.precision-onboard-form h1 em').evaluate(e=>getComputedStyle(e).color);
