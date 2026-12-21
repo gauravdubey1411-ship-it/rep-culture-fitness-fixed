@@ -12,6 +12,10 @@ with zipfile.ZipFile(apk) as z:
         data=z.read(name)
         assert data==p.read_bytes(), 'Stale bundled asset '+name
         target=out/rel;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
+    assert any('maplibre-gl-csp-worker' in n for n in names if n.startswith('assets/public/')), 'MapLibre worker missing from APK'
+    dex=b''.join(z.read(n) for n in names if n.startswith('classes') and n.endswith('.dex'))
+    for symbol in [b'RepRunJournalPlugin',b'RepRunJournalStore',b'BackgroundGeolocationService']:
+        assert symbol in dex, 'Native tracking symbol missing: '+str(symbol)
     # Release AAPT2 shortens resource paths. Verify the compiled logo itself.
     logo = 'M15 9H49Q59 9 55 19L50 29Q47 36 35 36L48 53H32L19 37L7 53H0L22 25H40Q43 25 45 20L46 19H9Z'
     def is_launcher(data):
