@@ -89,3 +89,12 @@ html[data-prism-motion=reduced] :is(.animate-enter,.animate-sheet,.rep-modal-bac
 .cinematic-shell input,.cinematic-shell select{max-width:100%;min-width:0}
 @media(max-width:360px){.precision-onboarding{padding-inline:16px}.cinematic-shell .glass-panel{border-radius:20px}}
 html[data-prism-performance=lite] .cinematic-shell :is(.glass-panel,.glass-panel-strong,.glass-soft,.glass-dock){backdrop-filter:none!important}
+
+.rep-spectral-field{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1;opacity:.52;isolation:isolate;background:radial-gradient(ellipse at 78% 10%,#9bbd191a,transparent 42%),radial-gradient(ellipse at 15% 86%,#a8df241a,transparent 42%)}
+.rep-spectral-field svg{width:100%;height:100%;filter:drop-shadow(0 0 18px #9acb2940);animation:rep-spectral-drift 16s ease-in-out infinite alternate;transform-origin:center}
+@keyframes rep-spectral-drift{from{transform:scale(1.04) translateY(-1%)}to{transform:scale(1.12) translateY(2%)}}
+.precision-splash .rep-spectral-field,.rep-auth-shell .rep-spectral-field{opacity:.88}
+.precision-splash{isolation:isolate;background:#050607}
+.precision-intro-ring{background:radial-gradient(ellipse,#a7d62b1c,transparent 72%)!important;border-color:#d4e5d133!important;box-shadow:inset 0 1px 0 #fff2,0 0 50px #a5e02516!important}
+@media(prefers-reduced-motion:reduce){.rep-spectral-field svg{animation:none}}
+html[data-prism-performance=lite] .rep-spectral-field svg{animation:none;filter:none}
