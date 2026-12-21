@@ -37,10 +37,11 @@ try{
  await page.locator('.precision-continue').click();
  await page.getByRole('heading',{name:/Select your Date of Birth/}).waitFor();
  await page.getByLabel('Year',{exact:true}).selectOption(String(new Date().getFullYear()-24));await page.locator('.days button').nth(6).click();
+ await page.screenshot({path:'visual-evidence/01b-date-of-birth.png',fullPage:true});
  await page.locator('.precision-continue').click();
  await page.getByPlaceholder('170',{exact:true}).fill('175');await page.getByPlaceholder('55',{exact:true}).fill('70');await page.getByPlaceholder('60',{exact:true}).fill('75');
  await page.screenshot({path:'visual-evidence/02-body-metrics.png',fullPage:true});
- await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();await page.locator('.precision-continue').click();
+ await page.locator('.precision-continue').click();await page.screenshot({path:'visual-evidence/02b-goals.png',fullPage:true});await page.locator('.precision-continue').click();await page.screenshot({path:'visual-evidence/02c-lifestyle.png',fullPage:true});await page.locator('.precision-continue').click();
  await page.locator('.cinematic-shell').waitFor();await page.locator('.cinematic-mission').waitFor();
  await page.locator('.rep-athlete-hero').waitFor();
  assert.equal(await page.locator('.rep-athlete-hero .rep-performance-ring').count(),1,'Missing athlete ring');
@@ -64,6 +65,7 @@ try{
  await page.waitForTimeout(5500);
  await page.getByRole('button',{name:'Finish & save'}).click();
  await page.getByRole('heading',{name:'Run Complete!'}).waitFor();
+ await page.screenshot({path:'visual-evidence/06b-run-completed.png',fullPage:true});
  await page.getByRole('button',{name:'Create social card',exact:true}).waitFor();
  await page.getByRole('button',{name:'Done',exact:true}).click();
  await page.getByRole('heading',{name:'Run Complete!'}).waitFor({state:'hidden'});
