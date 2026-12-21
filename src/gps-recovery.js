@@ -29,3 +29,26 @@ export function privateRoute(points,startRadius=500,finishRadius=500){
  }
  return splitRoute(result).filter(s=>s.length>1).flat();
 }
+
+/** Rebuild one recording segment from the native journal, without double counting JS fixes. */
+export function replayNativeSegment(points,segment,raw,mode){
+ if(!segment||!Array.isArray(raw)||!raw.length)return null;
+ const fixes=raw.filter(p=>p&&Number.isFinite(p.t)&&p.t>=segment.started-1000).sort((a,b)=>a.t-b.t);
+ if(!fixes.length)return null;
+ const live=points.slice(segment.baseCount);
+ const times=new Set(fixes.map(p=>p.t));
+ // Never replace valid WebView data if the journal failed to cover it.
+ if(live.some(p=>!times.has(p.t)))return null;
+ const result=points.slice(0,segment.baseCount);
+ let previous=null,lastSignal=0,metres=segment.baseMetres,gaps=segment.baseGaps,elapsed=segment.baseElapsed;
+ for(const p of fixes){
+   const fix={...p,elapsed:segment.baseElapsed+Math.max(0,(p.t-segment.started)/1000)};
+   const decision=assessFix(previous,fix,p.t,lastSignal,mode);
+   if(decision.kind==='weak'||decision.kind==='reject')continue;
+   if(previous&&decision.kind==='anchor')gaps++;
+   lastSignal=p.t;elapsed=Math.max(elapsed,fix.elapsed);
+   if(decision.kind==='still')continue;
+   previous=decision.point;metres+=decision.distance;result.push(previous);
+ }
+ return result.length>segment.baseCount?{points:result,metres,gaps,elapsed}:null;
+}
