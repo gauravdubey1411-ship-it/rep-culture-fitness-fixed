@@ -482,3 +482,87 @@
 .run-ui .sports { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
 .run-ui .sports button { min-height: 48px; }
 .run-ui .run-card select { color: white; background: #121511; border-radius: 8px; padding: 8px; max-width: 100%; }
+
+/* Approved REP CULTURE reference: matte black, focused lime, optical glass. */
+.approved-onboarding{background:#070909!important;color:#f7f8f5;min-height:100dvh}
+.approved-onboarding .precision-onboarding-inner{max-width:460px;padding:clamp(14px,4vw,24px);margin:auto}
+.approved-onboarding .precision-onboard-brand{padding:0 0 12px;min-height:42px}
+.approved-onboarding .precision-steps{gap:3px;margin:4px 0 18px}
+.approved-onboarding .precision-onboard-form{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
+.approved-onboarding .precision-onboard-form h1,.approved-onboarding .birth h3{font-size:clamp(24px,7vw,32px);font-weight:750;line-height:1.13;letter-spacing:-.045em}
+.approved-onboarding .precision-onboard-form h1 em{font-style:normal;color:#c6ff2e}
+.approved-onboarding .cinematic-onboard-art{height:100px;min-height:0;max-height:100px;opacity:.8;border-radius:14px}
+.approved-onboarding .precision-field,.approved-onboarding .fit-panel,.approved-onboarding .goal-grid button,.setup-equipment{border:1px solid #ffffff25!important;border-radius:12px;background:linear-gradient(150deg,#1b1e1d,#101211 60%,#0d100e)!important}
+.approved-onboarding .identity-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+.approved-onboarding .identity-options button{min-height:100px;display:grid;place-content:center;text-align:center;gap:10px}
+.identity-options button span{font-size:29px;line-height:1}
+.identity-skip{font-size:12px;color:#bfc5bb;padding:8px 0;min-height:44px}
+.approved-onboarding .goal-grid button{display:grid;place-items:center;gap:6px;text-align:center;min-height:66px;font-weight:600}
+.approved-onboarding .goal-grid button svg{margin:0;width:26px;height:26px}
+.approved-onboarding .goal-grid button[aria-pressed="true"],.approved-run .sports button[aria-pressed="true"]{background:radial-gradient(ellipse at center,#c6ff2e20,#10160a 72%)!important;color:#c6ff2e!important;border:1px solid #c6ff2e!important;box-shadow:0 0 14px #c6ff2e36,inset 0 0 12px #c6ff2e15}
+.approved-onboarding .birth .fit-panel{padding:14px;margin:14px 0}
+.approved-onboarding .days button{min-height:40px}
+.approved-onboarding .days button[aria-pressed="true"]{border-radius:50%;width:34px;min-height:34px;justify-self:center}
+.approved-onboarding .dob-summary{margin-top:4px;background:#171c17;padding:12px;border:1px solid #fff2;border-radius:12px}
+.approved-onboarding .baseline-units{display:flex;width:100%;margin:8px 0;justify-content:center;padding:3px}
+.approved-onboarding .baseline-units button{flex:1;white-space:nowrap;font-size:11px;min-height:32px;padding:4px}
+.approved-onboarding .baseline{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.approved-onboarding .height-scale{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center}
+.approved-onboarding .height-scale .ticks,.approved-onboarding .height-scale .nudges{grid-column:1/-1}
+.approved-onboarding .height-scale b{text-align:left}
+.approved-onboarding .scale-unit-options{display:none}
+.approved-onboarding .scale .measure input{color:#f6f8f2!important;width:5.2ch!important;font-size:clamp(20px,5.5vw,28px)!important}
+.approved-onboarding .scale b{font-family:inherit;letter-spacing:0;font-size:11px;text-transform:none}
+.approved-onboarding .measure-conversion{grid-column:2;color:#acb4a8;font-size:11px;text-align:right}
+.approved-onboarding .ticks{min-height:54px;padding:29px 0 5px;background:linear-gradient(#c6ff2e,#c6ff2e) center top/2px 27px no-repeat,repeating-linear-gradient(90deg,#e6ebdb38 0 1px,transparent 1px 5px) center 5px/96% 17px no-repeat}
+.approved-onboarding .ticks span:nth-child(2){color:inherit;font-weight:400}
+.approved-onboarding .ticks span:nth-child(3){color:#c6ff2e;font-weight:700}
+.approved-onboarding .goal-strip{padding:13px;background:linear-gradient(130deg,#19240b,#0c1008)!important;text-align:center;border-color:#c6ff2e55!important;margin-top:8px}
+.approved-onboarding .goal-strip strong{font-size:18px}
+.approved-onboard-actions{display:flex;align-items:center;gap:12px;flex-direction:row-reverse;margin-top:16px}
+.approved-onboard-actions .precision-continue{flex:1;min-height:52px;border-radius:14px}
+.approved-back{border-radius:50%;min-width:46px;height:46px;background:#1b201e;border:1px solid #fff3;color:#fff;font-size:22px}
+.setup-equipment{padding:14px}
+.setup-equipment summary{cursor:pointer;font-size:14px}
+.setup-lifestyle label{margin:6px 0}
+.approved-dashboard .cinematic-mission{border-radius:18px!important;border:1px solid #ffffff30}
+.approved-quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.approved-quick-grid button{background:linear-gradient(145deg,#202423,#0c100e);border:1px solid #fff2;border-radius:12px;display:grid;justify-items:center;align-content:center;gap:7px;min-height:74px;padding:5px;font-size:11px}
+.approved-quick-grid button:nth-child(2){color:#c6ff2e;border-color:#c6ff2e60}
+.approved-quick-grid button span{font-size:22px;line-height:1}
+.approved-run{background:radial-gradient(ellipse at top right,#b6ff1910,transparent 45%),#080a09;gap:10px}
+.approved-run .run-card,.approved-run .run-stats,.approved-run .sports button,.run-ui.review .run-card{background:linear-gradient(150deg,#1c201e,#101311 62%,#0b0e0c);border:1px solid #ffffff20;border-radius:13px}
+.run-hero-art{height:116px;position:relative;border-radius:14px;overflow:hidden;background:#10150c}
+.run-hero-art img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:center 36%;opacity:.56}
+.run-hero-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#080a09 0%,#080a09b0 38%,transparent 90%)}
+.run-hero-art>div{position:absolute;z-index:1;left:14px;bottom:17px}
+.run-hero-art strong{font-size:27px;font-weight:800;font-style:italic;letter-spacing:-.05em}
+.approved-run .run-sheet{background:linear-gradient(150deg,#151918,#090b0a);border-color:#fff2;border-radius:19px;margin-top:-14px;padding:0 12px 12px;z-index:5}
+.approved-run.run-home .run-sheet{margin-top:0}
+.approved-run.run-home .route-box:not(.expanded){height:clamp(170px,25dvh,300px)}
+.approved-run.tracking .route-box:not(.expanded){height:clamp(320px,51dvh,600px);border-radius:14px}
+.approved-run .run-actions .run-start{box-shadow:0 0 20px #c6ff2e30;background:#c6ff2e}
+.approved-run.run-home .run-actions .run-start{width:100%;height:50px;border-radius:13px;display:flex;justify-content:center;align-items:center;gap:8px}
+.approved-run .run-actions .run-start svg{width:19px}
+.approved-run .run-goal-tabs{margin:15px 0 4px;text-align:left}
+.run-goal-tabs>div,.history-filters{display:flex;gap:6px;overflow-x:auto;padding:8px 0}
+.run-goal-tabs button,.history-filters button{border:1px solid #fff2;background:#1a1e1c;min-height:38px;padding:7px 10px;border-radius:9px;white-space:nowrap;font-size:12px}
+.run-goal-tabs button{flex:1}
+.run-goal-tabs button[aria-pressed="true"],.history-filters button[aria-pressed="true"]{background:#c6ff2e;color:#0a0d04;border-color:#c6ff2e;font-weight:700}
+.approved-run .targets{grid-template-columns:1fr}
+.approved-run [hidden]{display:none!important}
+.approved-run .distance small{display:inline;font-size:18px;font-weight:500}
+.approved-run .run-stats{border:0;background:transparent;gap:4px;padding:10px 0}
+.approved-run .run-stats strong{font-size:clamp(14px,4.5vw,22px)}
+.approved-run .run-stats small{font-size:10px}
+.live-stats-toggle{display:flex;align-items:center;justify-content:center;gap:6px;width:100%}
+.live-detail{margin:10px 0;padding:10px;background:#121614;border:1px solid #fff2;border-radius:12px}
+.live-detail .split{border-top:1px solid #fff1;padding:8px}
+.history-row{display:grid;grid-template-columns:30px 1fr 18px;align-items:center;gap:9px;list-style:none}
+.history-row svg:first-child{color:#c6ff2e}
+.history-row strong{font-size:17px}
+.history-row small{font-size:11px}
+.run-ui.review .run-primary{background:#c6ff2e;color:#0a0d04;font-weight:750;border:0;border-radius:12px;min-height:49px}
+.run-ui.review .completed-metrics{padding:15px}
+@media(max-width:350px){.approved-onboarding .precision-onboarding-inner{padding:12px}.approved-onboarding .identity-options button{min-height:80px}.approved-run.tracking .route-box:not(.expanded){height:43dvh}}
+@media(prefers-reduced-motion:reduce){.approved-onboarding *, .approved-run *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
