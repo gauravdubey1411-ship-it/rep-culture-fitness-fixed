@@ -355,3 +355,24 @@ html .reference-shell .rep-water-settings button{min-height:46px;width:auto;padd
 .rep-histogram>div{flex:1;text-align:center;min-width:0}
 .rep-histogram i{display:block;background:linear-gradient(#67d9b5,#24736f);border-radius:7px 7px 0 0}
 .rep-review p+h3{margin-top:8px}
+
+/* Neutral glass finish. Use grayscale glass for surfaces, keeping semantic data colors localized. */
+:root,html[data-theme]{
+ --ref-aqua:#d9dde0;--ref-mint:#e2e4e6;--bg-base:#0d0f11;--surface:rgba(40,42,45,.76);--surface-strong:#25272a;--dock-bg:#292b2e;--accent:#e8eaec
+}
+html,body,#root{background:#0d0f11!important}
+html[data-theme] .rc-shell.reference-shell[data-page]{
+ background:radial-gradient(ellipse 95% 420px at 6% 0,#252729,transparent 85%),radial-gradient(ellipse 85% 460px at 100% 560px,#1d1e20,transparent 82%),#0d0f11!important
+}
+.reference-shell[data-page] .prism-header{background:linear-gradient(120deg,#303235ee,#17181ad9)!important;border-color:#ffffff24!important}
+.reference-shell[data-page] .reference-floating-dock{background:linear-gradient(120deg,#4a4b4ded,#242527ed 56%,#393a3be6)!important}
+.reference-shell[data-page] .reference-daily-hero{background:radial-gradient(ellipse at 65% 20%,#66686a,#393a3b 48%,#171819)!important}
+.reference-shell[data-page] .reference-daily-overlay{background:linear-gradient(0deg,#101112e8,transparent 85%)!important}
+.reference-shell[data-page] .reference-ai-orb{filter:grayscale(1)}
+.reference-shell[data-page] .rep-intelligence-hero{background:radial-gradient(ellipse at 50% 26%,#414244,#1c1d1f 48%,#101112 92%)!important}
+.reference-shell[data-page] .rep-topic svg{color:#d9dcdf!important}
+.reference-shell[data-page] .rep-topic{background:linear-gradient(145deg,#393a3ccc,#1c1d1f)!important}
+html .approved-onboarding .goal-grid button:is([aria-pressed=true],.active,.selected){background:linear-gradient(145deg,#3d3e40,#111214)!important;border-color:#77797b!important}
+html .reference-shell[data-page] .reference-check-pill{background:#e4e5e6!important;color:#161719!important}
+.reference-body [aria-label="Interactive 3D muscle groups"]{background:radial-gradient(ellipse at 50% 45%,#454749,#202123 62%,#111213)!important}
+html .reference-shell[data-page] :is(.precision-workout,.pearl-progress,.reference-fuel-summary) .reference-dial-progress{stroke:#55585a!important}
