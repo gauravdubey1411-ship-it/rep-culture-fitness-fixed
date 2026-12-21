@@ -19,7 +19,7 @@ for permission in ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION']:
     if f'android.permission.{permission}' not in s:
         s=s.replace('</manifest>',f'    <uses-permission android:name="android.permission.{permission}" />\n</manifest>')
 # Google OAuth callback is delivered to the existing Capacitor MainActivity.
-if 'com.repculture.app' not in s:
+if 'android:scheme="com.repculture.app"' not in s:
     callback = '''<intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
