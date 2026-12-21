@@ -75,6 +75,7 @@ export default function RunPanel({
     points: recovered?.points || [],
     last: null,
     lastSignal: 0,
+    lastPersist: 0,
     gaps: recovered?.gaps || 0,
     lastKm: Math.floor((recovered?.metres || 0) / 1000),
     mode: recovered?.mode || initialMode,
@@ -116,6 +117,7 @@ export default function RunPanel({
     };
   }, []);
   const persist = () => {
+    r.lastPersist = Date.now();
     if (
       ["running", "paused"].includes(r.status) &&
       !writeRunDraft(draftKey, {
@@ -240,8 +242,8 @@ export default function RunPanel({
         r.last = result.point;
         r.metres += result.distance;
         r.points.push(result.point);
-        // Save each accepted fix rather than relying only on a JS timer.
-        persist();
+        // Bound full-draft serialization on long routes; also persist when pausing or hiding.
+        if (Date.now() - r.lastPersist >= 3000) persist();
         setMetres(r.metres);
         setPoints([...r.points]);
         const km = Math.floor(r.metres / 1000);
@@ -262,6 +264,7 @@ export default function RunPanel({
       if (r.status === "running") r.elapsed = elapsed();
       r.status = r.elapsed > 0 ? "paused" : "idle";
       setStatus(r.status);
+      persist();
       setError(
         String(e?.message || "Could not start GPS") +
           " — check that Location is on and precise location is allowed.",
@@ -324,11 +327,13 @@ export default function RunPanel({
   };
   useEffect(() => {
     const visibility = () => {
-      if (!android && document.hidden && r.status === "running") pause();
+      if (!document.hidden || r.status !== "running") return;
+      if (!android) pause();
+      else persist();
     };
     document.addEventListener("visibilitychange", visibility);
     return () => document.removeEventListener("visibilitychange", visibility);
-  }, []);
+  }, [draftKey, target, paceGoal, durationGoal]);
   useEffect(() => {
     if (!notifications || !["running", "paused"].includes(status)) {
       void runLive(false, "", "");
@@ -415,8 +420,8 @@ export default function RunPanel({
   const stats = (
     <div className="run-stats">
       {[
-        [pace, "Pace /km"],
-        [clock(seconds), "Duration"],
+        [pace, "Avg pace /km"],
+        [clock(seconds), "Active duration"],
         [speed ? speed.toFixed(1) : "—", "Avg km/h"],
       ].map(([v, k]) => (
         <div key={k}>
@@ -665,11 +670,14 @@ export default function RunPanel({
         </div>
         {!indoor && (
           <small>
-            {android ? "GPS stays active during recording. " : ""}Routes saved
+            {android ? "Background GPS requires location access. " : ""}Routes saved
             on device · Map tiles require internet.
           </small>
         )}
       </div>
+      {!active && (
+        <div className="run-card"><h3>Last 7 days</h3><div className="run-stats">{[[runs.filter(x=>Date.now()-new Date(x.date).getTime()>=0&&Date.now()-new Date(x.date).getTime()<7*86400000).length,"Activities"],[(runs.filter(x=>Date.now()-new Date(x.date).getTime()>=0&&Date.now()-new Date(x.date).getTime()<7*86400000).reduce((n,x)=>n+(Number(x.metres)||0),0)/1000).toFixed(1),"Distance km"],[clock(runs.filter(x=>Date.now()-new Date(x.date).getTime()>=0&&Date.now()-new Date(x.date).getTime()<7*86400000).reduce((n,x)=>n+(Number(x.seconds)||0),0)),"Active time"]].map(([v,k])=><div key={k}><strong>{v}</strong><small>{k}</small></div>)}</div></div>
+      )}
       {!active && (
         <details>
           <summary>Activity history · {runs.length}</summary>
