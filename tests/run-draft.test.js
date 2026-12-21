@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validateRunDraft,formatPace,marathonProgress} from '../src/run-draft.js';
+const draft={mode:'Marathon',savedAt:100000,elapsed:360,metres:1000,points:[{lat:17,lon:78,t:99000,accuracy:5}],gaps:1};
+test('recover valid route with original elapsed duration',()=>assert.equal(validateRunDraft(draft,110000).elapsed,360));
+test('reject corrupt and stale run data',()=>{assert.equal(validateRunDraft({...draft,metres:-1},110000),null);assert.equal(validateRunDraft({...draft,points:[{lat:100}]},110000),null);assert.equal(validateRunDraft(draft,100000+8*86400000),null)});
+test('pace and marathon distance',()=>{assert.equal(formatPace(1000,330),'5:30');assert.equal(formatPace(0,10),'—');assert.equal(marathonProgress(42195),100);assert.equal(marathonProgress(21097.5),50)});
