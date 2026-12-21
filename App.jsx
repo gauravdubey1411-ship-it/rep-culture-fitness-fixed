@@ -1,3 +1,4 @@
+import {FocusedSet,WaterSurface} from './src/reference-glass.jsx';
 import {Birthday,Baseline,Goals} from './src/Baseline.jsx';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {Capacitor} from '@capacitor/core';
@@ -1478,7 +1479,7 @@ function AthleteApp({account,storageKey}) {
     const row=sessionRows.find(r=>r.rowId===rowId),s=row?.sets.find(x=>x.id===setId);
     if(!s)return;
     const ex=EXERCISE_MAP[row.exerciseId];
-    if(!s.done&&!validSet(s,unweightedExercise(ex))){showToast('Enter a valid weight and whole number of reps before completing the set');return;}
+    if(!s.done&&!validSet(s,unweightedExercise(ex))){showToast('Enter a valid weight and whole number of reps before completing the set');feedback('warning',haptics);return;}
     setSessionRows(rows=>rows.map(r=>r.rowId===rowId?{...r,sets:r.sets.map(x=>x.id===setId?{...x,done:!x.done}:x)}:r));
     if(!s.done){
       feedback('success',haptics);
@@ -1999,7 +2000,7 @@ function AthleteApp({account,storageKey}) {
   // ============================================================================
 
   return (
-    <div className="rc-shell cinematic-shell flex justify-center" data-build={BUILD_LABEL}><LightStream/><MotionSurface/>
+    <div className="rc-shell cinematic-shell reference-shell flex justify-center" data-build={BUILD_LABEL}><LightStream/><MotionSurface/>
       <Toast message={toast} />
       {storageError&&<div className="rc-storage-warning" role="alert">Unable to save locally. Keep the app open and export a backup before closing.</div>}
 
@@ -2156,7 +2157,7 @@ function AthleteApp({account,storageKey}) {
               </div>
             </section>
 
-            <Hydration value={state.hydration?.[todayISO()]||0} onChange={ml=>setState(p=>({...p,hydration:{...p.hydration,[todayISO()]:ml}}))}/>
+            <WaterSurface value={state.hydration?.[todayISO()]||0} onChange={ml=>setState(p=>({...p,hydration:{...p.hydration,[todayISO()]:ml}}))} onTick={()=>feedback("success",haptics)}/>
             {/* Weekly Fractional Volume Snapshot */}
             <section className="glass-panel rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-3">
@@ -2283,6 +2284,7 @@ function AthleteApp({account,storageKey}) {
             </section>
 
             <div className="precision-run-summary"><div><small>ELAPSED</small><strong>{formatTimer(elapsedSec)}</strong></div><div><small>EXERCISES</small><strong>{sessionRows.length}</strong></div><div><small>SETS COMPLETE</small><strong>{sessionRows.reduce((n,r)=>n+r.sets.filter(s=>s.done).length,0)} / {sessionRows.reduce((n,r)=>n+r.sets.length,0)}</strong></div></div>
+            {sessionActive&&currentRow&&<FocusedSet row={currentRow} exercise={EXERCISE_MAP[currentRow.exerciseId]} unit={state.profile.unit} elapsed={formatTimer(elapsedSec)} onChange={updateSetField} onComplete={toggleSetDone} onTick={()=>feedback("selection",haptics)} restRemaining={restRemaining} restTotal={restTotal} onSkipRest={stopRest}/>}
             {/* Exercise logging cards */}
             {sessionRows.map((row) => {
               const ex = EXERCISE_MAP[row.exerciseId];
@@ -3106,7 +3108,7 @@ function AthleteApp({account,storageKey}) {
               return (
                 <button
                   key={id}
-                  onClick={() => {setTab(id);if(id==='run')setShowRun(true);window.scrollTo({top:0,behavior:'auto'})}}
+                  onClick={() => {if(tab!==id)feedback('selection',haptics);setTab(id);if(id==='run')setShowRun(true);window.scrollTo({top:0,behavior:'auto'})}}
                   className={`h-12 rounded-[20px] flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${
                     active ? 'prism-selected' : ''
                   }`}
