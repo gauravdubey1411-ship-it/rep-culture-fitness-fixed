@@ -31,3 +31,25 @@ html,body,#root{background:#050506!important;color:#f5f5f2}
 @media(max-height:720px){.cinematic-onboard-art{height:112px}.precision-onboarding-inner{gap:13px}.precision-onboard-form{gap:10px}.precision-field{height:48px}}
 @media(prefers-reduced-motion:reduce){.cinematic-onboard-art img,.cinematic-athlete img,.cinematic-orbit i,.cinematic-shell .cinematic-visible,.precision-stream-halo{animation:none!important;filter:none}.cinematic-spotlight{display:none}}
 html[data-prism-motion=off] :is(.cinematic-orbit i,.cinematic-onboard-art img,.cinematic-athlete img,.cinematic-visible),html[data-prism-motion=reduced] :is(.cinematic-orbit i,.cinematic-onboard-art img,.cinematic-athlete img,.cinematic-visible),html[data-prism-performance=lite] :is(.cinematic-orbit i,.cinematic-onboard-art img,.cinematic-athlete img){animation:none!important}
+
+/* Motion pass: composited movement, predictable controls and safe modal stacking. */
+:root{--rep-ease:cubic-bezier(.22,.8,.2,1);--rep-fast:150ms;--rep-enter:320ms}
+#root:has(.rep-modal-backdrop) .rep-control-announcement{visibility:hidden;pointer-events:none}
+.rep-control-announcement{pointer-events:none}.rep-control-announcement :is(button,a){pointer-events:auto}
+.cinematic-shell .animate-enter{animation:rep-page-in var(--rep-enter) var(--rep-ease) both}
+.rep-modal-backdrop{animation:rep-scrim-in 180ms ease-out both;overscroll-behavior:contain}
+.rep-modal-backdrop .animate-sheet{animation:rep-sheet-in 300ms var(--rep-ease) both;overscroll-behavior:contain;scroll-padding-bottom:24px}
+.cinematic-shell .cinematic-visible{animation:rep-page-in 330ms var(--rep-ease) both}
+.cinematic-shell :is(button,input,select){transition:transform var(--rep-fast) var(--rep-ease),border-color var(--rep-fast),background-color var(--rep-fast),opacity var(--rep-fast);-webkit-tap-highlight-color:transparent}
+.cinematic-shell button:focus-visible,.rep-setting-row input:focus-visible{outline:2px solid #c6ff2e;outline-offset:3px}
+.rep-setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:8px 0}.rep-setting-row small{display:block;color:#a3a3a3;font-size:11px;margin-top:4px}.rep-setting-row input{width:22px;height:22px;accent-color:#c6ff2e;flex-shrink:0}
+.rep-live-metrics{font-variant-numeric:tabular-nums}.rep-live-metrics>div{min-width:0}.rep-live-metrics strong{white-space:nowrap}
+.rep-success-enter{animation:rep-page-in 340ms var(--rep-ease) both}
+.cinematic-shell .precision-set-complete{transition:background-color 170ms,border-color 170ms}
+@keyframes rep-page-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes rep-sheet-in{from{opacity:0;transform:translateY(32px)}to{opacity:1;transform:translateY(0)}}
+@keyframes rep-scrim-in{from{opacity:0}to{opacity:1}}
+html[data-prism-performance=lite] .cinematic-shell :is(.glass-panel,.glass-panel-strong,.glass-soft,.prism-header,.glass-dock){backdrop-filter:none!important;box-shadow:none}
+html[data-prism-motion=off] :is(.animate-enter,.animate-sheet,.rep-modal-backdrop,.rep-success-enter,.cinematic-visible){animation:none!important}
+html[data-prism-motion=reduced] :is(.animate-enter,.animate-sheet,.rep-modal-backdrop,.rep-success-enter,.cinematic-visible){animation:none!important}
+@media(prefers-reduced-motion:reduce){.cinematic-shell :is(.animate-enter,.animate-sheet,.rep-modal-backdrop,.rep-success-enter,.cinematic-visible){animation:none!important}.cinematic-shell :is(button,input,select){transition:none!important}}
