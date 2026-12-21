@@ -1,7 +1,7 @@
-import React,{useId,useState} from 'react';
+import React,{useId,useState,useRef} from 'react';
 import {SceneImage} from './rep-visuals.jsx';
 import {readinessScore,readinessHistory} from './readiness.js';
-import {Check,Plus,Minus,Droplets,Footprints,Clock} from 'lucide-react';
+import {Check,Plus,Minus,Droplets,Footprints,Clock,Play,ChevronsRight} from 'lucide-react';
 
 export function GlassDial({value=0,max=1,label,display,sub}){
  const id=useId().replace(/:/g,'');const fraction=Math.min(1,Math.max(0,Number(value)/Math.max(1,Number(max))||0));const circumference=2*Math.PI*71;
@@ -65,4 +65,10 @@ export function ReadinessCheck({entry,onSave,onTick}){
 export function ReadinessTrend({entries,onCheck}){
  const days=readinessHistory(entries),logged=days.filter(d=>d.score!==null),avg=logged.length?Math.round(logged.reduce((s,d)=>s+d.score,0)/logged.length):null;
  return <section className="reference-pearl reference-readiness-trend"><div className="reference-trend-head"><div><small>Average readiness · 7 days</small><h3>{avg??'—'}</h3></div><button onClick={onCheck}>Check in</button></div><div className="reference-trend-bars">{days.map(d=><div key={d.key}><small>{d.score??'—'}</small><div className="reference-trend-track"><i style={{height:d.score===null?'0%':d.score+'%'}}/></div><small>{d.label}</small></div>)}</div><p>{logged.length} of 7 days reported. Based only on sleep quality, energy and soreness check-ins.</p></section>
+}
+
+export function SlideStart({onStart,disabled=false,label='Slide to start'}){
+ const [offset,setOffset]=useState(0),[drag,setDrag]=useState(false);const pointer=useRef(null);
+ const reset=()=>{pointer.current=null;setOffset(0);setDrag(false)};
+ return <div className="reference-slide-wrap"><button type="button" className="reference-slide-start" disabled={disabled} data-dragging={drag} aria-label={label+' (or press Enter)'} onClick={e=>{if(e.detail===0&&!disabled)onStart()}} onPointerDown={e=>{if(disabled||!e.isPrimary||e.button!==0)return;const rect=e.currentTarget.getBoundingClientRect();if(e.clientX-rect.left>76)return;pointer.current={id:e.pointerId,x:e.clientX,max:Math.max(1,rect.width-66)};e.currentTarget.setPointerCapture(e.pointerId);setDrag(true)}} onPointerMove={e=>{const p=pointer.current;if(p?.id===e.pointerId)setOffset(Math.max(0,Math.min(p.max,e.clientX-p.x)))}} onPointerUp={e=>{const p=pointer.current;if(p?.id!==e.pointerId)return;const complete=e.clientX-p.x>=p.max*.85;reset();if(complete&&!disabled)onStart()}} onPointerCancel={reset} onLostPointerCapture={reset}><span className="reference-slide-track"><span className="reference-slide-knob" style={{transform:'translateX('+offset+'px)'}}><Play size={19} fill="currentColor"/></span></span><span className="reference-slide-label" style={{opacity:drag?.35:1}}>{label}</span><ChevronsRight size={17} style={{marginRight:12}}/></button><button type="button" className="reference-start-alternative" disabled={disabled} onClick={onStart}>Start without sliding</button></div>
 }
