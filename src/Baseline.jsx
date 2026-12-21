@@ -16,11 +16,12 @@ import "./sport.css";
 import { Capacitor } from "@capacitor/core";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 const rulerTick = () => { if (Capacitor.isNativePlatform()) Haptics.impact({ style: ImpactStyle.Light }).catch(() => {}); };
-export function Birthday({ age, change }) {
+export function Birthday({ age, change, dob, changeDob }) {
   const now = new Date(),
     year = now.getFullYear();
-  const [view, set] = useState(new Date(year - 20, now.getMonth(), 1)),
-    [date, pick] = useState(null),
+  const initial = dob && /^\d{4}-\d{2}-\d{2}$/.test(dob) ? new Date(dob+'T00:00:00') : null;
+  const [view, set] = useState(initial ? new Date(initial.getFullYear(),initial.getMonth(),1) : new Date(year - (Number(age)||20), now.getMonth(), 1)),
+    [date, pick] = useState(initial),
     [manual, toggle] = useState(false);
   const calendarTouch = useRef(null);
   const y = view.getFullYear(),
@@ -35,7 +36,7 @@ export function Birthday({ age, change }) {
       <h3>
         Select your <span>Date of Birth.</span>
       </h3>
-      <small>Only your age is saved for training and recovery.</small>
+      <small>Your selected date stays in your setup draft; only your age is retained after setup.</small>
       {!manual && (
         <div className="fit-panel"
           onTouchStart={(e) => { const t = e.changedTouches[0]; calendarTouch.current = { x: t.clientX, y: t.clientY }; }}
@@ -90,6 +91,7 @@ export function Birthday({ age, change }) {
                   aria-pressed={date?.getTime() === d.getTime()}
                   onClick={() => {
                     pick(d);
+                    changeDob?.([y,String(m+1).padStart(2,'0'),String(i+1).padStart(2,'0')].join('-'));
                     change(a);
                   }}
                 >
@@ -120,6 +122,7 @@ export function Birthday({ age, change }) {
           placeholder="Your age"
           onChange={(e) => {
             pick(null);
+            changeDob?.('');
             change(e.target.value);
           }}
         />
