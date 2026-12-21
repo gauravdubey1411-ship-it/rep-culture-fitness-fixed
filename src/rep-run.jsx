@@ -22,6 +22,8 @@ import {
   Square,
   Lock,
   Unlock,
+  CheckCircle2,
+  ChevronRight,
 } from "lucide-react";
 const live = registerPlugin("RepLive");
 
@@ -90,7 +92,10 @@ export default function RunPanel({
     [durationGoal, setDurationGoal] = useState(recovered?.durationGoal || ""),
     [locked, setLocked] = useState(false),
     [compact, setCompact] = useState(false),
-    [reconciling, setReconciling] = useState(false);
+    [reconciling, setReconciling] = useState(false),
+    [goalKind,setGoalKind]=useState("distance"),
+    [historyFilter,setHistoryFilter]=useState("All"),
+    [liveStats,setLiveStats]=useState(false);
   const r = runtime.current;
   const stopWatch = () => {
     r.epoch++;
@@ -408,7 +413,7 @@ export default function RunPanel({
     alt = null,
     gain = 0,
     dist = 0;
-  if (summary)
+  if (summary || (active && liveStats))
     for (let i = 0; i < points.length; i++) {
       const p = points[i],
         before = points[i - 1];
@@ -438,6 +443,10 @@ export default function RunPanel({
         prev = t;
       }
     }
+  const latest=points.at(-1), prior=points.length>1?points[points.length-2]:null;
+  const recentSpeed=status==="running"&&latest&&prior&&!latest.segmentStart&&Date.now()-latest.t<10000&&latest.t>prior.t?distanceMetres(prior,latest)/((latest.t-prior.t)/1000)*3.6:0;
+  const visibleRuns=runs.filter(x=>historyFilter==="All"||x.mode===historyFilter);
+  const monthRuns=runs.filter(x=>{const d=new Date(x.date),n=new Date();return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()});
   const statusBox = (
     <>
       {error && (
@@ -484,10 +493,11 @@ export default function RunPanel({
     return (
       <section className="run-ui review">
         <p className="run-tag">REP RUN / {mode}</p>
-        <Flag size={38} />
+        <CheckCircle2 size={54} />
         <h2>Run Complete!</h2>
         <p>Great effort, {name || "Athlete"}.</p>
-        <div className="run-card">
+        {!indoor && map}
+        <div className="run-card completed-metrics">
           <strong className="distance">
             {indoor ? clock(seconds) : km.toFixed(2) + " km"}
           </strong>
@@ -517,20 +527,18 @@ export default function RunPanel({
         {summary.gpsGaps > 0 && (
           <p>GPS gaps: {summary.gpsGaps}. Missing distance excluded.</p>
         )}
-        {!indoor && map}
+        <button className="run-pill run-primary" onClick={onClose}>✓ Done · Activity saved</button>
         <button className="run-pill" onClick={() => onShare(summary)}>
           Create social card
         </button>
-        <button className="run-pill" onClick={onClose}>
-          Done
-        </button>
+        
       </section>
     );
   return (
-    <section className={"run-ui " + (active ? "tracking" : "")}>
+    <section className={"run-ui approved-run " + (active ? "tracking" : "run-home")}>
       <header>
         <div>
-          <p className="run-tag">● REP RUN</p>
+          <p className="run-tag">● {active ? status==="running"?"Recording":status==="paused"?"Paused":"Locating" : "REP RUN"}</p>
           <h2>{active ? mode : "Run. Track. Improve."}</h2>
         </div>
         <button disabled={locked || reconciling} onClick={close}>
@@ -544,14 +552,7 @@ export default function RunPanel({
         </button>
       )}
       {statusBox}
-      {active && (
-        <>
-          <div className="distance">
-            {indoor ? clock(seconds) : km.toFixed(2) + " km"}
-          </div>
-          {stats}
-        </>
-      )}
+      {!active && <div className="run-hero-art" aria-hidden="true"><SceneImage scene="sprint" allowFallback={true}/><div><strong>REP RUN</strong><small>Track. Improve. Outrun.</small></div></div>}
       {map}
       <div className="run-sheet">
         <button
@@ -575,6 +576,7 @@ export default function RunPanel({
         >
           <i />
         </button>
+        {active && <><div className="distance">{indoor?clock(seconds):<>{km.toFixed(2)} <small>km</small></>}</div>{stats}<button className="run-pill live-stats-toggle" onClick={()=>setLiveStats(v=>!v)}>{liveStats?"Hide live stats":"Live stats"} <ChevronRight size={16}/></button>{liveStats&&<div className="live-detail"><div className="run-stats"><div><strong>{recentSpeed>0?formatPace(1000,3600/recentSpeed):"—"}</strong><small>Current pace /km</small></div><div><strong>{pace}</strong><small>Average pace /km</small></div><div><strong>{recentSpeed>0?recentSpeed.toFixed(1):"—"}</strong><small>Current km/h</small></div></div><h3>Kilometre splits</h3>{splits.length?splits.map((t,i)=><div className="split" key={i}>{i+1} km <span>{formatPace(1000,t)}</span></div>):<small>Complete one kilometre to see your first split.</small>}</div>}</>}
         {!active && !compact && (
           <>
             <div className="sports">
@@ -604,10 +606,11 @@ export default function RunPanel({
                 );
               })}
             </div>
-            <label className="run-card">Duration goal <select value={durationGoal} onChange={(e) => setDurationGoal(e.target.value)}><option value="">Open</option>{[5,10,15,20,30,45,60,90,120].map(m => <option key={m} value={String(m)}>{m} min</option>)}</select></label>
+            <div className="run-goal-tabs"><strong>Goal (optional)</strong><div>{[["distance","Distance"],["time","Time"],["pace","Pace"]].filter(([k])=>!indoor||k==="time").map(([k,label])=><button key={k} aria-pressed={(indoor?"time":goalKind)===k} onClick={()=>setGoalKind(k)}>{label}</button>)}</div></div>
+            <label className="run-card" hidden={!indoor&&goalKind!=="time"}>Duration goal <select value={durationGoal} onChange={(e) => setDurationGoal(e.target.value)}><option value="">Open</option>{[5,10,15,20,30,45,60,90,120].map(m => <option key={m} value={String(m)}>{m} min</option>)}</select></label>
             {!indoor && (
               <div className="targets">
-                <label>
+                <label hidden={goalKind!=="distance"}>
                   Distance
                   <select
                     value={goal || ""}
@@ -622,7 +625,7 @@ export default function RunPanel({
                     ))}
                   </select>
                 </label>
-                <label>
+                <label hidden={goalKind!=="pace"}>
                   Pace /km
                   <select
                     value={paceGoal}
@@ -718,16 +721,16 @@ export default function RunPanel({
       )}
       {!active && (
         <details>
-          <summary>Activity history · {runs.length}</summary>
-          {runs.map((x) => (
+          <summary>Run History · {runs.length}</summary>
+          <div className="history-filters">{[["All","All"],["Outdoor run","Run"],["Cycling","Cycle"],["Walking","Walk"],["Sprint","Sprint"],["Marathon","Marathon"],["Treadmill","Treadmill"]].map(([v,label])=><button key={v} aria-pressed={historyFilter===v} onClick={()=>setHistoryFilter(v)}>{label}</button>)}</div>
+          {visibleRuns.length===0&&<small>No activities for this filter yet.</small>}
+          {visibleRuns.map((x) => (
             <details key={x.id} className="run-card">
-              <summary>
-                {x.mode} · {new Date(x.date).toLocaleDateString()} ·{" "}
-                {(x.metres / 1000).toFixed(2)} km · {clock(x.seconds)}
-              </summary>
+              <summary className="history-row"><Activity size={25}/><div><strong>{x.mode==="Treadmill"?clock(x.seconds):(x.metres/1000).toFixed(2)+" km"}</strong><small>{x.mode} · {new Date(x.date).toLocaleDateString()} · {formatPace(x.metres,x.seconds)} /km</small></div><ChevronRight size={18}/></summary>
               {x.points?.length > 0 && <HistoryMap points={x.points} />}
             </details>
           ))}
+          <div className="run-card"><h3>This month</h3><div className="run-stats"><div><strong>{monthRuns.length}</strong><small>Activities</small></div><div><strong>{(monthRuns.reduce((n,x)=>n+(Number(x.metres)||0),0)/1000).toFixed(1)}</strong><small>Distance km</small></div><div><strong>{clock(monthRuns.reduce((n,x)=>n+(Number(x.seconds)||0),0))}</strong><small>Active time</small></div></div></div>
         </details>
       )}
     </section>
