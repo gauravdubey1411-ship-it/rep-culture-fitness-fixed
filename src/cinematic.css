@@ -66,3 +66,26 @@ html[data-prism-motion=reduced] :is(.animate-enter,.animate-sheet,.rep-modal-bac
 .rep-steps-panel{padding:20px;border-radius:27px;display:grid;gap:14px;overflow:hidden}
 .rep-steps-panel strong{font-variant-numeric:tabular-nums}
 @media (max-width:360px){.rep-auth-shell{padding-inline:18px}.rep-auth-content{gap:14px}}
+
+/* Optical material system — reference-led, restrained highlights, readable controls. */
+:root{--rep-optical:linear-gradient(155deg,#c9e0e31a 0%,#75818c0b 22%,#0a0e10e8 55%,#202b1cbb 100%);--rep-edge:#c8d7dc35;--rep-depth:inset 0 1px 0 #efffff26,inset 0 -1px 0 #a5ff3020,0 12px 30px #0007}
+.cinematic-shell,.rep-auth-shell,.precision-onboarding{background:radial-gradient(ellipse at 90% 8%,#20301866,transparent 38%),radial-gradient(ellipse at 0% 75%,#26351b44,transparent 40%),#050607!important;isolation:isolate}
+.cinematic-shell .glass-panel,.cinematic-shell .glass-panel-strong,.rep-auth-content .glass-panel{background:var(--rep-optical)!important;border:1px solid var(--rep-edge)!important;box-shadow:var(--rep-depth)!important;border-radius:24px;backdrop-filter:blur(18px) saturate(125%)}
+.cinematic-shell .glass-soft,.precision-field{background:linear-gradient(155deg,#d9f2ff12,#101519c9 44%,#1e291b70)!important;border:1px solid #b7c7d42b;box-shadow:inset 0 1px #fff1,inset 0 -1px #bfff2010;border-radius:16px}
+.cinematic-shell .btn-accent,.precision-continue.btn-accent{background:linear-gradient(125deg,#f4ffc2 0%,#d6ff67 24%,#b9f32c 60%,#86b91a 100%)!important;color:#080d03!important;border:1px solid #f0ffb68c;box-shadow:inset 0 1px 2px #fff9,0 5px 22px #b6ff2533;font-weight:750}
+.chrome-mark{filter:drop-shadow(0 3px 5px #0009) drop-shadow(0 0 7px #b6e82b33)}
+.precision-onboarding-inner{max-width:440px;gap:16px}
+.precision-onboard-form h1,.cinematic-shell .precision-heading h2{font-size:clamp(30px,8vw,42px)!important;letter-spacing:-.045em;line-height:1.08}
+.precision-onboard-form h1 em,.cinematic-shell .precision-heading h2 em{font-family:inherit;font-style:normal;font-weight:650;display:inline}
+.precision-onboard-form{gap:16px}.precision-field{min-height:52px}
+.cinematic-onboard-art{height:clamp(116px,20vh,170px);border-radius:24px;box-shadow:var(--rep-depth)}
+.cinematic-shell .prism-header{background:linear-gradient(180deg,#050607f5,#050607b8);border-bottom:1px solid #ffffff0d}
+.cinematic-shell .glass-dock{background:linear-gradient(155deg,#bac9d425,#101619ee 50%,#26321bb8)!important;border:1px solid #d8e8f03d;box-shadow:var(--rep-depth);backdrop-filter:blur(24px)}
+.rep-auth-content{gap:18px;text-align:center}.rep-auth-mark{width:148px;height:148px;margin:0 auto;border:0;background:radial-gradient(ellipse,#a4dc2424,transparent 70%);box-shadow:none}.rep-auth-mark svg{width:128px;height:128px}
+.rep-auth-content h1{font-size:clamp(32px,8vw,46px);letter-spacing:-.045em}.rep-auth-content .glass-panel{text-align:left}
+.precision-stream{opacity:.28!important}
+#root:has(.precision-onboarding) .rep-control-announcement,#root:has(.rep-auth-shell) .rep-control-announcement,#root:has(.precision-splash) .rep-control-announcement{display:none!important}
+.cinematic-shell .precision-rest-dial{filter:drop-shadow(0 0 12px #c6ff2e55)}
+.cinematic-shell input,.cinematic-shell select{max-width:100%;min-width:0}
+@media(max-width:360px){.precision-onboarding{padding-inline:16px}.cinematic-shell .glass-panel{border-radius:20px}}
+html[data-prism-performance=lite] .cinematic-shell :is(.glass-panel,.glass-panel-strong,.glass-soft,.glass-dock){backdrop-filter:none!important}
