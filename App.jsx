@@ -5,6 +5,7 @@ import {resizePhoto} from './src/online-ai.js';
 import {estimateMealMacrosFromText} from './src/nutrition-engine.js';
 import RunPanel from './src/rep-run.jsx';
 import RepSteps,{selectStepAccount} from './src/rep-steps.jsx';
+import {clearLive,useLiveSurfaces,LivePreferences} from './src/rep-live.jsx';
 import {useRepAccount,AccountPanel} from './src/rep-account.jsx';
 import {feedback,announceBeta,stopAudio} from './src/rep-feedback.js';
 import {splitRoute} from './src/gps-recovery.js';
@@ -1255,7 +1256,7 @@ function VolumeLineChart({ history, unit }) {
 export default function App() {
   const account=useRepAccount();
   const uid=account.session?.user?.id;
-  useEffect(()=>{if(account.ready)void selectStepAccount(account.registered?uid:'')},[account.ready,account.registered,uid]);
+  useEffect(()=>{if(account.ready){void selectStepAccount(account.registered?uid:'');if(!account.registered||!uid)void clearLive()}},[account.ready,account.registered,uid]);
   if(!account.ready||!uid||!account.registered)return <div className="rc-shell rep-auth-shell"><LightStream/><main className="rep-auth-content"><div className="rep-auth-mark"><ChromeMark/></div><p className="prism-kicker">REP CULTURE / ATHLETE ACCESS</p><h1>More than<br/>a workout<span>.</span></h1><p className="rep-auth-intro">Your training. Your progress. Your identity.</p>{!account.ready?<p role="status">Restoring your secure session…</p>:uid?<section className="glass-panel rounded-3xl p-5 space-y-3"><h2>Complete account registration</h2><p>Connect to the internet to register your athlete account before unlocking training.</p><button className="btn-accent w-full rounded-xl p-3" onClick={account.retry}>Retry connection</button><button className="glass-soft w-full rounded-xl p-3" onClick={account.signOut}>Use another account</button>{account.message&&<p role="status">{account.message}</p>}</section>:<AccountPanel account={account}/>}</main></div>;
   return <AthleteApp key={uid} account={account} storageKey={STORAGE_KEY+':'+uid}/>;
 }
@@ -1314,7 +1315,7 @@ function AthleteApp({account,storageKey}) {
   const [mealDraft, setMealDraft] = useState({ name: '', calories: '', protein: '', carbs: '', fat: '', note: '' });
   const [finishSummary, setFinishSummary] = useState(null);
   const [showShareModal, setShowShareModal] = useState(false);
-  const [showRun,setShowRun]=useState(false);
+  const [showRun,setShowRun]=useState(false),[runInitialMode,setRunInitialMode]=useState('Outdoor run');
   const startBodyweight=()=>{if(sessionActive){showToast('Finish the current workout first');return}if(!window.confirm('Switch to the zero-equipment routine? Your current plan will be replaced, but workout history is retained.'))return;setState(p=>({...p,equipment:[...new Set([...p.equipment,'Bodyweight'])],split:adaptEquipment(buildSplitFromPreset('bodyweight3'),[...new Set([...p.equipment,'Bodyweight'])]),activeDayIndex:0}));setTab('workout');showToast('Bodyweight plan applied')};
   const [sharePhoto,setSharePhoto]=useState(null);
   const [shareDim,setShareDim]=useState(45);
@@ -1356,7 +1357,13 @@ function AthleteApp({account,storageKey}) {
 
   // Persist offline state
   useEffect(() => {
-    if(state.storageReadError)return;
+    const liveOptions=state.liveOptions||{};
+  const currentRow=sessionRows.find(r=>r.sets.some(s=>!s.done));
+  const completedSetCount=sessionRows.reduce((n,r)=>n+r.sets.filter(s=>s.done).length,0);
+  const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-(weekStart.getDay()+6)%7);
+  const weekCount=state.history.filter(h=>Date.parse(h.date)>=weekStart.getTime()).length;
+  useLiveSurfaces({uid:account.session.user.id,widgets:!!liveOptions.widgets&&state.onboardingCompleted,notifications:!!liveOptions.notifications,session:sessionActive?sessionStartMs:0,deadline:restDeadline,title:'REP LIFT · '+activeDay.name,detail:(EXERCISE_MAP[currentRow?.exerciseId]?.name||'Workout')+' · '+completedSetCount+' sets logged',training:activeDay.name,trainingDetail:activeDay.items.length+' exercises · Next session',nutrition:Math.round(macroTotals.calories)+' / '+state.profile.calorieTarget+' kcal',nutritionDetail:Math.round(macroTotals.protein)+' g protein · Last saved',week:weekCount+' sessions',onRoute:action=>{if(!state.onboardingCompleted)return;const route=action.route;if(['workout','rest_add','rest_skip'].includes(route)){setTab('workout');if(sessionActive&&action.session===sessionStartMs&&action.deadline===restDeadline&&restDeadline>Date.now()){if(route==='rest_add')adjustRest(15);if(route==='rest_skip')stopRest()}}else if(['run','walk','sprint'].includes(route)){if(!showRun){setRunInitialMode(route==='walk'?'Walking':route==='sprint'?'Sprint':'Outdoor run');setShowRun(true)}}else if(route==='nutrition'){setTab('home');setShowMealModal(true)}else if(route==='progress')setTab('progress')}});
+  if(state.storageReadError)return;
     try {
       localStorage.setItem(storageKey, JSON.stringify(snapshot()));
       setStorageError(false);
@@ -2038,13 +2045,14 @@ function AthleteApp({account,storageKey}) {
         <BottomSheet open={splitEditorOpen} title="Custom split editor" onClose={()=>setSplitEditorOpen(false)}>{splitEditorOpen&&<SplitEditor split={state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
 
-        <BottomSheet open={showRun} title="REP RUN" onClose={()=>{if(window.confirm('Close the running screen? Unsaved activity will be discarded.'))setShowRun(false)}}>{showRun&&<RunPanel haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setShareEdition('run');setShareRoute(false);setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>{setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}));void account.report('run')}} onClose={()=>setShowRun(false)}/>}</BottomSheet>
+        <BottomSheet open={showRun} title="REP RUN" onClose={()=>{if(window.confirm('Close the running screen? Unsaved activity will be discarded.'))setShowRun(false)}}>{showRun&&<RunPanel initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setShareEdition('run');setShareRoute(false);setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>{setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}));void account.report('run')}} onClose={()=>setShowRun(false)}/>}</BottomSheet>
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
           <main className="space-y-4 animate-enter">
-            <section className="glass-panel rounded-3xl p-3 grid grid-cols-2 gap-2"><button className="glass-soft rounded-xl p-3 text-left" onClick={()=>setShowRun(true)}><strong>REP RUN</strong><p className="text-xs text-white/60">Track a run or walk</p></button><button className="glass-soft rounded-xl p-3 text-left" onClick={startBodyweight}><strong>REP ATHLETICS</strong><p className="text-xs text-white/60">Zero-equipment plan</p></button></section>
-            <RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>
             <PrecisionHeading kicker="01 / YOUR DAILY MISSION" first="Today’s" accent="Mission." subtitle={`Ready, ${state.profile.name}? Build your strongest self.`}/>
+            <section className="glass-panel rounded-3xl p-3 grid grid-cols-2 gap-2"><button className="glass-soft rounded-xl p-3 text-left" onClick={()=>{setRunInitialMode('Outdoor run');setShowRun(true)}}><strong>REP RUN</strong><p className="text-xs text-white/60">Track a run or walk</p></button><button className="glass-soft rounded-xl p-3 text-left" onClick={startBodyweight}><strong>REP ATHLETICS</strong><p className="text-xs text-white/60">Zero-equipment plan</p></button></section>
+            <RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>
+            
             <section className="glass-panel rounded-[28px] p-5 prism-mission cinematic-mission"><WorkoutArtwork/><p className="precision-ready"><span/> {sessionActive?"IN SESSION":"NEXT SESSION"}</p>
               <div className="flex items-center justify-between text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                 <span className="uppercase tracking-[0.12em]">Up Next · {state.split.name}</span>
@@ -2850,6 +2858,7 @@ function AthleteApp({account,storageKey}) {
           <main className="space-y-4 animate-enter">
             <PrecisionHeading kicker="06 / ATHLETE PROFILE" first="Your" accent="identity." subtitle="Training preferences and app performance."/>
             <AccountPanel account={account}/>
+            <LivePreferences settings={liveOptions} onChange={liveOptions=>setState(p=>({...p,liveOptions}))}/>
             <section className="glass-panel rounded-2xl p-4 space-y-3"><h3 className="font-semibold">Training feedback</h3><label className="rep-setting-row"><span>Haptic feedback<small>Set completion, session milestones and timer alerts</small></span><input type="checkbox" checked={haptics} onChange={e=>{const enabled=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,haptics:enabled}}));feedback('tap',enabled)}}/></label><label className="rep-setting-row"><span>Audio coaching · BETA<small>Optional local English voice prompts on supported devices. Off by default.</small></span><input type="checkbox" checked={audioBeta} onChange={e=>{const enabled=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,audioBeta:enabled}}));if(enabled&&!announceBeta('REP audio coaching enabled',true))showToast('Local voice unavailable on this device. Audio may not play.')}}/></label></section>
             <section className="glass-panel p-4"><p className="rc-build-label">{BUILD_LABEL}</p><h3 className="text-base font-semibold">Motion & accessibility</h3><p className="text-sm mt-2 text-[var(--text-secondary)]">One signature design. Adjust motion and rendering for your device.</p><div className="grid grid-cols-2 gap-3 mt-3">{[['motion','Motion',['full','reduced','off']],['performance','Performance',['full','balanced','lite']]].map(([key,label,opts])=><label key={key} className="prism-field">{label}<select value={state.prism?.[key]||DEFAULT_PRISM[key]} onChange={e=>setState(v=>({...v,prism:{...DEFAULT_PRISM,...v.prism,[key]:e.target.value}}))}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}</div></section>
             {/* Athlete Settings */}
