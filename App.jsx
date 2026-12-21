@@ -846,6 +846,16 @@ function loadState(storageKey=STORAGE_KEY) {
 // REUSABLE UI COMPONENTS
 // ============================================================================
 
+function MealBreakdown({meal,remaining}){
+ const data=[['Protein','protein',4,'#ade4ae'],['Carbs','carbs',4,'#f7dc77'],['Fat','fat',9,'#8ccce4']];
+ const grams=data.map(([,k])=>Math.max(0,Number(meal[k])||0)),energy=data.map(([,k,c],i)=>grams[i]*c);
+ const total=energy.reduce((a,b)=>a+b,0),pct=energy.map(v=>total?v*100/total:0);
+ const left=Math.round(remaining-(Number(meal.calories)||0));
+ return <div className="meal-review">
+ <div style={{background:total?'conic-gradient(#ade4ae 0 '+pct[0]+'%,#f7dc77 0 '+(pct[0]+pct[1])+'%,#8ccce4 0)':'var(--quiet)'}}><strong>{meal.calories||'—'}<small>kcal</small></strong></div>
+ <section>{data.map(([label,key,c,color],i)=><p key={key}><i style={{background:color}}/>{label}<b>{meal[key]===''?'—':grams[i]+' g'}</b><small>{total?Math.round(pct[i])+'%':'—'}</small></p>)}
+ {Number.isFinite(remaining)&&<small>{Math.abs(left)} kcal {left<0?'above goal':'left today'} after logging</small>}</section></div>
+}
 function BottomSheet({ open, title, subtitle, onClose, children, variant='' }) {
   if (!open) return null;
   return (
@@ -1321,9 +1331,9 @@ function AthleteApp({account,storageKey}) {
     document.documentElement.setAttribute('data-blur', 'standard');
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', '#050506');
+      metaTheme.setAttribute('content', finishUI==='oled'?'#000000':'#f6f4f5');
     }
-  }, [state.theme, state.blurLevel]);
+  }, [state.theme, state.blurLevel,finishUI]);
 
   // Persist offline state
   useEffect(() => {
@@ -3333,7 +3343,7 @@ function AthleteApp({account,storageKey}) {
           </div>
 
           <div className="grid grid-cols-2 gap-2"><button disabled={photoBusy} className="glass-soft rc-mode" onClick={takeMealPhoto}><Camera className="w-4 h-4"/> Take photo</button><button disabled={photoBusy} className="glass-soft rc-mode" onClick={()=>photoInputRef.current?.click()}>Choose photo</button><input ref={photoInputRef} type="file" accept="image/*" onChange={handleMealPhotoPick} className="hidden"/><input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleMealPhotoPick} className="hidden"/></div>
-          {mealPhotoUrl&&<div className="space-y-2"><img src={mealPhotoUrl} alt="Selected meal" className="w-full max-h-64 object-contain rounded-2xl"/><p className="text-xs">Photo is a private visual reference. The local coach cannot recognize ingredients from an image. Describe the meal and tap Estimate, then adjust the values.</p><button className="glass-soft prism-wide" disabled={photoBusy} onClick={clearPhoto}>Remove photo</button></div>}
+          {mealPhotoUrl&&<div className="space-y-2"><img src={mealPhotoUrl} alt="Selected meal" className="w-full max-h-72 object-contain rounded-3xl"/><button type="button" className="glass-soft px-4 py-3" onClick={takeMealPhoto} disabled={photoBusy}>Retake</button><p className="text-xs">Photo is a private visual reference. The local coach cannot recognize ingredients from an image. Describe the meal and tap Estimate, then adjust the values.</p><button className="glass-soft prism-wide" disabled={photoBusy} onClick={clearPhoto}>Remove photo</button></div>}
           {photoError&&<p role="alert" className="rc-ai-error">{photoError}</p>}
           {mealDraft.note && (
             <div className="glass-soft rounded-xl p-2.5 text-[11px] flex items-start gap-1.5" style={{ color: 'var(--text-secondary)' }}>
@@ -3389,6 +3399,7 @@ function AthleteApp({account,storageKey}) {
             </label>
           </div>
 
+          <MealBreakdown meal={mealDraft} remaining={Number(state.profile.calorieTarget)>0?Number(state.profile.calorieTarget)-macroTotals.calories:NaN}/>
           <button
             onClick={handleSaveCustomMeal} disabled={photoBusy}
             className="btn-accent w-full h-11 rounded-2xl text-xs font-semibold"

@@ -397,3 +397,21 @@ html[data-finish] #root#root .rep-range button[aria-pressed=true]{background:var
 .report-card,.report-coach{border-radius:28px;padding:20px;text-align:left;width:100%}.report-card h2{font-size:46px;line-height:1.18;font-weight:480}.report-card button{padding:10px;background:#def4df;color:#19542a;border-radius:22px;font-size:13px}
 .rep-histogram{display:flex;gap:5px;align-items:end;height:150px}.rep-histogram>div{min-width:0;flex:1}.rep-histogram small{font-size:11px}.rep-histogram i{background:#cacacc;border-radius:12px;margin:5px 0}.rep-histogram>div:last-child i{background:linear-gradient(#efb8d1,#fff49d,#81dc98,#72c9be)}
 .report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}.report-grid>div{display:flex;gap:8px;align-items:center;border-radius:22px;text-align:left;padding:14px 9px}.report-grid svg{width:36px;height:36px;padding:8px;border-radius:50%;background:#f7dfed;color:#963a73;flex-shrink:0}.report-grid>div:nth-child(2) svg{background:#dceefb;color:#34628a}.report-grid>div:nth-child(3) svg{background:#eee3fa;color:#805b97}.report-grid>div:last-child svg{background:#ffefc9;color:#845414}.report-grid span{overflow-wrap:anywhere}.report-grid b,.report-grid small{display:block}.report-coach b:before{content:'';display:inline-block;width:20px;height:20px;border-radius:50%;background:linear-gradient(#ffeaa6,#f7adcb,#77dfce);vertical-align:middle;margin-right:10px}.report-coach p{font-size:14px;margin-top:10px}
+
+html[data-finish] #root#root .glass-panel-strong:not(.cinematic-mission){background:var(--card)!important;color:var(--ink)!important;--text-muted:var(--sub);--text-secondary:var(--sub);--text-primary:var(--ink);border:1px solid var(--edge)!important}
+.meal-review{display:flex;flex-wrap:wrap;align-items:center;gap:14px;background:var(--card);color:var(--ink);padding:15px;border:1px solid var(--edge);border-radius:26px}
+.meal-review>div{display:grid;place-items:center;border-radius:50%;width:100px;height:100px;margin:auto}
+.meal-review strong{width:82px;height:82px;border-radius:50%;background:var(--card);display:grid;place-content:center;text-align:center;font-size:20px}
+.meal-review section{flex:1;min-width:146px}
+.meal-review p{display:flex;align-items:center;gap:5px;font-size:13px;padding:5px 0}
+.meal-review b{margin-left:auto}.meal-review i{width:8px;height:8px;border-radius:50%}
+.meal-review small{font-size:12px;color:var(--sub);font-weight:450}
+
+html[data-finish] #root#root :is(.reference-calendar-detail,.reference-calendar-card,.reference-calendar-next,.reference-calendar-secondary,.reference-calendar-workout,.run-ui,.run-stats,.run-pill,.reference-run-week,.rep-live-settings,.prism-menu,.rep-setting-row,.reference-calendar-month button,.rep-auth-content .glass-panel,.rep-water-settings input){background:var(--card)!important;color:var(--ink)!important;border-color:var(--edge)!important}
+html[data-finish] #root#root :is(.reference-calendar-sheet,.run-ui,.rep-auth-content,.prism-menu,.rep-live-settings,.approved-onboarding,.glass-panel-strong) :is(h1,h2,h3,h4,small,p,strong,label){color:inherit!important}
+html[data-finish] #root#root :is(.approved-onboarding,.rep-auth-content,.reference-calendar-month,.reference-calendar-grid,.reference-calendar-detail-head,.reference-calendar-sheet,.prism-menu button,.rep-auth-mark,.reference-calendar-legend){color:var(--ink)!important}
+html[data-finish=oled] #root#root .reference-calendar-sheet{color-scheme:dark}
+html[data-finish] #root#root .reference-calendar-date:not([aria-pressed=true]){background:transparent!important;color:var(--ink)!important}
+html[data-finish] #root#root .reference-calendar-date[aria-pressed=true]>span{background:var(--action)!important;color:var(--reverse)!important}
+html[data-finish] #root#root .reference-calendar-summary{background:var(--quiet)!important;color:var(--ink)!important}
+html[data-finish] #root#root .rep-auth-content .approved-auth-art{color:#fff!important}
