@@ -1303,6 +1303,8 @@ export default function App() {
   const [sharePhoto,setSharePhoto]=useState(null);
   const [shareDim,setShareDim]=useState(45);
   const [shareFormat,setShareFormat]=useState('portrait');
+  const [shareEdition,setShareEdition]=useState('lift');
+  const [shareRoute,setShareRoute]=useState(false);
   const [shareName,setShareName]=useState(true);
   const [shareTransparent,setShareTransparent]=useState(false);
   const [shareError,setShareError]=useState('');
@@ -1800,24 +1802,21 @@ export default function App() {
     // Header
     ctx.fillStyle = '#c8cdd6';
     ctx.font = '600 22px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillText('REP CULTURE · LIFT', 102, 146);
+    const run=shareEdition==='run'&&Array.isArray(state.runs)?state.runs[0]:null;
+    ctx.fillText('REP CULTURE · '+(shareEdition==='run'?'RUN':shareEdition==='athletics'?'ATHLETICS':'LIFT'), 102, 146);
 
     ctx.fillStyle = '#f5f2eb';
     ctx.font = '700 54px -apple-system, BlinkMacSystemFont, sans-serif';
     const latest = state.history[0];
-    ctx.fillText(latest ? latest.dayName : state.split.name, 102, 232,516);
+    ctx.fillText(shareEdition==='run'?(run?.mode||'No run recorded'):(latest?.dayName||'No workout recorded'), 102, 232,516);
 
     ctx.fillStyle = 'rgba(200,205,214,0.75)';
     ctx.font = '500 24px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillText(`${shareName?state.profile.name+'  ·  ':''}${latest ? formatDateShort(latest.date) : todayISO()}`, 102, 276);
+    ctx.fillText(`${shareName?state.profile.name+'  ·  ':''}${shareEdition==='run'?(run?formatDateShort(run.date):''):(latest?formatDateShort(latest.date):'')}`, 102, 276);
 
     // 2x2 stat grid
-    const stats = [
-      { label: 'STREAK', value: `${currentStreak} DAYS` },
-      { label: 'LEVEL', value: `LVL ${level}` },
-      { label: 'LATEST VOL', value: latest ? `${Math.round(kgToDisplay(latest.volumeKg, state.profile.unit))} ${state.profile.unit}` : '0' },
-      { label: 'TOTAL PRs', value: `${totalPRs}` }
-    ];
+    const pace=run?.metres>0?Math.round(run.seconds/(run.metres/1000)):null;
+    const stats = shareEdition==='run'?[{label:'DISTANCE',value:run&&run.mode!=='Treadmill'?(run.metres/1000).toFixed(2)+' km':'—'},{label:'DURATION',value:run?formatTimer(run.seconds):'—'},{label:'PACE / KM',value:pace===null?'—':formatTimer(pace)},{label:'ACTIVITY',value:run?'COMPLETE':'—'}]:[{label:'SETS',value:latest?String(latest.totalSets):'—'},{label:'DURATION',value:latest?latest.durationMin+' min':'—'}, {label:shareEdition==='athletics'?'REPETITIONS':'VOLUME',value:latest?(shareEdition==='athletics'?String(latest.exercises.reduce((n,e)=>n+e.sets.reduce((m,t)=>m+(t.done?t.reps:0),0),0)):Math.round(kgToDisplay(latest.volumeKg,state.profile.unit))+' '+state.profile.unit):'—'},{label:'PRs',value:latest?String(latest.prs):'—'}];
     stats.forEach((st, idx) => {
       const col = idx % 2;
       const row = Math.floor(idx / 2);
@@ -1836,9 +1835,11 @@ export default function App() {
 
       ctx.fillStyle = '#f5f2eb';
       ctx.font = '700 38px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.fillText(st.value, sx + 26, sy + 100);
+      ctx.fillText(st.value, sx + 26, sy + 100,196);
     });
 
+    if(run&&shareRoute&&Array.isArray(run.points)&&run.points.length>12){const n=Math.ceil(run.points.length*.2),pts=run.points.slice(n,-n);const xs=pts.map(p=>p.lon),ys=pts.map(p=>p.lat),loX=Math.min(...xs),loY=Math.min(...ys),w=Math.max(.00001,Math.max(...xs)-loX),h=Math.max(.00001,Math.max(...ys)-loY);ctx.beginPath();pts.forEach((p,i)=>{const x=120+480*(p.lon-loX)/w,y=760-80*(p.lat-loY)/h;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle='#c6ff2e';ctx.lineWidth=4;ctx.stroke();}
+    if(!run){
     // XP progress bar
     ctx.fillStyle = 'rgba(200,205,214,0.7)';
     ctx.font = '600 20px -apple-system, BlinkMacSystemFont, sans-serif';
@@ -1852,6 +1853,7 @@ export default function App() {
     ctx.fillStyle = '#f5f2eb';
     ctx.fill();
 
+    }
     ctx.fillStyle = 'rgba(200,205,214,0.55)';
     ctx.font = '500 18px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.fillText('More than a workout.', 102, 788);
@@ -1862,7 +1864,7 @@ export default function App() {
     if (showShareModal) {
       const t=setTimeout(drawShareCard,60);return()=>clearTimeout(t);
     }
-  }, [showShareModal, state.streak, state.xp, state.history.length, state.profile.unit,sharePhoto,shareDim,shareFormat,shareName,shareTransparent]);
+  }, [showShareModal, state.streak, state.xp, state.history.length, state.profile.unit,sharePhoto,shareDim,shareFormat,shareName,shareTransparent,shareEdition,shareRoute,state.runs]);
 
   const downloadShareCard = async () => {
     const canvas = shareCanvasRef.current;
@@ -3454,6 +3456,8 @@ export default function App() {
             className="w-full rounded-2xl border border-white/15"
             style={{ aspectRatio: shareFormat==='story'?'9 / 16':shareFormat==='square'?'1 / 1':'4 / 5' }}
           />
+          <label className="block text-sm">Card edition <select value={shareEdition} onChange={e=>{setShareEdition(e.target.value);setShareRoute(false)}}><option value="lift">LIFT</option><option value="run">RUN</option><option value="athletics">ATHLETICS</option></select></label>
+          {shareEdition==='run'&&<label className="block text-sm"><input type="checkbox" checked={shareRoute} onChange={e=>setShareRoute(e.target.checked)}/> Share cropped route trace (may reveal location)</label>}
           <label className="block text-sm">Photo background<input className="block w-full mt-2" type="file" accept="image/*" onChange={pickSharePhoto}/></label>
           {shareError&&<p role="alert">{shareError}</p>}
           {sharePhoto&&<><button className="glass-soft rounded-xl p-2" onClick={()=>setSharePhoto(null)}>Remove photo</button><label className="block text-sm">Darkness <input type="range" min="0" max="85" value={shareDim} onChange={e=>setShareDim(Number(e.target.value))}/></label></>}
