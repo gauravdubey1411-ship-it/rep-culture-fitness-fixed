@@ -206,3 +206,15 @@ body,
 .animate-sheet {
   animation: rcSheetUp 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* REP CULTURE 2.0 */
+:root {
+  --pearl-canvas:linear-gradient(155deg,#F6F7FA,#EAEEF5);
+  --pearl-glass:rgba(255,255,255,.72);
+  --pearl-border:1px solid rgba(255,255,255,.85);
+  --pearl-shadow:0 8px 24px rgba(15,23,42,.06);
+  --pearl-text:#141821;
+  --pearl-sub:#5C6575;
+  --emerald:#27D98B;
+  --cyan:#2EC5E8;
+}

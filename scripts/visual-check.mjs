@@ -44,11 +44,12 @@ try{
  await page.locator('.precision-continue').click();await page.screenshot({path:'visual-evidence/02b-goals.png',fullPage:true});await page.locator('.precision-continue').click();await page.screenshot({path:'visual-evidence/02c-lifestyle.png',fullPage:true});await page.locator('.precision-continue').click();
  await page.locator('.cinematic-shell').waitFor();await page.locator('.cinematic-mission').waitFor();
  await page.locator('.reference-daily-hero').waitFor();
+ const openCoach=async()=>{await page.getByRole('button',{name:'Open menu',exact:true}).click();const drawer=page.getByRole('dialog',{name:'Navigation'});assert.equal(await drawer.locator('button').count(),15);await page.screenshot({path:'visual-evidence/Drawer.png'});await drawer.getByRole('button',{name:'REP AI',exact:true}).click();await drawer.waitFor({state:'hidden'})};
  const dock=page.locator('.reference-floating-dock');
- assert.equal(await dock.getByRole('button').count(),6,'All six routes must remain in the floating dock');
+ assert.equal(await dock.getByRole('button').count(),5,'Five core routes in the dock');
  const dockBox=await dock.boundingBox();
  assert.ok(dockBox&&dockBox.width>=350&&dockBox.width<=356&&dockBox.height>=63&&dockBox.height<=66,'Compact floating capsule dimensions');
- for(const name of ['Today','Train','Run','Fuel','REP AI','Progress'])assert.equal(await dock.getByRole('button',{name,exact:true}).count(),1,'Missing dock destination '+name);
+ for(const name of ['Home','Train','Run','Fuel','Progress'])assert.equal(await dock.getByRole('button',{name,exact:true}).count(),1,'Missing dock destination '+name);
  await page.screenshot({path:'visual-evidence/03a-floating-dock.png',fullPage:false});
 
  assert.equal(await page.locator('.reference-daily-hero .reference-dial').count(),1,'Missing readiness ring');
@@ -186,7 +187,7 @@ try{
  await page.getByRole('button',{name:'Treadmill',exact:true}).waitFor();
  await page.locator('section').filter({has:page.getByRole('heading',{name:'Run. Track. Improve.'})}).getByRole('button',{name:'Close',exact:true}).click();
  for(const [tab,file] of [['Train','04-workout'],['REP AI','05-coach'],['Run','06-run'],['Fuel','06c-fuel'],['Progress','07-progress']]){
-   await page.locator('nav').getByRole('button',{name:tab,exact:true}).click();
+   if(tab==='REP AI')await openCoach();else await page.locator('nav').getByRole('button',{name:tab,exact:true}).click();
    await page.waitForTimeout(250);await page.screenshot({path:'visual-evidence/'+file+'.png',fullPage:true});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'Horizontal overflow '+tab)
  }
@@ -195,7 +196,7 @@ try{
  await page.locator('.rep-range').getByRole('button',{name:'Month'}).click();
  assert.equal(await page.locator('.rep-histogram>div').count(),6);
  for(const [width,height] of [[320,640],[360,800],[430,932]]){await page.setViewportSize({width,height});for(const tab of ['Run','Train','Fuel','Progress']){await page.locator('nav').getByRole('button',{name:tab,exact:true}).click();await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,`Horizontal overflow ${width} ${tab}`);await page.screenshot({path:`visual-evidence/${width}-${tab}.png`,fullPage:true});}}
- await dock.getByRole('button',{name:'REP AI',exact:true}).click();
+ await openCoach();
  await page.getByRole('button',{name:'Build My Split'}).click();
  await page.locator('[data-template]').first().waitFor();
  await page.locator('[data-template]').first().scrollIntoViewIfNeeded();
@@ -216,7 +217,13 @@ try{
  await page.getByRole('button',{name:'Open menu',exact:true}).click();
  await page.getByRole('button',{name:'Close menu',exact:true}).click();
  await page.locator('.prism-menu-overlay').waitFor({state:'hidden'});
- await dock.getByRole('button',{name:'Today',exact:true}).click();
+ await dock.getByRole('button',{name:'Train',exact:true}).click();
+ await page.getByRole('button',{name:'Start Timer',exact:true}).click({timeout:8000});
+ await page.waitForTimeout(1100);
+ page.once('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Discard workout',exact:true}).click({timeout:8000});
+ await page.getByRole('button',{name:'Start Timer',exact:true}).waitFor({timeout:8000});
+ await dock.getByRole('button',{name:'Home',exact:true}).click();
  await page.locator('.approved-dashboard').waitFor();
  assert.deepEqual(errors,[],'Uncaught errors');
  console.log('Packaged web UI smoke test passed: onboarding completed and all primary routes rendered. Screenshots attached separately.');
