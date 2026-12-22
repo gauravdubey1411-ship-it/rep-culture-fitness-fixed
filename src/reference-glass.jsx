@@ -139,7 +139,7 @@ export function PeriodReview({coach,check,history=[],entries={},hydration={},mea
  const count=workouts.filter(d=>d>=first).length,previous=workouts.length-count;
  const days=readinessHistory(entries,range,end);
  const scores=days.map(d=>d.score).filter(v=>v!==null);
- const water=days.map(d=>hydration[d.key]).filter(v=>Number.isFinite(v));
+ const water=days.map(d=>hydration[d.key]).filter(v=>Number.isFinite(v)&&v>0);
  const kcal=new Map();
  for(const meal of meals)if(meal.date>=first&&meal.date<=date&&Number.isFinite(Number(meal.calories)))kcal.set(meal.date,(kcal.get(meal.date)||0)+Number(meal.calories));
  const average=a=>a.length?Math.round(a.reduce((sum,v)=>sum+v,0)/a.length).toLocaleString():'—';

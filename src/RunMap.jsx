@@ -171,7 +171,7 @@ export default function RunMap({
           [bounds[0], bounds[1]],
           [bounds[2], bounds[3]],
         ],
-        { padding: 40, maxZoom: 17, duration: 0 },
+        { padding: {top:28,bottom:Math.min(92,Math.floor(map.getContainer().clientHeight*.49)),left:40,right:52}, maxZoom: 18, duration: 0 },
       );
     } else if (follow.current) {
       map.jumpTo({ center: coord(p), zoom: v.centered ? map.getZoom() : 16 });

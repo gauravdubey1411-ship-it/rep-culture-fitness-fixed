@@ -636,3 +636,12 @@ html[data-finish]:not([data-finish=oled]) #root#root {
  & .prism-menu.glass-panel-strong{background:rgba(246,247,250,.88)!important;backdrop-filter:blur(28px)!important;border-right:1px solid #14182114!important}
  & .prism-menu-title button.prism-icon,& .prism-header .prism-icon{background:var(--pearl-glass)!important;border:var(--pearl-border)!important;border-radius:50%!important}
 }
+
+html[data-finish] #root#root .reference-shell .approved-dashboard .approved-quick-grid>button{
+ background:var(--card)!important;border:1px solid var(--edge)!important;box-shadow:var(--pearl-shadow)!important;backdrop-filter:blur(22px);color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important;min-height:68px;padding:7px 0;font-size:clamp(11px,2.8vw,14px)}
+html[data-finish] #root#root .reference-shell .approved-dashboard .approved-quick-grid>button :is(span,svg){color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important}
+html[data-finish] #root#root .reference-shell .approved-dashboard .cinematic-mission .precision-ready{background:#101820cc!important;color:#fff!important}
+html[data-finish] #root#root .reference-shell .reference-floating-nav .reference-floating-dock{overflow:hidden!important;clip-path:inset(0 round 999px)}
+html[data-finish] #root#root .reference-shell .rc-photo{background-position:50% 0%;background-size:auto 100%;background-color:#12181d}
+html[data-finish] #root#root .reference-shell .rc-photo:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#12181d 0%,transparent 28%,transparent 74%,#12181d 100%)}
+html[data-finish] #root#root .reference-shell .prism-menu-overlay{background:rgba(20,24,33,.18)!important}
