@@ -183,7 +183,11 @@ try{
   await studio.getByRole('button',{name,exact:true}).click();
   assert.equal(await studio.locator('canvas').evaluate(c=>c.height),h);
  }
+ assert.equal(await studio.locator('input[type=checkbox]:checked').count(),0);
  await page.screenshot({path:'visual-evidence/Social.png'});
+ const [download]=await Promise.all([page.waitForEvent('download',{timeout:8000}),studio.getByRole('button',{name:'Save PNG'}).click()]);
+ assert.equal(download.suggestedFilename(),'REP-CULTURE.png');
+ await download.saveAs('visual-evidence/CardExport.png');
  await page.locator('.rep-modal-backdrop').getByRole('button',{name:'Close modal',exact:true}).click();
  await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
  await page.getByRole('button',{name:'Cycle',exact:true}).click();
@@ -250,7 +254,9 @@ try{
  await page.locator('.rc-studio').getByRole('button',{name:'3D',exact:true}).click();
  await page.locator('.rc-entry button').first().click();
  await page.locator('.rc-form canvas').waitFor({timeout:9000});
- await page.waitForTimeout(400);await page.screenshot({path:'visual-evidence/Exercise.png'});
+ await page.locator('.rc-form canvas').scrollIntoViewIfNeeded();
+ assert.ok(await page.locator('.rc-form canvas').evaluate(c=>c.getBoundingClientRect().right<=innerWidth&&c.clientWidth>180));
+ await page.waitForTimeout(800);await page.screenshot({path:'visual-evidence/Exercise.png'});
  await library.click();
  await page.getByRole('button',{name:'Start Timer',exact:true}).click({timeout:8000});
  await page.waitForTimeout(1100);

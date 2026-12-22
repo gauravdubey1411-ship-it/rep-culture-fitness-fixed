@@ -7,9 +7,9 @@ function Choices({items,current,change}){
  return <div className="rc-segs">{items.map(x=><button key={x} aria-pressed={current===x} onClick={()=>change(x)}>{x}</button>)}</div>
 }
 export default function CardStudio({state,initial,timer,convert,report}){
- const [type,T]=useState(initial==='run'?'Run':'Lift'),[size,S]=useState('Portrait'),[style,F]=useState('Pearl'),[name,N]=useState(false),[route,R]=useState(false),[radius,D]=useState(500),[index,I]=useState(0),[photo,P]=useState(null),[dim,L]=useState(65),[msg,M]=useState(''),[busy,B]=useState(false)
+ const [type,T]=useState(initial==='run'?'Run':'Lift'),[size,S]=useState('Portrait'),[style,F]=useState('Pearl'),[name,N]=useState(false),[route,R]=useState(false),[radius,D]=useState(500),[finishRadius,H]=useState(500),[index,I]=useState(0),[photo,P]=useState(null),[dim,L]=useState(65),[msg,M]=useState(''),[busy,B]=useState(false)
  const canvas=useRef(),input=useRef(),run=type==='Run',records=(run?state.runs||[]:state.history||[]).filter(x=>!String(x.id).startsWith('seed_')),item=records[index],h={Story:1920,Portrait:1350,Square:1080}[size]
- const points=route&&run&&item?.points?.length?privateRoute(item.points,radius,radius):[]
+ const points=route&&run&&item?.points?.length?privateRoute(item.points,radius,finishRadius):[]
  useLayoutEffect(()=>{
  if(!item)return
  const c=canvas.current.getContext('2d'),dark=style!=='Pearl'||!!photo,fg=dark?'#fff':'#111c26',accent=dark?'#90ffca':'#007460'
@@ -77,7 +77,7 @@ export default function CardStudio({state,initial,timer,convert,report}){
  {photo&&<label>Shade<input type="range" min="20" max="90" value={dim} onChange={e=>L(+e.target.value)}/><button onClick={()=>P(null)}>Remove</button></label>}
  <label>Show my name<input type="checkbox" checked={name} onChange={e=>N(e.target.checked)}/></label>
  {run&&!!item.points?.length&&<label>Show route<input type="checkbox" checked={route} onChange={e=>R(e.target.checked)}/></label>}
- {route&&<><small>Hide both endpoints within {radius} m{points.length<2?' · Route too short to display':''}</small><Choices items={[200,500,1000]} current={radius} change={D}/></>}
+ {route&&<><small>Hide near start · {radius} m</small><Choices items={[200,500,1000]} current={radius} change={D}/><small>Hide near finish · {finishRadius} m</small><Choices items={[200,500,1000]} current={finishRadius} change={H}/><small>{points.length<2?'Route too short to display':'Route shape may still reveal your location.'}</small></>}
  <div className="rc-segs"><button disabled={busy} onClick={()=>exportCard(true)}><Download size={18}/>Save PNG</button><button disabled={busy} aria-pressed="true" onClick={()=>exportCard(false)}><Share2 size={18}/>Share</button></div>
  <small role="status">{msg}</small></>}
  </div>

@@ -13,7 +13,7 @@ function Motion({id}){
  import('three').then(T=>{
  if(disposed)return
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1.3,1.3,1.22,-1.22,.1,20),renderer=new T.WebGLRenderer({antialias:true})
- renderer.setSize(720,676);renderer.setClearColor(0x111c29);host.current.appendChild(renderer.domElement)
+ renderer.setSize(720,676,false);renderer.setClearColor(0x111c29);host.current.appendChild(renderer.domElement)
  cam.position.set(0,1.48,5);cam.lookAt(0,1,0)
  const light=new T.DirectionalLight(0xffffff,3);light.position.set(2,4,4);scene.add(light,new T.HemisphereLight(0xeeffff,0x7687ae,1.9))
  const rig=new T.Group();scene.add(rig)

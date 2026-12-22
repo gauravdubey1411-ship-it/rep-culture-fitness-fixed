@@ -87,4 +87,4 @@ html[data-finish] #root#root .rc-segs button[aria-pressed=true]{background:var(-
 #root .rc-entry button:last-child{width:44px}
 #root .rc-entry i{width:56px;height:60px;flex:none;background-size:201% 201%;border-radius:16px}
 #root .rc-form{touch-action:pan-y}
-#root .rc-form canvas{width:100%;border-radius:20px}
+#root .rc-form canvas{display:block;width:100%!important;height:auto!important;max-width:100%;aspect-ratio:720/676;border-radius:20px}
