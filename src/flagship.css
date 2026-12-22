@@ -42,3 +42,19 @@ html[data-finish] #root#root .hd-column button[aria-pressed=true] i{background:v
  html[data-prism-motion=full] .reference-dial-progress{transition:stroke-dashoffset .48s ease-out}
 }
 @keyframes hd-rise{from{transform:scaleY(.05);opacity:.2}}
+
+html[data-finish] #root#root#root .reference-shell .rep-profile-hero.rc-athlete{
+ background:#101416!important;color:#fff!important;box-shadow:0 12px 34px #1112!important
+}
+html[data-finish] #root#root#root .rep-profile-hero.rc-athlete .rc-metrics{
+ background:linear-gradient(120deg,#ffffff20,#ffffff0c)!important;border:1px solid #ffffff36!important;gap:8px;flex-wrap:wrap
+}
+html[data-finish] #root#root#root .pearl-report .hd-column button[aria-pressed=false]{
+ background:transparent!important;color:var(--sub)!important;border:0!important;box-shadow:none!important
+}
+html[data-finish] #root#root#root .pearl-report .rep-histogram{background:repeating-linear-gradient(to top,transparent 0 29px,var(--edge) 29px 30px);gap:3px}
+html[data-finish] #root#root#root .pearl-report .hd-column button{width:100%;min-width:0;padding:2px 0!important;border-radius:12px;font-variant-numeric:tabular-nums}
+html[data-finish] #root#root#root .pearl-report .hd-column button[aria-pressed=true]{background:var(--quiet)!important;border:1px solid var(--edge)!important}
+html[data-finish] #root#root#root .hd-column small{font-size:clamp(9px,2.5vw,12px)!important;white-space:nowrap}
+html[data-finish] #root#root#root .hd-track input[type=range]{background:transparent!important;box-shadow:none!important;padding:0 6px!important}
+@media(prefers-reduced-motion:reduce){html[data-finish] #root#root#root .reference-floating-dock .reference-dock-lens{transition:none!important}}

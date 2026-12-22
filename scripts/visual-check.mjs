@@ -203,6 +203,11 @@ try{
  assert.equal(await page.locator('.rep-histogram>div').count(),6);
  await page.locator('.hd-column button').last().click({timeout:8000});
  await page.locator('.hd-insight').waitFor({timeout:6000});
+ const emptyBar=page.locator('.hd-column button[aria-pressed=false]:has(i[hidden])').first();
+ assert.equal(await emptyBar.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+ const activeIcon=await dock.locator('button[aria-current=page]').boundingBox();
+ const highlight=await dock.locator('.reference-dock-lens').boundingBox();
+ assert.ok(Math.abs(activeIcon.x+activeIcon.width/2-highlight.x-highlight.width/2)<2,'Dock lens must align with progress');
  await page.screenshot({path:'visual-evidence/Period.png'});
  for(const [width,height] of [[320,640],[360,800],[430,932]]){await page.setViewportSize({width,height});for(const tab of ['Run','Train','Fuel','Progress']){await page.locator('nav').getByRole('button',{name:tab,exact:true}).click();await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,`Horizontal overflow ${width} ${tab}`);await page.screenshot({path:`visual-evidence/${width}-${tab}.png`,fullPage:true});}}
  await openCoach();
@@ -217,7 +222,7 @@ try{
  await page.getByRole('button',{name:'Edit Split',exact:true}).click();
  await page.locator('.prism-studio').waitFor();
  await page.getByRole('button',{name:'Close modal',exact:true}).click();
- await page.getByRole('button',{name:'Edit athlete profile'}).click();await page.locator('.rep-profile-hero').waitFor();await page.locator('.rep-live-settings').waitFor();await page.screenshot({path:'visual-evidence/08-settings.png',fullPage:true});
+ await page.getByRole('button',{name:'Edit athlete profile'}).click();await page.locator('.rep-profile-hero').waitFor();await page.locator('.rep-live-settings').waitFor();assert.equal(await page.locator('.rc-athlete').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 20, 22)');await page.screenshot({path:'visual-evidence/08-settings.png',fullPage:true});
  await page.getByRole('button',{name:'OLED',exact:true}).click();
  assert.equal(await page.locator('html').getAttribute('data-finish'),'oled');
  await page.screenshot({path:'visual-evidence/09-oled.png',fullPage:true});
