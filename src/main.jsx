@@ -1,4 +1,4 @@
-import '@fontsource-variable/manrope/latin.css';
+import '@fontsource-variable/manrope';
 import ControlAnnouncement from './control-center.jsx';
 
 
