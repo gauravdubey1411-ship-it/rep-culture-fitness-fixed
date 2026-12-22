@@ -148,6 +148,12 @@ export function PeriodReview({coach,check,history=[],entries={},hydration={},mea
   const from=days[Math.floor(i*range/bins)].key,to=days[Math.floor((i+1)*range/bins)-1].key;
   return {from,to,n:workouts.filter(d=>d>=from&&d<=to).length};
  });
+ const volume=buckets.map(b=>history.reduce((sum,w)=>{
+   if(String(w.id||'').startsWith('seed_')||!Number.isFinite(Date.parse(w.date)))return sum;
+   const d=key(new Date(w.date));if(d<b.from||d>b.to)return sum;
+   return sum+(w.exercises||[]).reduce((acc,e)=>acc+(e.sets||[]).filter(s=>s.done===true).reduce((n,s)=>n+Math.max(0,Number(s.weightKg)||0)*Math.max(0,Number(s.reps)||0),0),0);
+ },0));
+ const maximum=Math.max(1,...volume);
  const mean=a=>a.length?Math.round(a.reduce((s,v)=>s+v,0)/a.length):null;
  const last=mean(readinessHistory(entries,range*2,end).slice(0,range).map(d=>d.score).filter(v=>v!==null));
  const avg=mean(scores),delta=avg!==null&&last!==null?avg-last:null;
@@ -161,6 +167,8 @@ export function PeriodReview({coach,check,history=[],entries={},hydration={},mea
  const n=mean(days.filter(d=>d.key>=b.from&&d.key<=b.to&&d.score!==null).map(d=>d.score));
  return <div key={b.from} title={b.from+' – '+b.to}><small>{n??'–'}</small><i style={{height:n===null?0:Math.max(2,n*.9)+'px'}}/><small>{range===7?days[i].label.slice(0,1):new Date(b.from+'T12:00:00').toLocaleDateString('en',{[range===30?'day':'month']:range===30?'numeric':'narrow'})}</small></div>})}</div></div>
  <div className="report-grid">{[[Footprints,count,'Workouts'],[Droplets,average(water),'Avg water · ml'],[Clock,scores.length,'Check-ins'],[Plus,average([...kcal.values()]),'Avg kcal']].map(([Icon,v,l])=><div key={l}><Icon/><span><b>{v}</b><small>{l}</small></span></div>)}</div>
+ <section className="report-card rc-volume"><small>Training volume · kg × reps</small><h3>{Math.round(volume.reduce((a,b)=>a+b,0)).toLocaleString()} kg</h3>
+ {volume.some(v=>v>0)?<div className="rc-bars">{volume.map((v,i)=><div key={i} aria-label={buckets[i].from+' to '+buckets[i].to+' '+Math.round(v)+' kg'}><i style={{height:Math.round(86*v/maximum)+'px'}}/><small>{range===7?days[i].label[0]:new Date(buckets[i].from+'T12:00:00').toLocaleDateString('en',{[range===30?'day':'month']:range===30?'numeric':'narrow'})}</small></div>)}</div>:<p>Complete weighted sets to see your trend.</p>}</section>
  <button className="report-coach" onClick={coach}><b>AI Coach ↗</b><p>{count} workouts this {label}. {previous?'You logged '+previous+' in the previous period.':'Ask about your next workout.'}</p></button>
  <small>Averages use logged days only.</small></section>
 }

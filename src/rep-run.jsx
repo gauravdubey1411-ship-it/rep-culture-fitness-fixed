@@ -1,4 +1,4 @@
-import {WeeklyRunArc,SlideStart} from './reference-glass.jsx';
+import {GlassDial,SlideStart} from './reference-glass.jsx';
 import React, { useEffect, useRef, useState } from "react";
 import { Geolocation } from "@capacitor/geolocation";
 import {
@@ -49,6 +49,7 @@ const clock = (s) => {
 export default function RunPanel({
   visible,
   weight,
+  weeklyGoal=3,
   name,
   runs = [],
   onSave,
@@ -471,6 +472,15 @@ export default function RunPanel({
     }
   const latest=points.at(-1), prior=points.length>1?points[points.length-2]:null;
   const recentSpeed=status==="running"&&latest&&prior&&!latest.segmentStart&&Date.now()-latest.t<10000&&latest.t>prior.t?distanceMetres(prior,latest)/((latest.t-prior.t)/1000)*3.6:0;
+  const today=new Date(), monday=new Date(today);
+  monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
+  const logged=runs.filter(x=>!String(x.id).startsWith('seed_')&&Number(x.seconds)>0&&Date.parse(x.date)<=today.getTime());
+  const week=logged.filter(x=>Date.parse(x.date)>=monday.getTime());
+  const weekDistance=week.reduce((s,x)=>s+(Number(x.metres)||0),0);
+  const movingSeconds=week.reduce((s,x)=>s+(x.metres>0?Number(x.seconds):0),0);
+  const weeks=new Set(logged.map(x=>{const d=new Date(x.date);return Math.floor((Date.UTC(monday.getFullYear(),monday.getMonth(),monday.getDate())-Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())+6*86400000)/604800000)}));
+  let streak=0;const offset=weeks.has(0)?0:1;while(weeks.has(streak+offset))streak++;
+  const runGoal=Math.max(1,Number(weeklyGoal)||3);
   const visibleRuns=runs.filter(x=>historyFilter==="All"||x.mode===historyFilter);
   const monthRuns=runs.filter(x=>{const d=new Date(x.date),n=new Date();return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()});
   const statusBox = (
@@ -519,7 +529,7 @@ export default function RunPanel({
     return (
       <section className="run-ui review">
         <p className="run-tag">REP RUN / {mode}</p>
-        <CheckCircle2 size={54} />
+        <strong>Run Summary</strong>
         <h2>Run Complete!</h2>
         <p>Great effort, {name || "Athlete"}.</p>
         {!indoor && map}
@@ -539,6 +549,7 @@ export default function RunPanel({
               : ""}
           </small>
         </div>
+        {history.length>0&&<section className="rc-previous"><h3>Previous sessions</h3>{history.slice(0,3).map(x=><details key={x.id}><summary><RouteThumbnail points={x.points||[]}/><span>{(x.metres/1000).toFixed(2)} km<small>{new Date(x.date).toLocaleDateString()} · {clock(x.seconds)}</small></span><ChevronRight/></summary><p>{x.metres?formatPace(x.metres,x.seconds)+' /km':'Indoor timer'} · {x.mode}</p></details>)}</section>}
         {!!splits.length && (
           <div className="run-card">
             <h3>Kilometre splits</h3>
@@ -578,8 +589,16 @@ export default function RunPanel({
         </button>
       )}
       {!active&&statusBox}
-      {!active && <div className="run-hero-art" aria-hidden="true"><SceneImage scene="sprint" allowFallback={true}/><div><strong>REP RUN</strong><small>Track. Improve. Outrun.</small></div></div>}
-      {!active&&<WeeklyRunArc runs={runs}/>}
+      {!active&&<section className="rc-preflight">
+        <div className="rc-photo"><SceneImage scene="sprint" allowFallback/>
+         <button className="rc-sport" onClick={()=>document.querySelector('.run-home .sports')?.scrollIntoView({block:'center',behavior:'smooth'})}>{mode} ⌄</button>
+         <div className="rc-ready"><div>Ready to move,<h2>{String(name||'Athlete').split(' ')[0]}</h2><small>{week.length} / {runGoal} weekly activities</small></div>
+          <GlassDial label="THIS WEEK" display={Math.round(week.length*100/runGoal)+'%'} max={runGoal} value={week.length}/></div>
+        </div>
+        <div className="rc-streak"><div><small>WEEKLY STREAK</small><br/><b>{streak}</b> {streak===1?'week':'weeks'} in a row</div><Activity/></div>
+        <div className="rc-trio"><div><Footprints/><b>{(weekDistance/1000).toFixed(2)}</b>km this week</div><div><Activity/><b>{week.length}</b>activities</div><div><Zap/><b>{weekDistance?formatPace(weekDistance,movingSeconds):'—'}</b>avg pace /km</div></div>
+        <SlideStart onStart={start} disabled={locked||reconciling} label="SLIDE TO START"/>
+      </section>}
       {map}
       <div className="run-sheet">
         <button
@@ -603,7 +622,7 @@ export default function RunPanel({
         >
           <i />
         </button>
-        {active && <><div className="distance">{indoor?clock(seconds):<>{km.toFixed(2)} <small>km</small></>}</div>{stats}<button className="run-pill live-stats-toggle" onClick={()=>setLiveStats(v=>!v)}>{liveStats?"Hide live stats":"Live stats"} <ChevronRight size={16}/></button>{liveStats&&<div className="live-detail"><div className="run-stats"><div><strong>{recentSpeed>0?formatPace(1000,3600/recentSpeed):"—"}</strong><small>Current pace /km</small></div><div><strong>{pace}</strong><small>Average pace /km</small></div><div><strong>{recentSpeed>0?recentSpeed.toFixed(1):"—"}</strong><small>Current km/h</small></div></div><h3>Kilometre splits</h3>{splits.length?splits.map((t,i)=><div className="split" key={i}>{i+1} km <span>{formatPace(1000,t)}</span></div>):<small>Complete one kilometre to see your first split.</small>}</div>}</>}
+        {active && <><div className="rc-live-clock">{clock(seconds)}</div>{!indoor&&<div className="rc-live-grid">{[[km.toFixed(2)+' km','Distance'],[recentSpeed>0?formatPace(1000,3600/recentSpeed):'—','Current pace /km'],[pace,'Avg pace /km'],[speed?speed.toFixed(1):'—','Avg km/h']].map(([n,l])=><div key={l}><strong>{n}</strong><small>{l}</small></div>)}</div>}<button className="run-pill live-stats-toggle" onClick={()=>setLiveStats(v=>!v)}>{liveStats?"Hide live stats":"Live stats"} <ChevronRight size={16}/></button>{liveStats&&<div className="live-detail"><div className="run-stats"><div><strong>{recentSpeed>0?formatPace(1000,3600/recentSpeed):"—"}</strong><small>Current pace /km</small></div><div><strong>{pace}</strong><small>Average pace /km</small></div><div><strong>{recentSpeed>0?recentSpeed.toFixed(1):"—"}</strong><small>Current km/h</small></div></div><h3>Kilometre splits</h3>{splits.length?splits.map((t,i)=><div className="split" key={i}>{i+1} km <span>{formatPace(1000,t)}</span></div>):<small>Complete one kilometre to see your first split.</small>}</div>}</>}
         {!active && !compact && (
           <>
             <div className="sports">
@@ -713,7 +732,7 @@ export default function RunPanel({
               {locked ? <Unlock /> : <Lock />}
             </button>
           )}
-          {!active?<SlideStart onStart={start} disabled={locked || reconciling || status==="starting"} label="SLIDE TO START"/>:(
+          {!active?null:(
 <button
             className="run-start"
             disabled={locked || reconciling || status === "starting"}

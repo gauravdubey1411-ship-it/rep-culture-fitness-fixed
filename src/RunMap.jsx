@@ -81,7 +81,7 @@ export default function RunMap({
           map.addSource("accuracy", { type: "geojson", data: empty() });
           map.addLayer({ id: "accuracy-fill", type: "fill", source: "accuracy", paint: { "fill-color": "#c6ff2e", "fill-opacity": 0.12 } });
           map.addLayer({ id: "accuracy-edge", type: "line", source: "accuracy", paint: { "line-color": "#c6ff2e", "line-opacity": 0.5, "line-width": 1 } });
-          map.addSource("activity", {
+          map.addSource("activity", {lineMetrics:true,
             type: "geojson",
             data: { type: "FeatureCollection", features: [] },
           });
@@ -95,7 +95,7 @@ export default function RunMap({
               source: "activity",
               layout: { "line-cap": "round", "line-join": "round" },
               paint: {
-                "line-color": "#c6ff2e",
+                "line-gradient": ["interpolate",["linear"],["line-progress"],0,"#12e7ff",0.46,"#24ff99",0.8,"#ccff48",1,"#ffda39"],
                 "line-width": width,
                 "line-blur": blur,
                 "line-opacity": opacity,

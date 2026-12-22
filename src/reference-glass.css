@@ -434,3 +434,84 @@ html[data-finish] #root#root .run-ui header button,html[data-finish] #root#root 
 html[data-finish] #root#root .cinematic-mission :is(.btn-accent,button:not(.glass-soft)){background:#fff!important;color:#161616!important}
 html[data-finish] #root#root .cinematic-mission button *{color:inherit!important}
 html[data-finish] #root#root .rep-topic-grid button{color:var(--ink)!important}
+
+html[data-finish] #root#root .reference-shell .reference-floating-nav{width:min(390px,calc(100% - clamp(24px,9vw,42px)))!important;bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;view-transition-name:repdock}
+html[data-finish] #root#root .reference-shell .reference-floating-nav .reference-floating-dock{
+ --lens:clamp(42px,12.7vw,54px);height:clamp(56px,16.5vw,70px)!important;padding:6px!important;
+ background:linear-gradient(155deg,#ffffff38,transparent 44%,#ffffff12),rgba(28,30,33,.74)!important;
+ border:1px solid #ffffff80!important;border-radius:999px!important;box-shadow:inset 0 1px 2px #fff8,inset 0 -2px 5px #ffffff26,0 8px 24px #0004!important;
+ backdrop-filter:blur(23px) saturate(125%)!important;-webkit-backdrop-filter:blur(23px) saturate(125%)!important}
+html[data-finish] #root#root .reference-shell .reference-floating-dock .reference-dock-lens{left:6px;width:calc((100% - 12px)/6);background:none!important;transition:transform .44s cubic-bezier(.2,.86,.23,1.12),opacity .2s}
+html[data-finish] #root#root .reference-shell .reference-floating-dock .reference-dock-lens:after{width:var(--lens);height:var(--lens);background:radial-gradient(circle at 35% 18%,white,#f4f3f6 50%,#d7d9df)!important;box-shadow:inset 0 2px 3px white,0 3px 9px #0004!important;border:1px solid #fff9}
+html[data-finish] #root#root .reference-shell .reference-floating-dock button.reference-dock-item{height:max(44px,var(--lens));color:#fff!important;background:transparent!important}
+html[data-finish] #root#root .reference-shell .reference-floating-dock button.reference-dock-item svg{width:clamp(22px,6.1vw,27px);height:clamp(22px,6.1vw,27px);stroke-width:1.85}
+html[data-finish] #root#root .reference-shell .reference-floating-dock button.reference-dock-item[aria-current=page] svg{color:#141619!important;stroke-width:2.3}
+html[data-finish] #root#root .rc-athlete,html[data-finish] #root#root .rc-preflight{isolation:isolate;position:relative;overflow:hidden;color:white!important;text-align:left;border-radius:30px;padding:16px;background:#101416!important;box-shadow:0 12px 32px #0002}
+.rc-photo,.rc-cover{position:absolute;inset:0;width:100%;height:330px;object-fit:cover;object-position:64% center;z-index:-1}
+.rc-photo{position:relative;z-index:auto;margin:-16px -16px 0;width:calc(100% + 32px);height:clamp(295px,41dvh,418px)}
+.rc-photo img{width:100%;height:100%;position:absolute;object-fit:cover;object-position:72% center}
+.rc-photo:after,.rc-athlete:before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#101416 0%,#10141655 55%,transparent 95%);pointer-events:none}
+.rc-athlete:before{height:331px;z-index:-1}.rc-athlete img.rc-cover{z-index:-2}
+.rc-ready,.rc-person,.rc-streak,.rc-metrics{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rc-ready{position:absolute;bottom:0;left:17px;right:14px;z-index:1;font-size:16px}
+.rc-ready>div:first-child{min-width:0;overflow-wrap:anywhere}
+html[data-finish] #root#root :is(.rc-ready,.rc-athlete) h2{font-size:clamp(27px,7.6vw,39px)!important;color:white!important;margin:3px 0;letter-spacing:-.045em;line-height:1.1;overflow-wrap:anywhere}
+html[data-finish] #root#root .rc-ready .reference-dial{width:39%;flex-shrink:0;color:#fff}
+html[data-finish] #root#root .rc-ready .reference-dial strong{font-size:clamp(20px,5vw,28px);color:white!important}
+html[data-finish] #root#root .rc-ready small{color:#efefef!important;font-size:11px}
+.rc-sport,.rc-person button{border-radius:40px;background:#1119;backdrop-filter:blur(15px);border:1px solid #fff5;padding:12px 16px;color:white}
+.rc-sport{position:absolute;z-index:2;left:15px;top:18px}
+.rc-person{margin-top:155px}.rc-person span{background:#fff;color:#161616;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;font-size:29px;box-shadow:0 0 0 4px #fff5}
+.rc-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:16px 0}
+.rc-trio>div,.rc-streak,.rc-goal,.rc-metrics{background:linear-gradient(135deg,#ffffff29,#ffffff0a);border:1px solid #fff3;border-radius:21px;padding:14px;box-shadow:inset 0 1px #ffffff26}
+.rc-trio>div{text-align:center;font-size:11px;padding:14px 2px;overflow-wrap:anywhere}
+.rc-trio svg{margin:auto;width:21px;color:#a2ffb8}
+.rc-trio b{display:block;font-size:clamp(17px,4.6vw,22px);font-variant-numeric:tabular-nums}
+.rc-streak b{font-size:38px;font-weight:520;margin-right:8px}.rc-streak small{letter-spacing:.15em;font-size:10px}
+.rc-goal progress{width:100%;height:9px;accent-color:#a2ffb8}.rc-goal p{font-size:13px}.rc-metrics{width:100%;margin-top:8px;flex-wrap:wrap;color:white}
+html[data-finish] #root#root .rc-preflight .reference-slide-wrap{width:100%;margin:4px 0}
+html[data-finish] #root#root .rc-preflight .reference-slide-wrap button{color:white!important}
+html[data-finish] #root#root .run-home .run-actions{display:none}
+.rc-live-clock{text-align:center;font-size:clamp(36px,10vw,55px);font-weight:500;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.rc-live-grid{display:grid;grid-template-columns:1fr 1fr;margin:10px 0;border-block:1px solid var(--edge)}
+.rc-live-grid>div{padding:12px 4px;text-align:center}.rc-live-grid strong{display:block;font-size:20px}.rc-live-grid>div:nth-child(odd){border-right:1px solid var(--edge)}
+.rc-live-grid small,.rc-previous small{display:block;font-size:12px}
+.rc-previous summary{display:flex;align-items:center;justify-content:space-between;padding:12px;background:var(--quiet);border-radius:20px;margin:7px 0;cursor:pointer}
+.rc-previous summary span{flex:1;margin-left:10px}
+html[data-finish] #root#root .reference-shell button[data-template]{position:relative;isolation:isolate;overflow:hidden;min-height:105px;color:white!important;padding:16px;background:#15191b!important;border-radius:24px;border:2px solid transparent!important}
+html[data-finish] #root#root .reference-shell button[data-template][aria-pressed=true]{border-color:#a2ffb8!important;box-shadow:0 0 13px #74d99e66!important}
+button[data-template] img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 37%;z-index:-2}
+button[data-template]:after{position:absolute;content:'';inset:0;z-index:-1;background:linear-gradient(95deg,#101418f5,#10141896 51%,transparent)}
+button[data-template]>div{max-width:75%}button[data-template]>div>div:first-of-type{font-size:18px;line-height:1.2}button[data-template]>span{background:#101418bd;padding:8px;border-radius:22px}
+html[data-finish] #root#root .rep-setting-row input[type=checkbox]{appearance:none!important;width:50px!important;height:30px!important;border-radius:24px;background:#93959b!important;flex-shrink:0;border:0;position:relative;transition:background .22s}
+html[data-finish] #root#root .rep-setting-row input[type=checkbox]:checked{background:#19bb68!important}
+.rep-setting-row input[type=checkbox]:after{position:absolute;content:'';width:24px;height:24px;left:3px;top:3px;background:white;border-radius:50%;box-shadow:0 2px 5px #0003;transition:transform .24s}
+.rep-setting-row input[type=checkbox]:checked:after{transform:translateX(20px)}
+
+@keyframes rc-arrive{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes rc-retire{from{opacity:1}to{opacity:0;transform:translateY(24px) scale(.97)}}
+@keyframes rc-open-brand{0%{opacity:0;transform:scale(.68) rotate(-14deg)}65%{opacity:1;transform:scale(1.06)}100%{transform:none}}
+@keyframes rc-fade{from{opacity:0}to{opacity:1}}
+@keyframes rc-away{to{opacity:0;transform:scale(1.035)}}
+@keyframes rc-side{from{transform:translateX(-102%)}to{transform:translateX(0)}}
+@media(prefers-reduced-motion:no-preference){
+html[data-prism-motion=full]::view-transition-old(root){animation:rc-away .19s ease both}
+html[data-prism-motion=full]::view-transition-new(root){animation:rc-arrive .32s .05s cubic-bezier(.18,.78,.23,1) both}
+html[data-prism-motion=full] .rc-enter .animate-sheet{animation:rc-arrive .32s both!important}
+html[data-prism-motion=full] .rc-exit .animate-sheet{animation:rc-retire .18s both!important}
+html[data-prism-motion=full] .rc-enter .prism-menu{animation:rc-side .28s cubic-bezier(.2,.8,.3,1) both!important}
+html[data-prism-motion=full] .rc-exit .prism-menu{animation:rc-side .18s reverse both!important}
+html[data-prism-motion=full] .rc-exit>:is(.rep-modal-backdrop,.prism-menu-overlay){animation:rc-fade .18s reverse both!important;pointer-events:none}
+html[data-prism-motion=full] .precision-splash{animation:rc-away .25s 1.1s both!important}
+html[data-prism-motion=full] .precision-intro-ring{animation:rc-open-brand .83s both!important}
+html[data-prism-motion=full] .precision-splash :is(h1,p){animation:rc-arrive .55s .3s both!important}
+html[data-prism-motion=full] :is(.rc-athlete,.rc-preflight,.run-ui.review,.run-ui.tracking .run-sheet,.approved-auth,.approved-onboarding,.reference-shell main.animate-enter){animation:rc-arrive .38s cubic-bezier(.16,.8,.23,1) both!important}
+}
+@media(prefers-reduced-motion:reduce){.reference-floating-dock *{transition:none!important}}
+html[data-finish] #root#root .rc-ready .reference-dial small{color:#fff!important;letter-spacing:0;font-size:9px}
+html[data-finish] #root#root .rc-preflight .reference-slide-start{background:linear-gradient(135deg,#ffffff36,#ffffff0a)!important}
+html[data-finish] #root#root .rc-preflight .reference-slide-knob{color:#111!important}
+html[data-finish] #root#root .run-home .sports button[aria-pressed=true]{background:#a2ffb8!important;color:#102116!important}
+html[data-finish] #root#root .rc-athlete .rc-person button{background:#1212129c!important;color:white!important}
+html[data-finish] #root#root .rep-setting-row{padding-block:12px;border-bottom:1px solid var(--edge)}
+.rc-volume{margin:12px 0}.rc-volume h3{font-size:23px}.rc-bars{display:flex;align-items:flex-end;gap:6px}.rc-bars div{flex:1;text-align:center}.rc-bars i{display:block;border-radius:8px;background:linear-gradient(#a2ffb8,#28b6b1,#95d6f5)}

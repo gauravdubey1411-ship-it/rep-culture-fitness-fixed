@@ -47,7 +47,7 @@ try{
  const dock=page.locator('.reference-floating-dock');
  assert.equal(await dock.getByRole('button').count(),6,'All six routes must remain in the floating dock');
  const dockBox=await dock.boundingBox();
- assert.ok(dockBox&&dockBox.width<=328.5&&dockBox.height>=54&&dockBox.height<=57,'Compact floating capsule dimensions');
+ assert.ok(dockBox&&dockBox.width>=350&&dockBox.width<=356&&dockBox.height>=63&&dockBox.height<=66,'Compact floating capsule dimensions');
  for(const name of ['Today','Train','Run','Fuel','REP AI','Progress'])assert.equal(await dock.getByRole('button',{name,exact:true}).count(),1,'Missing dock destination '+name);
  await page.screenshot({path:'visual-evidence/03a-floating-dock.png',fullPage:false});
 
@@ -170,11 +170,22 @@ try{
  await page.locator('.rep-range').getByRole('button',{name:'Month'}).click();
  assert.equal(await page.locator('.rep-histogram>div').count(),6);
  for(const [width,height] of [[320,640],[360,800],[430,932]]){await page.setViewportSize({width,height});for(const tab of ['Run','Train','Fuel','Progress']){await page.locator('nav').getByRole('button',{name:tab,exact:true}).click();await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,`Horizontal overflow ${width} ${tab}`);await page.screenshot({path:`visual-evidence/${width}-${tab}.png`,fullPage:true});}}
+ await dock.getByRole('button',{name:'REP AI',exact:true}).click();
+ await page.getByRole('button',{name:'Build My Split'}).click();
+ await page.locator('[data-template]').first().waitFor();
+ await page.locator('[data-template]').first().scrollIntoViewIfNeeded();
+ await page.screenshot({path:'visual-evidence/07b-templates.png'});
  await page.getByRole('button',{name:'Edit athlete profile'}).click();await page.locator('.rep-profile-hero').waitFor();await page.locator('.rep-live-settings').waitFor();await page.screenshot({path:'visual-evidence/08-settings.png',fullPage:true});
  await page.getByRole('button',{name:'OLED',exact:true}).click();
  assert.equal(await page.locator('html').getAttribute('data-finish'),'oled');
  await page.screenshot({path:'visual-evidence/09-oled.png',fullPage:true});
  await page.getByRole('button',{name:'Pearl',exact:true}).click();
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.getByRole('button',{name:'Open menu',exact:true}).click();
+ await page.getByRole('button',{name:'Close menu',exact:true}).click();
+ await page.locator('.prism-menu-overlay').waitFor({state:'hidden'});
+ await dock.getByRole('button',{name:'Today',exact:true}).click();
+ await page.locator('.approved-dashboard').waitFor();
  assert.deepEqual(errors,[],'Uncaught errors');
  console.log('Packaged web UI smoke test passed: onboarding completed and all primary routes rendered. Screenshots attached separately.');
 }finally{await browser?.close();server.kill()}
