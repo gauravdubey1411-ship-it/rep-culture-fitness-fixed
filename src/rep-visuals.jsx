@@ -12,7 +12,7 @@ export function AthleteProfileHero({profile,history,runs=[],onBody}){
  const target=Number(profile.trainingDaysPerWeek)||0;
  const bmi=profile.heightCm>0&&profile.bodyWeightKg>0?(profile.bodyWeightKg/(profile.heightCm/100)**2).toFixed(1):'—';
  return <section className="rep-profile-hero rc-athlete">
- <SceneImage scene="mobility" allowFallback className="rc-cover"/>
+ <div className="rc-cover" aria-hidden="true"/>
  <div className="rc-person"><span>{String(profile.name||'A').trim().charAt(0).toUpperCase()}</span><button onClick={()=>document.getElementById('edit-athlete')?.scrollIntoView({block:'center'})}>Edit profile ↗</button></div>
  <h2>{profile.name||'Athlete'}</h2>
  <div className="rc-trio"><div><b>{sessions.length}</b>Workouts</div><div><b>{(runs.reduce((s,r)=>s+(Number(r.metres)||0),0)/1000).toFixed(1)}</b>Distance km</div><div><b>{runs.length}</b>Activities</div></div>

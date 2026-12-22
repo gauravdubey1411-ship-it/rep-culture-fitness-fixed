@@ -175,6 +175,13 @@ try{
  await page.locator('[data-template]').first().waitFor();
  await page.locator('[data-template]').first().scrollIntoViewIfNeeded();
  await page.screenshot({path:'visual-evidence/07b-templates.png'});
+ await page.getByRole('button',{name:'Exercise Pool',exact:true}).click();
+ await page.getByLabel('Search exercises').fill('press');
+ await page.getByRole('button',{name:'Training Structure',exact:true}).click();
+ await page.locator('[data-template="arnold3"]').click();
+ await page.getByRole('button',{name:'Edit Split',exact:true}).click();
+ await page.locator('.prism-studio').waitFor();
+ await page.getByRole('button',{name:'Close modal',exact:true}).click();
  await page.getByRole('button',{name:'Edit athlete profile'}).click();await page.locator('.rep-profile-hero').waitFor();await page.locator('.rep-live-settings').waitFor();await page.screenshot({path:'visual-evidence/08-settings.png',fullPage:true});
  await page.getByRole('button',{name:'OLED',exact:true}).click();
  assert.equal(await page.locator('html').getAttribute('data-finish'),'oled');

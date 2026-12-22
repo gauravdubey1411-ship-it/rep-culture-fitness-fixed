@@ -582,15 +582,9 @@ export default function RunPanel({
           Close
         </button>
       </header>
-      {!indoor && (
-        <button className="gps" onClick={locate}>
-          {signal === "Waiting" ? "Enable GPS" : signal}
-          {r.gaps ? " · " + r.gaps + " gaps" : ""}
-        </button>
-      )}
-      {!active&&statusBox}
+
       {!active&&<section className="rc-preflight">
-        <div className="rc-photo"><SceneImage scene="sprint" allowFallback/>
+        <div className="rc-photo">
          <button className="rc-sport" onClick={()=>document.querySelector('.run-home .sports')?.scrollIntoView({block:'center',behavior:'smooth'})}>{mode} ⌄</button>
          <div className="rc-ready"><div>Ready to move,<h2>{String(name||'Athlete').split(' ')[0]}</h2><small>{week.length} / {runGoal} weekly activities</small></div>
           <GlassDial label="THIS WEEK" display={Math.round(week.length*100/runGoal)+'%'} max={runGoal} value={week.length}/></div>
@@ -599,6 +593,13 @@ export default function RunPanel({
         <div className="rc-trio"><div><Footprints/><b>{(weekDistance/1000).toFixed(2)}</b>km this week</div><div><Activity/><b>{week.length}</b>activities</div><div><Zap/><b>{weekDistance?formatPace(weekDistance,movingSeconds):'—'}</b>avg pace /km</div></div>
         <SlideStart onStart={start} disabled={locked||reconciling} label="SLIDE TO START"/>
       </section>}
+      {!indoor && (
+        <button className="gps" onClick={locate}>
+          {signal === "Waiting" ? "Enable GPS" : signal}
+          {r.gaps ? " · " + r.gaps + " gaps" : ""}
+        </button>
+      )}
+      {!active&&statusBox}
       {map}
       <div className="run-sheet">
         <button

@@ -1260,6 +1260,7 @@ function AthleteApp({account,storageKey}) {
     });
     return ()=>{live=false;sub.then(v=>v.remove())}
   },[tab,setTab]);
+  const [pendingSplit,setPendingSplit]=useState(null);
   const [checkOpen,setCheckOpen]=useState(false);
   const [menuOpen,setMenuOpen]=useState(false),[splash,setSplash]=useState(true),[calendarOpen,setCalendarOpen]=useState(false),[splitEditorOpen,setSplitEditorOpen]=useState(false);
   useEffect(()=>{const t=setTimeout(()=>setSplash(false),1350);return()=>clearTimeout(t)},[]);
@@ -2049,7 +2050,7 @@ function AthleteApp({account,storageKey}) {
 
         <BottomSheet open={checkOpen} title="Daily readiness" onClose={()=>setCheckOpen(false)}><ReadinessCheck key={localDay} entry={state.readinessEntries?.[localDay]} onTick={()=>feedback('selection',haptics)} onSave={entry=>{setState(p=>({...p,readinessEntries:{...p.readinessEntries,[localDay]:entry}}));setCheckOpen(false);feedback('success',haptics);showToast('Readiness check-in saved')}}/></BottomSheet>
         <BottomSheet variant="calendar" open={calendarOpen} title="Training calendar" onClose={()=>setCalendarOpen(false)}><TrainingCalendar onTick={()=>feedback("selection",haptics)} history={state.history} split={state.split} activeIndex={state.activeDayIndex} plan={state.calendarPlan||{}} onPlan={(d,entry)=>setState(p=>{let next={...p.calendarPlan};if(entry)next[d]=entry;else delete next[d];return {...p,calendarPlan:next}})} onSelectDay={id=>{if(sessionActive){showToast('Finish your active workout first');return}let idx=state.split.days.findIndex(d=>d.id===id);if(idx<0){showToast('That split day no longer exists');return}setState(p=>({...p,activeDayIndex:idx}));setCalendarOpen(false);setTab('workout')}}/></BottomSheet>
-        <BottomSheet open={splitEditorOpen} title="Custom split editor" onClose={()=>setSplitEditorOpen(false)}>{splitEditorOpen&&<SplitEditor split={state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
+        <BottomSheet open={splitEditorOpen} title="Edit Split" onClose={()=>{setPendingSplit(null);setSplitEditorOpen(false)}}>{splitEditorOpen&&<SplitEditor split={pendingSplit||state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setPendingSplit(null);setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
 
         <main className="rep-run-page" style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<RunPanel weeklyGoal={state.profile.trainingDaysPerWeek} visible={tab==="run"} weight={state.profile.bodyWeightKg} name={state.profile.name} draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShareRoute(false);setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>{setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}));void account.report('run')}} onClose={()=>{setShowRun(false);setTab("home")}}/>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
@@ -2539,7 +2540,9 @@ function AthleteApp({account,storageKey}) {
               </section>
             ) : (
               <section className="space-y-3.5">
-                {/* Adaptive split recommender */}
+                <TemplatePicker key={state.split.id} current={state.split} storageKey={storageKey} equipment={state.equipment} onEdit={draft=>{if(sessionActive){showToast('Finish your workout before editing');return}setPendingSplit(draft);setSplitEditorOpen(true)}} onApply={split=>{if(sessionActive){showToast('Finish your workout first');return}setState(p=>({...p,split,activeDayIndex:0}));showToast('Applied '+split.name)}}/>
+ <details className="glass-panel rounded-3xl p-4"><summary>Recommend a split</summary>
+ {/* Adaptive split recommender */}
                 <div className="glass-panel rounded-[24px] p-4 space-y-3">
                   <div className="flex items-center gap-2">
                     <div className="h-9 w-9 rounded-xl btn-accent flex items-center justify-center"><Sparkles className="w-4 h-4" /></div>
@@ -2597,47 +2600,7 @@ function AthleteApp({account,storageKey}) {
                   </div>}
                 </div>
 
-                {/* Split Presets */}
-                <div className="glass-panel rounded-[24px] p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-semibold">Split Editor</h3><button className="glass-soft px-3 py-2 rounded-xl text-xs" onClick={()=>setSplitEditorOpen(true)}>Customize</button>
-                    <span className="sr-only">
-                      Active: {state.split.name}
-                    </span>
-                  </div>
-                  <div className="space-y-2">
-                    {canonicalPresets.map(id=>SPLIT_PRESETS[id]).map((preset) => {
-                      const active = state.split.id === preset.id;
-                      return (
-                        <button
-                          key={preset.id} aria-pressed={active} data-template={preset.id}
-                          onClick={() => {
-                            if(sessionActive){showToast('Finish the current workout first');return;}
-                            if(preset.id==='custom'){setSplitEditorOpen(true);return;}
-                            setState((prev) => ({
-                              ...prev,
-                              activeDayIndex: 0,
-                              split: adaptEquipment(buildSplitFromPreset(preset.id),prev.equipment)
-                            }));
-                            showToast(`Applied ${preset.name}`);
-                          }}
-                          className={`w-full rounded-2xl p-3 text-left flex items-center justify-between transition ${
-                            active ? 'btn-accent' : 'glass-soft'
-                          }`}
-                        >
-                          <div>
-                            <SceneImage scene={['lift','identity','mobility','recovery','sprint'][canonicalPresets.indexOf(preset.id)%5]} allowFallback/>
-                            <div className="text-xs font-semibold">{preset.name}</div>
-                            <div className="text-[10px] opacity-75 mt-0.5">{preset.subtitle}</div>
-                          </div>
-                          <span className="text-[11px] font-semibold tabular-nums">{active?"✓":preset.daysPerWeek+"d/wk"}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Fractional Volume Cap Engine */}
+                </details>{/* Fractional Volume Cap Engine */}
                 <div className="glass-panel rounded-[24px] p-4">
                   <div className="flex items-center justify-between mb-2">
                     <div>
@@ -3515,4 +3478,27 @@ function MealBreakdown({meal,remaining}){
  <div style={{background:total?'conic-gradient(#ade4ae 0 '+pct[0]+'%,#f7dc77 0 '+(pct[0]+pct[1])+'%,#8ccce4 0)':'var(--quiet)'}}><strong>{meal.calories||'—'}<small>kcal</small></strong></div>
  <section>{data.map(([label,key,c,color],i)=><p key={key}><i style={{background:color}}/>{label}<b>{meal[key]===''?'—':grams[i]+' g'}</b><small>{total?Math.round(pct[i])+'%':'—'}</small></p>)}
  {Number.isFinite(remaining)&&<small>{Math.abs(left)} kcal {left<0?'above goal':'left today'} after logging</small>}</section></div>
+}
+
+function TemplatePicker({current,equipment,storageKey,onApply,onEdit}){
+ const ids=['ppl6','arnold3','ul4','custom',...canonicalPresets.filter(id=>!['ppl6','arnold3','ul4','custom'].includes(id))];
+ const cache=storageKey+':template-order';
+ const [order,reorder]=useState(()=>{try{const saved=JSON.parse(localStorage.getItem(cache));if(Array.isArray(saved))return [...new Set([...saved.filter(id=>ids.includes(id)),...ids])]}catch{}return ids});
+ const [selected,select]=useState(current.id),[pool,toggle]=useState(false),[search,query]=useState(''),[all,more]=useState(false),[moving,drag]=useState(null);
+ const chosen=selected==='custom'||selected===current.id?current:adaptEquipment(buildSplitFromPreset(selected),equipment);
+ const available=EXERCISE_DB.filter(ex=>exerciseAvailable(ex,equipment)&&[ex.name,ex.primary,ex.equipment].join(' ').toLowerCase().includes(search.toLowerCase()));
+ const move=(id,to)=>{if(to<0||to>=order.length)return;const next=order.filter(x=>x!==id);next.splice(to,0,id);reorder(next);try{localStorage.setItem(cache,JSON.stringify(next))}catch{}};
+ return <section className="rc-picker"><h2>Split Editor</h2><div className="rep-range">{['Training Structure','Exercise Pool'].map((title,i)=><button key={title} aria-pressed={pool===!!i} onClick={()=>toggle(!!i)}>{title}</button>)}</div>
+ {pool?<><input type="search" placeholder="Search exercise, muscle or equipment" aria-label="Search exercises" value={search} onChange={e=>query(e.target.value)}/><p>{available.length} exercises for your equipment</p>{available.map(ex=><details key={ex.id}><summary>{ex.name}</summary><p>{ex.primary} · {ex.equipment}</p><p>{ex.cue}</p></details>)}</>:<>
+ <h3>Choose or build your split</h3><p>Current plan · {current.name}</p>
+ {(all?order:order.slice(0,4)).map((id,index)=>{
+ const p=SPLIT_PRESETS[id],art=({ppl6:0,arnold3:1,ul4:2,custom:3})[id]??index%4;
+ return <div key={id} data-order={id} className={'rc-template '+(moving===id?'moving':'')} style={{'--art':art}}>
+ <button className="rc-grip" aria-label={'Reorder '+p.name} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);drag(id)}} onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;const over=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-order]')?.dataset.order;if(over&&over!==id)move(id,order.indexOf(over))}} onPointerUp={()=>drag(null)} onPointerCancel={()=>drag(null)} onKeyDown={e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();move(id,index+(e.key==='ArrowDown'?1:-1))}}}>⠿</button>
+ <button data-template={id} aria-pressed={selected===id} onClick={()=>select(id)}><div><b>{({ppl6:'PPL',arnold3:'Arnold',ul4:'Upper – Lower',custom:'Custom Split'})[id]||p.name}</b><small>{id==='custom'?'Customize your current routine':p.subtitle}</small>{id!=='custom'&&<small>{p.daysPerWeek} days / week</small>}</div><span>{selected===id?'✓':'○'}</span></button>
+ </div>})}
+ <p>Drag the handle to reorder · Tap to select</p><button className="rc-more" onClick={()=>more(!all)}>{all?'Show fewer':'All '+order.length+' templates'}</button>
+ </>}
+ <button className="reference-primary" onClick={()=>onEdit(chosen)}>Edit Split</button>
+ {!pool&&selected!=='custom'&&selected!==current.id&&<button className="rc-more" onClick={()=>onApply(chosen)}>Apply {chosen.name}</button>}</section>
 }
