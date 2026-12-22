@@ -588,3 +588,8 @@ html[data-finish] #root#root .reference-shell {
  & .rc-previous small{font-weight:400;color:var(--sub)!important}
 }
 @media(max-width:365px){html[data-finish] #root#root .reference-shell .rc-result>div{padding:12px 5px;gap:4px}}
+
+html[data-finish] #root#root .reference-shell .run-ui .map-keys button,html[data-finish] #root#root .reference-shell .run-ui .map-keys button svg{color:white!important;stroke:white!important}
+html[data-finish] #root#root .reference-shell .run-ui .map-keys button{background:#151819ed!important}
+html[data-finish] #root#root .reference-shell .run-ui .run-dot{background:#08bafa!important;border:4px solid white!important;box-shadow:0 0 0 8px #14bdff44!important}
+html[data-finish] #root#root .reference-shell .rc-preflight .reference-slide-wrap{isolation:isolate;overflow:hidden;border-radius:30px;transform:translateZ(0)}

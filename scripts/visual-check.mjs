@@ -148,14 +148,20 @@ try{
  await page.screenshot({path:'visual-evidence/06a-recovered-run-reset.png',fullPage:true});
  await page.evaluate(()=>window.scrollTo(0,0));
  await page.waitForTimeout(400);
+ await page.evaluate(()=>{
+    window.scrollTo(0,0);
+    Object.defineProperty(navigator.geolocation,'watchPosition',{configurable:true,value:cb=>{
+      let i=0;
+      const send=()=>{cb({timestamp:Date.now(),coords:{latitude:17.4+0.000046*i,longitude:78.4+0.00012*Math.sin(i*.45),accuracy:4,altitude:500+i,altitudeAccuracy:4}});i++};
+      send();window.trackFixture=setInterval(send,1050);return 99999;
+    }});
+ });
+ await page.waitForTimeout(1100);
  await page.screenshot({path:'visual-evidence/Run.png'});
  await page.getByRole('button',{name:'Start without sliding',exact:true}).click();
  await page.getByRole('button',{name:'Pause',exact:true}).waitFor();
- for(let i=0;i<10;i++){
-   await page.waitForTimeout(1100);
-   await page.context().setGeolocation({latitude:17.4+0.000053*(i+1),longitude:78.4+0.00012*Math.sin(i*.48),accuracy:4});
- }
- await page.waitForTimeout(600);
+ await page.waitForTimeout(13900);
+ await page.evaluate(()=>{clearInterval(window.trackFixture);delete navigator.geolocation.watchPosition});
  await page.evaluate(()=>window.scrollTo(0,0));
  await page.screenshot({path:'visual-evidence/Live.png'});
  await page.getByRole('button',{name:'Finish & save',exact:true}).click();
