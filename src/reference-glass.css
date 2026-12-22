@@ -544,3 +544,47 @@ html[data-finish] #root#root .reference-shell .rc-template button[data-template]
 .rc-template button[data-template]>span{width:32px;height:32px;display:grid;place-content:center;font-size:22px}
 .rc-template button[aria-pressed=true]>span{color:#101916;background:#a2ffb8}
 .rc-picker .reference-primary,.rc-more{width:100%;min-height:48px;font-size:15px}.rc-more{font-weight:600}
+
+.rc-finish-flag{border-radius:50%;width:24px;height:24px;border:3px solid white;background:repeating-conic-gradient(#111 0 25%,white 0 50%) 0 0/9px 9px;box-shadow:0 2px 8px #0006}
+html[data-finish] #root#root .reference-shell {
+ & .rc-photo{height:clamp(230px,32dvh,360px);background-size:max(200%,clamp(460px,64dvh,720px)) auto}
+ & .rc-plan{display:flex;align-items:center;gap:6px;padding:8px 12px;background:#292d30!important;color:white!important;font-size:12px;border-radius:40px;border:1px solid #fff3;margin:0 0 10px;min-height:36px;text-align:left}
+ & .rc-plan i{width:8px;height:8px;flex:none;border-radius:100%;background:#a2ffb8}
+ & .rc-streak b{font-size:47px;line-height:1.1}
+ & .rc-trio>div{background:none;border:none;box-shadow:none}
+ &:has(.rep-run-page:not([style*="none"]) :is(.tracking,.review)) :is(.reference-floating-nav,.prism-header,.rep-steps-panel){display:none!important}
+ & .rep-run-page:has(:is(.tracking,.review)){padding-top:0!important}
+ & .run-ui:is(.tracking,.review){display:flex!important;flex-direction:column;gap:10px!important;padding:0!important;color:var(--ink)!important;background:none!important}
+ & .rc-runbar{display:grid;grid-template-columns:46px 1fr 46px;align-items:center;text-align:center;padding:6px 0}
+ & .rc-runbar button{background:var(--card)!important;color:var(--ink)!important;padding:0;display:grid;place-items:center;border-radius:50%;width:46px;height:46px}
+ & .rc-runbar strong{font-size:21px;letter-spacing:-.03em}
+ & :is(.rc-runbar,.rc-result) small{display:block;color:var(--sub)!important;font-size:12px}
+ & .tracking>.gps{align-self:center;margin:0!important;padding:3px 10px!important;min-height:24px!important;font-size:12px}
+ & .tracking .route-box:not(.expanded){height:clamp(205px,39dvh,480px)!important;min-height:0!important;border-radius:26px;flex:none}
+ & .tracking .run-sheet{margin:0!important;padding:10px 15px 14px!important;display:flex;flex-direction:column;gap:6px;position:static!important;transform:none!important;border-radius:28px!important}
+ & .tracking .run-sheet .grip{margin:0 auto;height:10px;min-height:10px}
+ & .rc-live-clock{line-height:1.15}
+ & .rc-live-grid{margin:0}
+ & .rc-live-grid>div{padding:9px 2px}
+ & .rc-live-grid>div:nth-child(n+3){border-top:1px solid var(--edge)}
+ & .tracking .live-stats-toggle{order:2;min-height:38px;padding:5px;margin:0}
+ & .tracking .live-detail{order:3}
+ & .tracking .run-actions{display:grid!important;grid-template-columns:60px 1fr 60px;gap:12px;margin:4px 0;align-items:center}
+ & .tracking .run-actions button{height:60px!important;width:100%!important;min-height:0!important;min-width:0!important;border-radius:36px!important;padding:0!important;display:flex;justify-content:center;align-items:center}
+ & .tracking .run-actions button.run-start{font-size:0!important;gap:0;background:var(--action)!important;color:var(--reverse)!important}
+ & .tracking .run-actions button.run-start svg{width:27px;height:27px;fill:currentColor}
+ & .tracking .run-sheet>small{order:5}
+ & .review .route-box:not(.expanded){height:clamp(170px,26dvh,340px)!important;min-height:0!important;border-radius:23px}
+ & .review .route-box:not(.expanded) .map-keys button:not(:last-child){display:none}
+ & .rc-result{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:24px;padding:6px}
+ & .rc-result>div{display:flex;gap:9px;text-align:left;align-items:center;padding:15px 10px}
+ & .rc-result>div:nth-child(even){border-left:1px solid var(--edge)}
+ & .rc-result>div:nth-child(n+3){border-top:1px solid var(--edge)}
+ & .rc-result>div:only-child{grid-column:span 2;justify-content:center}
+ & .rc-result strong{font-size:clamp(15px,4.2vw,21px);letter-spacing:-.04em}
+ & .rc-result svg{width:20px;flex:none}
+ & .rc-previous{text-align:left;padding:4px}
+ & .rc-previous summary{background:var(--card);font-weight:600}
+ & .rc-previous small{font-weight:400;color:var(--sub)!important}
+}
+@media(max-width:365px){html[data-finish] #root#root .reference-shell .rc-result>div{padding:12px 5px;gap:4px}}

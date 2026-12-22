@@ -146,6 +146,25 @@ try{
  assert.equal(await page.getByRole('button',{name:'Resume',exact:true}).count(),0);
  assert.equal(await page.getByRole('button',{name:'Discard unfinished activity',exact:true}).count(),0);
  await page.screenshot({path:'visual-evidence/06a-recovered-run-reset.png',fullPage:true});
+ await page.evaluate(()=>window.scrollTo(0,0));
+ await page.waitForTimeout(400);
+ await page.screenshot({path:'visual-evidence/Run.png'});
+ await page.getByRole('button',{name:'Start without sliding',exact:true}).click();
+ await page.getByRole('button',{name:'Pause',exact:true}).waitFor();
+ for(let i=0;i<10;i++){
+   await page.waitForTimeout(1100);
+   await page.context().setGeolocation({latitude:17.4+0.000053*(i+1),longitude:78.4+0.00012*Math.sin(i*.48),accuracy:4});
+ }
+ await page.waitForTimeout(600);
+ await page.evaluate(()=>window.scrollTo(0,0));
+ await page.screenshot({path:'visual-evidence/Live.png'});
+ await page.getByRole('button',{name:'Finish & save',exact:true}).click();
+ await page.locator('.rc-result').waitFor({timeout:8000});
+ assert.equal(await page.locator('.rc-result>div').count(),6);
+ await page.waitForTimeout(1800);
+ await page.screenshot({path:'visual-evidence/Summary.png'});
+ await page.getByRole('button',{name:'Done',exact:true}).click();
+ await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
  await page.getByRole('button',{name:'Cycle',exact:true}).click();
  assert.equal(await page.getByRole('button',{name:'Cycle',exact:true}).getAttribute('aria-pressed'),'true');
  await page.getByRole('button',{name:'Treadmill',exact:true}).click();

@@ -12,7 +12,7 @@ import {
 import { registerPlugin } from "@capacitor/core";
 import RunMap from "./RunMap.jsx";
 import {
-  Activity,
+  MapPin, Timer, Gauge, Flame, Mountain, ChevronLeft, MoreHorizontal, Activity,
   Bike,
   Footprints,
   Zap,
@@ -53,7 +53,7 @@ export default function RunPanel({
   name,
   runs = [],
   onSave,
-  onClose,
+  onClose, onPlan, planName, minimize,
   onShare,
   haptics = true,
   audio = false,
@@ -483,6 +483,21 @@ export default function RunPanel({
   const runGoal=Math.max(1,Number(weeklyGoal)||3);
   const visibleRuns=runs.filter(x=>historyFilter==="All"||x.mode===historyFilter);
   const monthRuns=runs.filter(x=>{const d=new Date(x.date),n=new Date();return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()});
+  const [seeAll,setSeeAll]=useState(false);
+  useEffect(()=>{if(visible)window.scrollTo(0,0)},[visible,active,summary]);
+  const ascent=React.useMemo(()=>{
+    let total=0,valid=false;
+    for(const session of week){
+      let last;
+      for(const p of session.points||[]){
+        if(p.segmentStart)last=undefined;
+        if(!Number.isFinite(p.alt))continue;
+        if(last==null)last=p.alt;
+        else {valid=true;if(Math.abs(p.alt-last)>=4){total+=Math.max(0,p.alt-last);last=p.alt}}
+      }
+    }
+    return valid?Math.round(total):'—';
+  },[runs,week.length]);
   const statusBox = (
     <>
       {error && (
@@ -528,28 +543,24 @@ export default function RunPanel({
   if (summary)
     return (
       <section className="run-ui review">
-        <p className="run-tag">REP RUN / {mode}</p>
-        <strong>Run Summary</strong>
-        <h2>Run Complete!</h2>
-        <p>Great effort, {name || "Athlete"}.</p>
-        {!indoor && map}
-        <div className="run-card completed-metrics">
-          <strong className="distance">
-            {indoor ? clock(seconds) : km.toFixed(2) + " km"}
-          </strong>
-          {history.length > 0 &&
-            metres > Math.max(...history.map((x) => x.metres)) && (
-              <p className="run-tag">Personal record · Longest {mode}</p>
-            )}
-          {stats}
-          <small>
-            {calories != null ? "≈ " + calories + " kcal · " : ""}
-            {Number.isFinite(alt)
-              ? "Elevation gain ≈ " + Math.round(gain) + " m"
-              : ""}
-          </small>
+        <div className="rc-runbar">
+          <button onClick={onClose} aria-label="Back to home"><ChevronLeft/></button>
+          <div><strong>Run Summary</strong><small>{new Date(summary.date).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})} · {mode}</small></div>
+          <button aria-label="Share activity" onClick={()=>onShare(summary)}><MoreHorizontal/></button>
         </div>
-        {history.length>0&&<section className="rc-previous"><h3>Previous sessions</h3>{history.slice(0,3).map(x=><details key={x.id}><summary><RouteThumbnail points={x.points||[]}/><span>{(x.metres/1000).toFixed(2)} km<small>{new Date(x.date).toLocaleDateString()} · {clock(x.seconds)}</small></span><ChevronRight/></summary><p>{x.metres?formatPace(x.metres,x.seconds)+' /km':'Indoor timer'} · {x.mode}</p></details>)}</section>}
+        <h2 className="sr-only">Run Complete!</h2>
+        {!indoor && map}
+        <div className="rc-result">
+          {(indoor?[[Timer,clock(seconds),"Active time"]]:[
+          [MapPin,km.toFixed(2)+" km","Distance"],[Timer,clock(seconds),"Time"],
+          [Timer,pace,"Avg pace /km"],[Gauge,speed.toFixed(1)+" km/h","Avg speed"],
+          [Flame,calories==null?"—":"≈ "+calories+" kcal","Calories"],[Mountain,Number.isFinite(alt)?Math.round(gain)+" m":"—","Elev. gain"]
+          ]).map(([Icon,value,label])=><div key={label}><Icon/><div><strong>{value}</strong><small>{label}</small></div></div>)}
+        </div>
+        <section className="rc-previous"><div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h3>Previous sessions</h3>{history.length>3&&<button onClick={()=>setSeeAll(v=>!v)}>{seeAll?'Less':'See all ›'}</button>}</div>
+        {!history.length&&<small>Your first saved session in this mode.</small>}
+        {history.slice(0,seeAll?history.length:3).map(x=><details key={x.id}><summary><RouteThumbnail points={x.points||[]}/><span>{indoor?clock(x.seconds):(x.metres/1000).toFixed(2)+' km'}<small>{new Date(x.date).toLocaleDateString()} · {indoor?x.mode:clock(x.seconds)+' · '+formatPace(x.metres,x.seconds)+' /km'}</small></span><ChevronRight/></summary><p>{x.mode} · {new Date(x.date).toLocaleTimeString()}</p></details>)}</section>
+        {history.length>0&&metres>Math.max(...history.map(x=>x.metres))&&<p>Personal record · Longest {mode}</p>}
         {!!splits.length && (
           <div className="run-card">
             <h3>Kilometre splits</h3>
@@ -573,7 +584,11 @@ export default function RunPanel({
     );
   return (
     <section className={"run-ui approved-run " + (active ? "tracking" : "run-home")}>
-      <header>
+      {active?<div className="rc-runbar">
+        <button disabled={locked||reconciling} onClick={minimize} aria-label="Minimize activity"><ChevronLeft/></button>
+        <div><strong>{mode==='Outdoor run'?'Run':mode}</strong><small><i style={{color:status==='running'?'#12bc65':'#e8ad37'}}>●</i> {status==='running'?'Recording':status==='paused'?'Paused':'Locating'}</small></div>
+        <button disabled={locked} aria-label="More activity stats" onClick={()=>setLiveStats(v=>!v)}><MoreHorizontal/></button>
+      </div>:<header>
         <div>
           <p className="run-tag">● {active ? status==="running"?"Recording":status==="paused"?"Paused":"Locating" : "REP RUN"}</p>
           <h2>{active ? mode : "Run. Track. Improve."}</h2>
@@ -581,16 +596,17 @@ export default function RunPanel({
         <button disabled={locked || reconciling} onClick={close}>
           Close
         </button>
-      </header>
+      </header>}
 
       {!active&&<section className="rc-preflight">
         <div className="rc-photo">
          <button className="rc-sport" onClick={()=>document.querySelector('.run-home .sports')?.scrollIntoView({block:'center',behavior:'smooth'})}>{mode} ⌄</button>
-         <div className="rc-ready"><div>Ready to move,<h2>{String(name||'Athlete').split(' ')[0]}</h2><small>{week.length} / {runGoal} weekly activities</small></div>
-          <GlassDial label="THIS WEEK" display={Math.round(week.length*100/runGoal)+'%'} max={runGoal} value={week.length}/></div>
+         <div className="rc-ready"><div>Ready to {mode==='Walking'?'walk':mode==='Cycling'?'ride':mode==='Sprint'?'sprint':'run'},<h2>{String(name||'Athlete').split(' ')[0]}</h2><small>{week.length} / {runGoal} weekly activities</small></div>
+          <GlassDial label="WEEKLY ACTIVITY" display={Math.round(week.length*100/runGoal)+'%'} max={runGoal} value={week.length}/></div>
         </div>
+        <button className="rc-plan" onClick={onPlan}><i/> Training plan · {planName}<ChevronRight size={15}/></button>
         <div className="rc-streak"><div><small>WEEKLY STREAK</small><br/><b>{streak}</b> {streak===1?'week':'weeks'} in a row</div><Activity/></div>
-        <div className="rc-trio"><div><Footprints/><b>{(weekDistance/1000).toFixed(2)}</b>km this week</div><div><Activity/><b>{week.length}</b>activities</div><div><Zap/><b>{weekDistance?formatPace(weekDistance,movingSeconds):'—'}</b>avg pace /km</div></div>
+        <div className="rc-trio"><div><Footprints/><b>{(weekDistance/1000).toFixed(2)}</b>km this week</div><div><Mountain/><b>{ascent}</b>gain · m</div><div><Zap/><b>{weekDistance?formatPace(weekDistance,movingSeconds):'—'}</b>avg pace /km</div></div>
         <SlideStart onStart={start} disabled={locked||reconciling} label="SLIDE TO START"/>
       </section>}
       {!indoor && (
@@ -715,7 +731,7 @@ export default function RunPanel({
                   : "Waiting for distance"}
               </small>
             )}
-            {calories != null && <small>≈ {calories} kcal</small>}
+            {liveStats && calories != null && <small>≈ {calories} kcal</small>}
           </div>
         )}
         {active&&statusBox}

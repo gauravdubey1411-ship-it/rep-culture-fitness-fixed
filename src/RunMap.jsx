@@ -158,6 +158,13 @@ export default function RunMap({
       });
     } else if (!summary) v.marker?.setLngLat(coord(p));
     if (summary && points.length > 1) {
+      if(!v.finish)import("./run-map-engine.js").then(({default:{Marker}})=>{
+        if(view.current!==v||v.finish)return;
+        const el=document.createElement("div");
+        el.className="rc-finish-flag";
+        el.setAttribute("aria-label","Finish");
+        v.finish=new Marker({element:el}).setLngLat(coord(points.at(-1))).addTo(map);
+      });
       const bounds = points.reduce(([west, south, east, north], p) => [Math.min(west, p.lon), Math.min(south, p.lat), Math.max(east, p.lon), Math.max(north, p.lat)], [Infinity, Infinity, -Infinity, -Infinity]);
       map.fitBounds(
         [
