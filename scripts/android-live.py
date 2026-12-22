@@ -54,12 +54,35 @@ public class RepLivePlugin extends Plugin {
   b.addAction(new Notification.Action.Builder(null,"Open workout",open(ctx,"workout",921,session,deadline)).build());
   nm().notify(ID,b.build());c.resolve();
  }
+ @PluginMethod public void card(PluginCall c){
+  Context ctx=getContext();ContentResolver cr=ctx.getContentResolver();android.net.Uri pending=null;
+  try{
+   byte[] bytes=android.util.Base64.decode(c.getString("data",""),0);
+   if(bytes.length<8||bytes[0]!=-119||bytes[1]!=80||bytes[2]!=78||bytes[3]!=71)throw new java.io.IOException();
+   if(c.getBoolean("save",false)&&Build.VERSION.SDK_INT>=29){
+    ContentValues v=new ContentValues();v.put("_display_name","REP-"+System.currentTimeMillis()+".png");v.put("mime_type","image/png");v.put("relative_path","Pictures/REP CULTURE");v.put("is_pending",1);
+    pending=cr.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,v);
+    try(java.io.OutputStream out=cr.openOutputStream(pending)){out.write(bytes);}
+    v.clear();v.put("is_pending",0);if(cr.update(pending,v,null,null)<1)throw new java.io.IOException();c.resolve();return;
+   }
+   java.io.File dir=new java.io.File(ctx.getCacheDir(),"cards");dir.mkdirs();
+   java.io.File[] old=dir.listFiles();if(old!=null)for(java.io.File f:old)if(f.lastModified()<System.currentTimeMillis()-86400000L)f.delete();
+   java.io.File f=java.io.File.createTempFile("REP-",".png",dir);
+   try(java.io.FileOutputStream out=new java.io.FileOutputStream(f)){out.write(bytes);}
+   android.net.Uri uri=androidx.core.content.FileProvider.getUriForFile(ctx,ctx.getPackageName()+".fileprovider",f);
+   Intent send=new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+   getActivity().runOnUiThread(()->{try{getActivity().startActivity(Intent.createChooser(send,"Share card"));JSObject result=new JSObject();result.put("chooser",true);c.resolve(result);}catch(Exception ex){c.reject("Sharing unavailable");}});
+  }catch(Exception e){if(pending!=null)cr.delete(pending,null,null);c.reject("Unable to export PNG");}
+ }
  @PluginMethod public void running(PluginCall c){
   Context ctx=getContext();boolean active=c.getBoolean("active",false);
   if(!active||!allowed()||RepStepStore.uid(ctx).isEmpty()){nm().cancel(ID+1);c.resolve();return;}
   String channel="rep_run_session";if(Build.VERSION.SDK_INT>=26)nm().createNotificationChannel(new NotificationChannel(channel,"Running session",NotificationManager.IMPORTANCE_LOW));
   Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(ctx,channel):new Notification.Builder(ctx);
   b.setSmallIcon(android.R.drawable.ic_menu_mylocation).setContentTitle(c.getString("title","REP RUN")).setContentText(c.getString("detail","Open activity")).setOngoing(true).setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open(ctx,"run",924,0,0)).setColor(0xffc6ff2e).addAction(new Notification.Action.Builder(null,"Open activity",open(ctx,"run",925,0,0)).build());
+  long token=c.getLong("token",0L);boolean paused=c.getBoolean("paused",false);
+  if(!paused)b.setWhen(System.currentTimeMillis()-c.getLong("elapsed",0L)).setShowWhen(true).setUsesChronometer(true);
+  if(token>0&&!c.getBoolean("locked",false))b.addAction(new Notification.Action.Builder(null,paused?"Resume":"Pause",open(ctx,paused?"run_resume":"run_pause",paused?928:927,token,0)).build());
   nm().notify(ID+1,b.build());c.resolve();
  }
  @PluginMethod public void consume(PluginCall c){getActivity().runOnUiThread(()->{

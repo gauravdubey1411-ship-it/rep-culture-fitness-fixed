@@ -1,3 +1,4 @@
+import {tone} from './tone.js';
 import {GlassDial,SlideStart} from './reference-glass.jsx';
 import React, { useEffect, useRef, useState } from "react";
 import { Geolocation } from "@capacitor/geolocation";
@@ -49,7 +50,7 @@ const clock = (s) => {
 export default function RunPanel({
   visible,
   weight,
-  weeklyGoal=3,
+  weeklyGoal=3, command, chimes,
   name,
   runs = [],
   onSave,
@@ -99,6 +100,14 @@ export default function RunPanel({
     [historyFilter,setHistoryFilter]=useState("All"),
     [liveStats,setLiveStats]=useState(false);
   const r = runtime.current;
+ const tokenRef=useRef(0),consumed=useRef(null);
+ useEffect(()=>{
+  if(!command||consumed.current===command)return;
+  consumed.current=command;
+  if(locked||!tokenRef.current||command.session!==tokenRef.current||r.finishing||r.reconciliation)return;
+  if(command.route==='run_pause'&&r.status==='running')void pause();
+  if(command.route==='run_resume'&&r.status==='paused')void start();
+ },[command]);
   const stopWatch = () => {
     r.epoch++;
     const id = r.id;
@@ -224,7 +233,7 @@ export default function RunPanel({
       if (mode !== "Treadmill") await permission();
       if (token !== r.epoch) return;
       r.status = "running";
-      r.started = Date.now();
+      r.started = Date.now();tokenRef.current=r.started;tone("start",chimes);
       r.last = null;
       r.lastSignal = 0;
       r.mode = mode;
@@ -287,7 +296,7 @@ export default function RunPanel({
         setPoints([...r.points]);
         const km = Math.floor(r.metres / 1000);
         if (km > r.lastKm) {
-          r.lastKm = km;
+          r.lastKm = km;tone("pace",chimes);
           feedback("milestone", haptics);
           announceBeta(
             km + " kilometre" + (km === 1 ? "" : "s") + " completed",
@@ -315,7 +324,7 @@ export default function RunPanel({
   const pause = () => {
     if (r.status !== "running" && r.status !== "starting") return;
     r.elapsed = elapsed();
-    r.status = "paused";
+    r.status = "paused";tokenRef.current=Date.now();
     stopWatch();
     setSeconds(r.elapsed);
     setStatus("paused");
@@ -359,7 +368,7 @@ export default function RunPanel({
     clearRunDraft(draftKey);
     setSummary(entry);
     feedback("success", haptics);
-    announceBeta("Activity saved", audio);
+    tone("finish",chimes);announceBeta("Activity saved", audio);
     }finally{r.finishing=false;}
   };
   const discard = async (confirmDiscard=true) => {
@@ -414,10 +423,10 @@ export default function RunPanel({
       "REP RUN · " + mode,
       (status === "paused" ? "Paused · " : "") +
         (metres / 1000).toFixed(2) +
-        " km · " +
-        clock(seconds),
+        " km"+(status==="paused"?" · "+clock(seconds):""),
+      {token:tokenRef.current,locked,paused:status==="paused",elapsed:Math.round(seconds*1000)}
     );
-  }, [notifications, status, mode, Math.floor(seconds / 15)]);
+  }, [notifications, status, locked, mode, Math.floor(seconds / 15)]);
   useEffect(
     () => () => {
       void runLive(false, "", "");
@@ -562,6 +571,7 @@ export default function RunPanel({
         {!history.length&&<small>Your first saved session in this mode.</small>}
         {history.slice(0,seeAll?history.length:3).map(x=><details key={x.id}><summary><RouteThumbnail points={x.points||[]}/><span>{indoor?clock(x.seconds):(x.metres/1000).toFixed(2)+' km'}<small>{new Date(x.date).toLocaleDateString()} · {indoor?x.mode:clock(x.seconds)+' · '+formatPace(x.metres,x.seconds)+' /km'}</small></span><ChevronRight/></summary><p>{x.mode} · {new Date(x.date).toLocaleTimeString()}</p></details>)}</section>
         {history.length>0&&metres>Math.max(...history.map(x=>x.metres))&&<p>Personal record · Longest {mode}</p>}
+        {splits.length>=2&&<section className="pro-panel"><strong>Fastest kilometre · {splits.indexOf(Math.min(...splits))+1}</strong><p>{formatPace(1000,Math.min(...splits))} / km · Last vs first {Math.round(splits.at(-1)-splits[0])} s</p></section>}
         {!!splits.length && (
           <div className="run-card">
             <h3>Kilometre splits</h3>

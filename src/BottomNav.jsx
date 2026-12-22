@@ -11,7 +11,7 @@ export default function BottomNav({tab,setTab,setShowRun,feedback,haptics}){
               {id:"run",label:"Run",Icon:Footprints},
               {id:"fuel",label:"Fuel",Icon:Utensils},
               {id:"progress",label:"Progress",Icon:TrendingUp}
-            ].map(({id,label,Icon})=><button key={id} type="button" className="reference-dock-item" aria-label={label} aria-current={tab===id?"page":undefined} title={label} onClick={()=>{if(tab!==id)feedback("selection",haptics);setTab(id);if(id==="run")setShowRun(true);window.scrollTo({top:0,behavior:"auto"})}}><Icon size={22} strokeWidth={tab===id?2.35:1.8} aria-hidden="true"/></button>)}
+            ].map(({id,label,Icon})=><button key={id} type="button" className="reference-dock-item" aria-label={label} aria-current={tab===id?"page":undefined} title={label} onClick={()=>{if(tab===id){window.scrollTo({top:0,behavior:"instant"});return}feedback("selection",haptics);if(id==="run")setShowRun(true);setTab(id)}}><Icon size={22} strokeWidth={tab===id?2.35:1.8} aria-hidden="true"/></button>)}
           </div>
         </nav>);
 }

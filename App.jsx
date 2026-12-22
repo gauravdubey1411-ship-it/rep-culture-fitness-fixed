@@ -2,7 +2,10 @@ import BottomNav from './src/BottomNav.jsx';
 import {useWorkoutClock} from './src/useWorkoutClock.js';
 import {App as SystemApp} from '@capacitor/app';
 import {Capacitor as DevicePlatform} from '@capacitor/core';
-import {flushSync} from 'react-dom';
+import {Sun as SunMode,Moon as MoonMode} from 'lucide-react';
+import {LibraryPanel,Briefing} from './src/library.jsx';
+import CardStudio from './src/card.jsx';
+import {tone} from './src/tone.js';
 import {FocusedSet,WaterSurface,FuelDashboard,DailyHero,ReadinessCheck,ReadinessTrend,PeriodReview} from './src/reference-glass.jsx';
 import {Birthday,Baseline,Goals} from './src/Baseline.jsx';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -1239,13 +1242,10 @@ function AthleteApp({account,storageKey}) {
   const haptics=state.feedback?.haptics!==false,audioBeta=state.feedback?.audioBeta===true;
   const restAlerted=useRef(0);
   useEffect(()=>{if(!audioBeta)stopAudio()},[audioBeta]);
-  const [finishUI,chooseFinish]=useState(document.documentElement.dataset.finish||"pearl");const [tab, switchPage] = useState('home');
-  const setTab=React.useCallback(next=>{
-    const apply=()=>{switchPage(next);window.scrollTo(0,0)};
-    if(document.startViewTransition&&document.documentElement.dataset.prismMotion==='full'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-      document.startViewTransition(()=>flushSync(apply));
-    }else apply();
-  },[]);
+  const [finishUI,chooseFinish]=useState(()=>{try{return localStorage.getItem('rep.finish')==='oled'?'oled':'pearl'}catch{return 'pearl'}});const [tab, switchPage] = useState('home');
+  const setTab=React.useCallback(id=>switchPage(id),[]);
+  React.useLayoutEffect(()=>window.scrollTo({top:0,behavior:'instant'}),[tab]);
+  const applyFinish=v=>{chooseFinish(v);document.documentElement.dataset.finish=v;feedback('selection',haptics);try{localStorage.setItem('rep.finish',v)}catch{showToast('Theme applied for this session')}};
   useEffect(()=>{
     if(!DevicePlatform.isNativePlatform())return;
     let live=true;
@@ -1315,16 +1315,8 @@ function AthleteApp({account,storageKey}) {
   const [showShareModal, setShowShareModal] = useState(false);
   const [showRun,setShowRun]=useState(false),[runInitialMode,setRunInitialMode]=useState('Outdoor run');
   const startBodyweight=()=>{if(sessionActive){showToast('Finish the current workout first');return}if(!window.confirm('Switch to the zero-equipment routine? Your current plan will be replaced, but workout history is retained.'))return;setState(p=>({...p,equipment:[...new Set([...p.equipment,'Bodyweight'])],split:adaptEquipment(buildSplitFromPreset('bodyweight3'),[...new Set([...p.equipment,'Bodyweight'])]),activeDayIndex:0}));setTab('workout');showToast('Bodyweight plan applied')};
-  const [sharePhoto,setSharePhoto]=useState(null);
-  const [shareDim,setShareDim]=useState(45);
-  const [shareFormat,setShareFormat]=useState('portrait');
   const [shareEdition,setShareEdition]=useState('lift');
-  const [shareRoute,setShareRoute]=useState(false);
-  const [shareStartRadius,setShareStartRadius]=useState(500),[shareFinishRadius,setShareFinishRadius]=useState(500);
-  const [shareName,setShareName]=useState(true);
-  const [shareTransparent,setShareTransparent]=useState(false);
-  const [shareError,setShareError]=useState('');
-  const pickSharePhoto=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const data=await resizePhoto(file);const img=new Image();img.src=data;await img.decode();setSharePhoto(img);setShareTransparent(false);setShareError('')}catch{setShareError('Unable to open this photo. Try another image.')}};
+  const [runCommand,command]=useState(null);
   const [resetConfirm, setResetConfirm] = useState(false);
 
   // AI chat input
@@ -1334,7 +1326,6 @@ function AthleteApp({account,storageKey}) {
   const chatEndRef = useRef(null);
   const fileImportRef = useRef(null);
   const photoInputRef = useRef(null);
-  const shareCanvasRef = useRef(null);
 
   // Progress selections
   const [selectedExId, setSelectedExId] = useState('incline_db_press');
@@ -1425,10 +1416,10 @@ function AthleteApp({account,storageKey}) {
   // Rest timer countdown using real elapsed time, not interval counts.
   useEffect(()=>{
     if(!restDeadline)return;
-    const tick=()=>{let n=remainingSeconds(restDeadline);setRestRemaining(n);if(n===0){setRestDeadline(0);if(restAlerted.current!==restDeadline){restAlerted.current=restDeadline;playTimerChime();feedback('milestone',haptics);announceBeta('Rest complete. Ready for the next set.',audioBeta)}}};
+    const tick=()=>{let n=remainingSeconds(restDeadline);setRestRemaining(n);if(n===0){setRestDeadline(0);if(restAlerted.current!==restDeadline){restAlerted.current=restDeadline;playTimerChime();feedback('milestone',haptics);tone('rest',state.feedback?.chimes);announceBeta('Rest complete. Ready for the next set.',audioBeta)}}};
     tick();const t=setInterval(tick,250);document.addEventListener('visibilitychange',tick);
     return()=>{clearInterval(t);document.removeEventListener('visibilitychange',tick)};
-  },[restDeadline,haptics,audioBeta]);
+  },[restDeadline,haptics,audioBeta,state.feedback?.chimes]);
   const [bodyStart,setBodyStart]=useState('load');
   const [localDay,setLocalDay]=useState(todayISO);
   const recordWater=(ml,delta)=>{
@@ -1501,7 +1492,7 @@ function AthleteApp({account,storageKey}) {
       if (sessionRows.length === 0) {
         setSessionRows(buildRowsForDay(activeDay, timeCrunchMode));
       }
-      showToast(`${activeDay.name} started`);feedback('tap',haptics);announceBeta('Workout started',audioBeta);
+      showToast(`${activeDay.name} started`);feedback('tap',haptics);tone('start',state.feedback?.chimes);announceBeta('Workout started',audioBeta);
     }
     setTab('workout');
   };
@@ -1695,7 +1686,7 @@ function AthleteApp({account,storageKey}) {
     
     stopRest();
     setTimeCrunchMode('full');
-    setFinishSummary({ ...entry, xpEarned });void account.report('workout');feedback(prs>0?'milestone':'success',haptics);announceBeta('Workout complete',audioBeta);
+    setFinishSummary({ ...entry, xpEarned });void account.report('workout');feedback(prs>0?'milestone':'success',haptics);tone('finish',state.feedback?.chimes);announceBeta('Workout complete',audioBeta);
   };
 
   // Coach send
@@ -1780,158 +1771,6 @@ function AthleteApp({account,storageKey}) {
   const handleMealPhotoPick=async e=>{const file=e.target.files?.[0];e.target.value='';if(file)await loadMealPhoto(file,file.name)};
   const takeMealPhoto=async()=>{if(photoLock.current)return;if(!Capacitor.isNativePlatform()){cameraInputRef.current?.click();return}try{const p=await NativeCamera.getPhoto({quality:80,width:1280,height:1280,resultType:CameraResultType.DataUrl,source:CameraSource.Camera,saveToGallery:false,correctOrientation:true});if(p.dataUrl){const b=await (await fetch(p.dataUrl)).blob();await loadMealPhoto(b,'Camera photo')}}catch(err){setPhotoError('Camera cancelled or unavailable. You can choose a photo instead.')}};
   const clearPhoto=()=>{setMealPhotoUrl('');setMealPhotoName('');setPhotoError('');setMealDraft({name:'',calories:'',protein:'',carbs:'',fat:'',note:''})};
-  // Share Card Canvas rendering
-  const drawShareCard = () => {
-    const canvas = shareCanvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const W = 720;
-    const H = shareFormat==='square'?720:shareFormat==='story'?1280:900;
-    canvas.width = 1080;
-    canvas.height = Math.round(H*1.5);
-    ctx.scale(1.5,1.5);
-    ctx.clearRect(0,0,W,H);
-    if(sharePhoto&&!shareTransparent){const k=Math.max(W/sharePhoto.width,H/sharePhoto.height);ctx.drawImage(sharePhoto,(W-sharePhoto.width*k)/2,(H-sharePhoto.height*k)/2,sharePhoto.width*k,sharePhoto.height*k);ctx.fillStyle='rgba(0,0,0,'+shareDim/100+')';ctx.fillRect(0,0,W,H);}else if(!shareTransparent){ctx.fillStyle='#050506';ctx.fillRect(0,0,W,H);}
-    ctx.save();
-    if(H<900){ctx.translate((W-W*H/900)/2,0);ctx.scale(H/900,H/900);}else ctx.translate(0,(H-900)/2);
-    if(!sharePhoto&&!shareTransparent){
-
-    // Background obsidian gradient
-    const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#171d09');
-    bg.addColorStop(0.5, '#050506');
-    bg.addColorStop(1, '#050506');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-
-    // Subtle light orbs
-    const g1 = ctx.createRadialGradient(140, 120, 10, 140, 120, 320);
-    g1.addColorStop(0, 'rgba(198,255,46,0.20)');
-    g1.addColorStop(1, 'rgba(198,255,46,0)');
-    ctx.fillStyle = g1;
-    ctx.fillRect(0, 0, W, H);
-
-    const g2 = ctx.createRadialGradient(580, 740, 10, 580, 740, 340);
-    g2.addColorStop(0, 'rgba(245,242,235,0.14)');
-    g2.addColorStop(1, 'rgba(245,242,235,0)');
-    ctx.fillStyle = g2;
-    ctx.fillRect(0, 0, W, H);
-
-    }
-    // Glass card border
-    const drawRoundRect = (x, y, w, h, r) => {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.lineTo(x + w - r, y);
-      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-      ctx.lineTo(x + w, y + h - r);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-      ctx.lineTo(x + r, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-      ctx.lineTo(x, y + r);
-      ctx.quadraticCurveTo(x, y, x + r, y);
-      ctx.closePath();
-    };
-
-    drawRoundRect(56, 66, W - 112, 768, 44);
-    ctx.fillStyle = shareTransparent?'rgba(0,0,0,0)':'rgba(255,255,255,0.06)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(245,242,235,0.22)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Header
-    ctx.fillStyle = '#c8cdd6';
-    ctx.font = '600 22px -apple-system, BlinkMacSystemFont, sans-serif';
-    const run=shareEdition==='run'&&Array.isArray(state.runs)?state.runs[0]:null;
-    ctx.fillText('REP CULTURE · '+(shareEdition==='run'?'RUN':shareEdition==='athletics'?'ATHLETICS':'LIFT'), 102, 146);
-
-    ctx.fillStyle = '#f5f2eb';
-    ctx.font = '700 54px -apple-system, BlinkMacSystemFont, sans-serif';
-    const latest = state.history[0];
-    ctx.fillText(shareEdition==='run'?(run?.mode||'No run recorded'):(latest?.dayName||'No workout recorded'), 102, 232,516);
-
-    ctx.fillStyle = 'rgba(200,205,214,0.75)';
-    ctx.font = '500 24px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillText(`${shareName?state.profile.name+'  ·  ':''}${shareEdition==='run'?(run?formatDateShort(run.date):''):(latest?formatDateShort(latest.date):'')}`, 102, 276);
-
-    // 2x2 stat grid
-    const pace=run?.metres>0?Math.round(run.seconds/(run.metres/1000)):null;
-    const stats = shareEdition==='run'?[{label:'DISTANCE',value:run&&run.mode!=='Treadmill'?(run.metres/1000).toFixed(2)+' km':'—'},{label:'DURATION',value:run?formatTimer(run.seconds):'—'},{label:'PACE / KM',value:pace===null?'—':formatTimer(pace)},{label:'ACTIVITY',value:run?'COMPLETE':'—'}]:[{label:'SETS',value:latest?String(latest.totalSets):'—'},{label:'DURATION',value:latest?latest.durationMin+' min':'—'}, {label:shareEdition==='athletics'?'REPETITIONS':'VOLUME',value:latest?(shareEdition==='athletics'?String(latest.exercises.reduce((n,e)=>n+e.sets.reduce((m,t)=>m+(t.done?t.reps:0),0),0)):Math.round(kgToDisplay(latest.volumeKg,state.profile.unit))+' '+state.profile.unit):'—'},{label:'PRs',value:latest?String(latest.prs):'—'}];
-    stats.forEach((st, idx) => {
-      const col = idx % 2;
-      const row = Math.floor(idx / 2);
-      const sx = 102 + col * 268;
-      const sy = 342 + row * 158;
-      drawRoundRect(sx, sy, 248, 134, 24);
-      ctx.fillStyle = 'rgba(255,255,255,0.065)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.fillStyle = 'rgba(200,205,214,0.68)';
-      ctx.font = '600 18px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.fillText(st.label, sx + 26, sy + 48);
-
-      ctx.fillStyle = '#f5f2eb';
-      ctx.font = '700 38px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.fillText(st.value, sx + 26, sy + 100,196);
-    });
-
-    if(run&&shareRoute&&Array.isArray(run.points)){const pts=privateRoute(run.points,shareStartRadius,shareFinishRadius);if(pts.length>1){const [loX,loY,hiX,hiY]=pts.reduce(([a,b,c,d],p)=>[Math.min(a,p.lon),Math.min(b,p.lat),Math.max(c,p.lon),Math.max(d,p.lat)],[Infinity,Infinity,-Infinity,-Infinity]),w=Math.max(.00001,hiX-loX),h=Math.max(.00001,hiY-loY);ctx.beginPath();splitRoute(pts).forEach(seg=>seg.forEach((p,i)=>{const x=120+480*(p.lon-loX)/w,y=760-80*(p.lat-loY)/h;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}));ctx.strokeStyle='#c6ff2e';ctx.lineWidth=4;ctx.stroke();}}
-    if(!run){
-    // XP progress bar
-    ctx.fillStyle = 'rgba(200,205,214,0.7)';
-    ctx.font = '600 20px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillText(`XP PROGRESS · ${xpInLevel} / 250`, 102, 704);
-
-    drawRoundRect(102, 722, 516, 16, 8);
-    ctx.fillStyle = 'rgba(255,255,255,0.1)';
-    ctx.fill();
-
-    drawRoundRect(102, 722, Math.max(24, (xpInLevel / 250) * 516), 16, 8);
-    ctx.fillStyle = '#f5f2eb';
-    ctx.fill();
-
-    }
-    ctx.fillStyle = 'rgba(200,205,214,0.55)';
-    ctx.font = '500 18px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillText('More than a workout.', 102, 788);
-    ctx.restore();
-  };
-
-  useEffect(() => {
-    if (showShareModal) {
-      const t=setTimeout(drawShareCard,60);return()=>clearTimeout(t);
-    }
-  }, [showShareModal, state.streak, state.xp, state.history.length, state.profile.unit,sharePhoto,shareDim,shareFormat,shareName,shareTransparent,shareEdition,shareRoute,shareStartRadius,shareFinishRadius,state.runs]);
-
-  const downloadShareCard = async () => {
-    void account.report('studio');
-    const canvas = shareCanvasRef.current;
-    if (!canvas) return;
-    canvas.toBlob(async (blob) => {
-      if (!blob) return;
-      const file = new File([blob], 'rep-culture-card.png', { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ title: 'REP CULTURE', files: [file] });
-          return;
-        } catch {
-          // Fallback to download
-        }
-      }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'rep-culture-card.png';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Share card saved as PNG');
-    }, 'image/png');
-  };
-
   // Backup export / import
   const exportBackupJSON = () => {
     const blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' });
@@ -2034,7 +1873,7 @@ function AthleteApp({account,storageKey}) {
   const completedSetCount=sessionRows.reduce((n,r)=>n+r.sets.filter(s=>s.done).length,0);
   const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-(weekStart.getDay()+6)%7);
   const weekCount=state.history.filter(h=>Date.parse(h.date)>=weekStart.getTime()).length;
-  useLiveSurfaces({uid:account.session.user.id,widgets:!!liveOptions.widgets&&state.onboardingCompleted,notifications:!!liveOptions.notifications,session:sessionActive?sessionStartMs:0,deadline:restDeadline,title:'REP LIFT · '+activeDay.name,detail:(EXERCISE_MAP[currentRow?.exerciseId]?.name||'Workout')+' · '+completedSetCount+' sets logged',training:activeDay.name,trainingDetail:activeDay.items.length+' exercises · Next session',nutrition:Math.round(macroTotals.calories)+' / '+state.profile.calorieTarget+' kcal',nutritionDetail:Math.round(macroTotals.protein)+' g protein · Last saved',week:weekCount+' sessions',onRoute:action=>{if(!state.onboardingCompleted)return;const route=action.route;if(['workout','rest_add','rest_skip'].includes(route)){setTab('workout');if(sessionActive&&action.session===sessionStartMs&&action.deadline===restDeadline&&restDeadline>Date.now()){if(route==='rest_add')adjustRest(15);if(route==='rest_skip')stopRest()}}else if(['run','walk','sprint'].includes(route)){setTab('run');if(!showRun){setRunInitialMode(route==='walk'?'Walking':route==='sprint'?'Sprint':'Outdoor run');setShowRun(true);setTab('run')}}else if(route==='nutrition'){setTab('fuel');setShowMealModal(true)}else if(route==='progress')setTab('progress')}});
+  useLiveSurfaces({uid:account.session.user.id,widgets:!!liveOptions.widgets&&state.onboardingCompleted,notifications:!!liveOptions.notifications,session:sessionActive?sessionStartMs:0,deadline:restDeadline,title:'REP LIFT · '+activeDay.name,detail:(EXERCISE_MAP[currentRow?.exerciseId]?.name||'Workout')+' · '+completedSetCount+' sets logged',training:activeDay.name,trainingDetail:activeDay.items.length+' exercises · Next session',nutrition:Math.round(macroTotals.calories)+' / '+state.profile.calorieTarget+' kcal',nutritionDetail:Math.round(macroTotals.protein)+' g protein · Last saved',week:weekCount+' sessions',onRoute:action=>{if(!state.onboardingCompleted)return;const route=action.route;if(['workout','rest_add','rest_skip'].includes(route)){setTab('workout');if(sessionActive&&action.session===sessionStartMs&&action.deadline===restDeadline&&restDeadline>Date.now()){if(route==='rest_add')adjustRest(15);if(route==='rest_skip')stopRest()}}else if(['run_pause','run_resume'].includes(route)){setShowRun(true);setTab('run');command(action)}else if(['run','walk','sprint'].includes(route)){setTab('run');if(!showRun){setRunInitialMode(route==='walk'?'Walking':route==='sprint'?'Sprint':'Outdoor run');setShowRun(true);setTab('run')}}else if(route==='nutrition'){setTab('fuel');setShowMealModal(true)}else if(route==='progress')setTab('progress')}});
   if(state.storageReadError)return <div className="rc-shell p-5"><section className="glass-panel p-5 rounded-2xl max-w-lg mx-auto"><h1 className="text-xl font-bold">Local data could not be read</h1><p className="text-sm mt-3">Your stored record has not been overwritten. Save a copy before resetting.</p><button className="btn-accent prism-wide" onClick={()=>{try{const raw=localStorage.getItem(storageKey);if(raw===null){showToast('No readable record');return}const u=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='rep-culture-recovery.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch{showToast('Storage access failed')}}}>Export recovery copy</button><button className="glass-soft prism-wide" onClick={()=>location.reload()}>Retry reading data</button><button className="glass-soft prism-wide" onClick={()=>{if(confirm('Erase the unreadable local record? This cannot be undone.'))setState(getDefaultState())}}>Reset local data</button><Toast message={toast}/></section></div>;
   if (splash && (state.prism?.motion||'full')==='full' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) return <PrismSplash onSkip={()=>setSplash(false)}/>;
   if (!state.onboardingCompleted) {
@@ -2060,7 +1899,7 @@ function AthleteApp({account,storageKey}) {
 
       <div className="w-full max-w-[460px] min-h-[100dvh] relative px-5 pt-4 pb-36">
         {/* Top Bar */}
-        <header className="prism-header"><button className="prism-icon glass-soft" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={22}/></button><div className="prism-brand"><ChromeMark/><div><h1>REP CULTURE</h1><small>More than a workout.</small></div></div><button className="prism-icon glass-soft" aria-label="Edit athlete profile" onClick={()=>setTab('profile')}>{String(state.profile.name||'A').trim().slice(0,1).toUpperCase()}</button></header>
+        <header className="prism-header"><button className="prism-icon glass-soft" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={22}/></button><div className="prism-brand"><ChromeMark/><div><h1>REP CULTURE</h1><small>More than a workout.</small></div></div><button className="prism-icon glass-soft" role="switch" aria-label="OLED dark theme" aria-checked={finishUI==='oled'} onClick={()=>applyFinish(finishUI==='oled'?'pearl':'oled')}>{finishUI==='oled'?<SunMode size={18}/>:<MoonMode size={18}/>}</button><button className="prism-icon glass-soft" aria-label="Edit athlete profile"  onClick={()=>setTab('profile')}>{String(state.profile.name||'A').trim().slice(0,1).toUpperCase()}</button></header>
         <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==="body")setBodyStart("load");if(id==='ai'){setAiSubTab('coach');setTab('ai')}else if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('fuel')}else if(id==='creator')setShowShareModal(true);else if(id==='run'){setShowRun(true);setTab('run')}else if(id==='athletics')startBodyweight();else setTab(id)}}/>
 
         <BottomSheet open={checkOpen} title="Daily readiness" onClose={()=>setCheckOpen(false)}><ReadinessCheck key={localDay} entry={state.readinessEntries?.[localDay]} onTick={()=>feedback('selection',haptics)} onSave={entry=>{setState(p=>({...p,readinessEntries:{...p.readinessEntries,[localDay]:entry}}));setCheckOpen(false);feedback('success',haptics);showToast('Readiness check-in saved')}}/></BottomSheet>
@@ -2068,7 +1907,7 @@ function AthleteApp({account,storageKey}) {
         <BottomSheet open={splitEditorOpen} title="Edit Split" onClose={()=>{setPendingSplit(null);setSplitEditorOpen(false)}}>{splitEditorOpen&&<SplitEditor split={pendingSplit||state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setPendingSplit(null);setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
 
-        <main className="rep-run-page" style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<RunPanel onPlan={()=>{setAiSubTab('split');setTab('ai');window.scrollTo(0,0)}} planName={state.split.name} minimize={()=>{setShowRun(true);setTab("home");window.scrollTo(0,0)}} weeklyGoal={state.profile.trainingDaysPerWeek} visible={tab==="run"} weight={state.profile.bodyWeightKg} name={state.profile.name} draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShareRoute(false);setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>{setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}));void account.report('run')}} onClose={()=>{setShowRun(false);setTab("home")}}/>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
+        <main className="rep-run-page" style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<RunPanel command={runCommand} chimes={!!state.feedback?.chimes} onPlan={()=>{setAiSubTab('split');setTab('ai');window.scrollTo(0,0)}} planName={state.split.name} minimize={()=>{setShowRun(true);setTab("home");window.scrollTo(0,0)}} weeklyGoal={state.profile.trainingDaysPerWeek} visible={tab==="run"} weight={state.profile.bodyWeightKg} name={state.profile.name} draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>{setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}));void account.report('run')}} onClose={()=>{setShowRun(false);setTab("home")}}/>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
           <main className="space-y-4 animate-enter approved-dashboard">
@@ -2257,7 +2096,7 @@ function AthleteApp({account,storageKey}) {
         {/* ===================== TAB 2: WORKOUT ===================== */}
         {tab === 'workout' && (
           <main className="space-y-3.5 animate-enter precision-workout"><PrecisionHeading kicker="02 / TRAINING" first="Train with" accent="intent." subtitle="Every set counts."/>
-            {/* Day selector pills */}
+            <LibraryPanel db={EXERCISE_DB} storageKey={storageKey} history={state.history} ids={activeDay.items.map(i=>i.exerciseId)}/>
             <div className="rc-days flex gap-2 overflow-x-auto no-scrollbar pb-1 pr-4">
               {state.split.days.map((d, idx) => {
                 const active = idx === state.activeDayIndex;
@@ -2483,7 +2322,7 @@ function AthleteApp({account,storageKey}) {
         {/* ===================== TAB 3: REP AI ===================== */}
         {tab === 'ai' && (
           <main className="space-y-3.5 animate-enter">
-            {aiSubTab==="coach"&&<IntelligenceHero state={state} db={EXERCISE_MAP}/>}
+            {aiSubTab==="coach"&&<><IntelligenceHero state={state} db={EXERCISE_MAP}/><Briefing state={state} day={activeDay} db={EXERCISE_MAP} totals={macroTotals} navigate={setTab}/></>}
             {/* Segmented switch */}
             <div className="glass-panel rounded-full p-1 grid grid-cols-2 gap-1">
               <button
@@ -2848,7 +2687,7 @@ function AthleteApp({account,storageKey}) {
             <AthleteProfileHero profile={state.profile} history={state.history} runs={state.runs||[]} onBody={()=>{setBodyStart("measurements");setTab("body")}}/>
             <section className="glass-panel p-4"><h3>Appearance</h3><div className="rep-range">{['pearl','oled'].map(v=><button key={v} aria-pressed={finishUI===v} onClick={()=>{document.documentElement.dataset.finish=v;chooseFinish(v);try{localStorage.setItem('rep.finish',v)}catch{showToast('Theme applied for this session')}}}>{v==='pearl'?'Pearl':'OLED'}</button>)}</div></section><AccountPanel account={account}/>
             <LivePreferences settings={liveOptions} onChange={liveOptions=>setState(p=>({...p,liveOptions}))}/>
-            <section className="glass-panel rounded-2xl p-4 space-y-3"><h3 className="font-semibold">Training feedback</h3><label className="rep-setting-row"><span>Haptic feedback<small>Set completion, session milestones and timer alerts</small></span><input type="checkbox" checked={haptics} onChange={e=>{const enabled=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,haptics:enabled}}));feedback('tap',enabled)}}/></label><button type="button" className="glass-soft prism-wide" disabled={!haptics} onClick={async()=>{const result=await testHaptics(haptics);showToast(result.message)}}>Test haptic feedback</button><label className="rep-setting-row"><span>Audio coaching · BETA<small>Optional local English voice prompts on supported devices. Off by default.</small></span><input type="checkbox" checked={audioBeta} onChange={e=>{const enabled=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,audioBeta:enabled}}));if(enabled&&!announceBeta('REP audio coaching enabled',true))showToast('Local voice unavailable on this device. Audio may not play.')}}/></label></section>
+            <section className="glass-panel rounded-2xl p-4 space-y-3"><h3 className="font-semibold">Training feedback</h3><label className="rep-setting-row"><span>Haptic feedback<small>Set completion, session milestones and timer alerts</small></span><input type="checkbox" checked={haptics} onChange={e=>{const enabled=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,haptics:enabled}}));feedback('tap',enabled)}}/></label><button type="button" className="glass-soft prism-wide" disabled={!haptics} onClick={async()=>{const result=await testHaptics(haptics);showToast(result.message)}}>Test haptic feedback</button><label className="rep-setting-row"><span>Workout sounds<small>Offline start, kilometre, rest and finish tones</small></span><input type="checkbox" checked={!!state.feedback?.chimes} onChange={e=>{const chimes=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,chimes}}));tone('start',chimes)}}/></label><label className="rep-setting-row"><span>Audio coaching · BETA<small>Optional local English voice prompts on supported devices. Off by default.</small></span><input type="checkbox" checked={audioBeta} onChange={e=>{const enabled=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,audioBeta:enabled}}));if(enabled&&!announceBeta('REP audio coaching enabled',true))showToast('Local voice unavailable on this device. Audio may not play.')}}/></label></section>
             <section className="glass-panel p-4"><p className="rc-build-label">{BUILD_LABEL}</p><h3 className="text-base font-semibold">Motion & accessibility</h3><p className="text-sm mt-2 text-[var(--text-secondary)]">One signature design. Adjust motion and rendering for your device.</p><div className="grid grid-cols-2 gap-3 mt-3">{[['motion','Motion',['full','reduced','off']],['performance','Performance',['full','balanced','lite']]].map(([key,label,opts])=><label key={key} className="prism-field">{label}<select value={state.prism?.[key]||DEFAULT_PRISM[key]} onChange={e=>setState(v=>({...v,prism:{...DEFAULT_PRISM,...v.prism,[key]:e.target.value}}))}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}</div></section>
             {/* Athlete Settings */}
             <section className="glass-panel rounded-[24px] p-4 space-y-3">
@@ -3435,35 +3274,8 @@ function AthleteApp({account,storageKey}) {
         )}
       </BottomSheet>
 
-      {/* Shareable Social Card Studio Sheet */}
-      <BottomSheet
-        open={showShareModal}
-        title="Shareable Card Studio"
-        subtitle="Personalize your completed workout card offline."
-        onClose={() => setShowShareModal(false)}
-      >
-        <div className="space-y-3">
-          <canvas
-            ref={shareCanvasRef}
-            className="w-full rounded-2xl border border-white/15"
-            style={{ aspectRatio: shareFormat==='story'?'9 / 16':shareFormat==='square'?'1 / 1':'4 / 5' }}
-          />
-          <label className="block text-sm">Card edition <select value={shareEdition} onChange={e=>{setShareEdition(e.target.value);setShareRoute(false)}}><option value="lift">LIFT</option><option value="run">RUN</option><option value="athletics">ATHLETICS</option></select></label>
-          {shareEdition==='run'&&<><label className="block text-sm"><input type="checkbox" checked={shareRoute} onChange={e=>setShareRoute(e.target.checked)}/> Share cropped route trace (may reveal location)</label>{shareRoute&&<><label className="block text-sm">Hide near start <select value={shareStartRadius} onChange={e=>setShareStartRadius(Number(e.target.value))}>{[200,500,1000].map(n=><option key={n} value={n}>{n} m</option>)}</select></label><label className="block text-sm">Hide near finish <select value={shareFinishRadius} onChange={e=>setShareFinishRadius(Number(e.target.value))}>{[200,500,1000].map(n=><option key={n} value={n}>{n} m</option>)}</select></label><small>Short routes may be hidden completely. Route shape may still identify an area.</small></>}</>}
-          <label className="block text-sm">Photo background<input className="block w-full mt-2" type="file" accept="image/*" onChange={pickSharePhoto}/></label>
-          {shareError&&<p role="alert">{shareError}</p>}
-          {sharePhoto&&<><button className="glass-soft rounded-xl p-2" onClick={()=>setSharePhoto(null)}>Remove photo</button><label className="block text-sm">Darkness <input type="range" min="0" max="85" value={shareDim} onChange={e=>setShareDim(Number(e.target.value))}/></label></>}
-          <label className="block text-sm">Format <select value={shareFormat} onChange={e=>setShareFormat(e.target.value)}><option value="portrait">Portrait (4:5)</option><option value="story">Story (9:16)</option><option value="square">Square</option></select></label>
-          <label className="block text-sm"><input type="checkbox" checked={shareName} onChange={e=>setShareName(e.target.checked)}/> Show name</label>
-          <label className="block text-sm"><input type="checkbox" checked={shareTransparent} onChange={e=>setShareTransparent(e.target.checked)}/> Transparent background</label>
-          <button
-            onClick={downloadShareCard}
-            className="btn-accent w-full h-11 rounded-2xl text-xs font-semibold flex items-center justify-center gap-2"
-          >
-            <Download className="w-4 h-4" />
-            <span>Save / Share PNG Card</span>
-          </button>
-        </div>
+      <BottomSheet title="Social Card" open={showShareModal} onClose={()=>{setShowShareModal(false);setShareEdition('lift')}}>
+      {showShareModal&&<CardStudio state={state} initial={shareEdition} timer={formatTimer} convert={kgToDisplay} report={()=>void account.report('studio')}/>}
       </BottomSheet>
     </div>
   );

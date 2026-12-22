@@ -58,3 +58,33 @@ html[data-finish] #root#root#root .pearl-report .hd-column button[aria-pressed=t
 html[data-finish] #root#root#root .hd-column small{font-size:clamp(9px,2.5vw,12px)!important;white-space:nowrap}
 html[data-finish] #root#root#root .hd-track input[type=range]{background:transparent!important;box-shadow:none!important;padding:0 6px!important}
 @media(prefers-reduced-motion:reduce){html[data-finish] #root#root#root .reference-floating-dock .reference-dock-lens{transition:none!important}}
+html[data-finish] #root#root#root .reference-shell .reference-floating-nav{view-transition-name:none;position:fixed!important;pointer-events:auto;touch-action:manipulation}
+html[data-finish] #root#root#root .reference-shell .reference-floating-dock{clip-path:none!important;isolation:isolate;overflow:hidden}
+html[data-finish] #root#root#root .reference-shell .reference-dock-lens{pointer-events:none;transition:transform .24s cubic-bezier(.23,.85,.25,1)!important}
+html[data-finish] #root#root#root .reference-shell .reference-dock-item{transform:none!important;touch-action:manipulation}
+@media(prefers-reduced-motion:reduce){html[data-finish] #root#root#root .reference-shell .reference-dock-lens{transition:none!important}}
+html[data-finish] #root#root#root .prism-header{display:flex!important;align-items:center;gap:6px!important}
+html[data-finish] #root#root#root .prism-brand{min-width:0;flex:1;justify-content:center;gap:5px!important}
+html[data-finish] #root#root#root .prism-brand h1{font-size:clamp(13px,4vw,18px)!important;white-space:nowrap}
+@media(max-width:390px){html[data-finish] #root#root#root .prism-brand>:first-child{display:none!important}html[data-finish] #root#root#root .prism-brand small{font-size:10px!important}}
+#root .rc-studio{display:flex;flex-direction:column;gap:12px;min-width:0;--wash:#71869f16;--edge:#8297a328;--chip:white;--ink:#142532}
+html[data-finish=oled] #root .rc-studio{--wash:#ffffff12;--chip:#30463f;--ink:white}
+#root .rc-studio>*{min-width:0;max-width:100%}
+#root .rc-studio :is(select,input[type=search]){width:100%;font-size:14px;padding:12px;background:var(--wash);color:inherit;border:1px solid var(--edge);border-radius:16px}
+#root .rc-studio :is(button,label){display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:14px;font-weight:650;border-radius:18px}
+#root .rc-studio label{justify-content:space-between;padding:0 14px;border-bottom:1px solid var(--edge)}
+#root .rc-studio input{accent-color:#07966b;min-width:0}
+#root .rc-studio input[type=checkbox]{width:24px;height:24px}
+#root .rc-studio small{display:block;font-size:12px;opacity:.8;font-weight:500}
+#root .rc-studio>small{text-align:center}
+#root .rc-segs{display:flex;background:var(--wash);border-radius:24px;padding:4px;gap:3px}
+#root .rc-segs button{flex:1;font-size:13px}
+html[data-finish] #root#root .rc-segs button[aria-pressed=true]{background:var(--chip)!important;color:var(--ink)!important;box-shadow:0 2px 8px #10162015;border:1px solid #38c59677}
+#root .rc-proof{display:grid;place-items:center;border-radius:24px;background:linear-gradient(145deg,#a8bac8,#455568);padding:14px}
+#root .rc-proof canvas{max-height:36dvh;max-width:100%;border-radius:14px;box-shadow:0 10px 20px #10233430}
+#root .rc-entry{display:flex;justify-content:space-between;border-bottom:1px solid var(--edge);padding-bottom:10px}
+#root .rc-entry button:first-child{text-align:left;flex:1;justify-content:flex-start}
+#root .rc-entry button:last-child{width:44px}
+#root .rc-entry i{width:56px;height:60px;flex:none;background-size:201% 201%;border-radius:16px}
+#root .rc-form{touch-action:pan-y}
+#root .rc-form canvas{width:100%;border-radius:20px}

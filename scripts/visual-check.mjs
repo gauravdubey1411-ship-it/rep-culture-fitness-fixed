@@ -176,7 +176,15 @@ try{
  await page.getByRole('button',{name:'Pause replay'}).click({timeout:8000});
  assert.ok(Number(await page.getByLabel('Route position').inputValue())>0);
  await page.screenshot({path:'visual-evidence/Replay.png'});
- await page.getByRole('button',{name:'Done',exact:true}).click();
+ await page.getByRole('button',{name:'Create social card',exact:true}).click();
+ const studio=page.locator('.rep-modal-backdrop .rc-studio');
+ await studio.locator('canvas').waitFor({timeout:8000});
+ for(const [name,h] of [['Story',1920],['Square',1080],['Portrait',1350]]){
+  await studio.getByRole('button',{name,exact:true}).click();
+  assert.equal(await studio.locator('canvas').evaluate(c=>c.height),h);
+ }
+ await page.screenshot({path:'visual-evidence/Social.png'});
+ await page.locator('.rep-modal-backdrop').getByRole('button',{name:'Close modal',exact:true}).click();
  await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
  await page.getByRole('button',{name:'Cycle',exact:true}).click();
  assert.equal(await page.getByRole('button',{name:'Cycle',exact:true}).getAttribute('aria-pressed'),'true');
@@ -232,6 +240,18 @@ try{
  await page.getByRole('button',{name:'Close menu',exact:true}).click();
  await page.locator('.prism-menu-overlay').waitFor({state:'hidden'});
  await dock.getByRole('button',{name:'Train',exact:true}).click();
+ for(const i of [1,4,0,2,3,1])await dock.locator('button').nth(i).evaluate(b=>b.click());
+ assert.equal(await dock.getByRole('button',{name:'Train',exact:true}).getAttribute('aria-current'),'page');
+ const toggle=page.getByRole('switch',{name:'OLED dark theme'});
+ const previous=await toggle.getAttribute('aria-checked');
+ await toggle.click();assert.notEqual(await toggle.getAttribute('aria-checked'),previous);await toggle.click();
+ const library=page.getByRole('button',{name:'Exercise library',exact:true});
+ await library.click();
+ await page.locator('.rc-studio').getByRole('button',{name:'3D',exact:true}).click();
+ await page.locator('.rc-entry button').first().click();
+ await page.locator('.rc-form canvas').waitFor({timeout:9000});
+ await page.waitForTimeout(400);await page.screenshot({path:'visual-evidence/Exercise.png'});
+ await library.click();
  await page.getByRole('button',{name:'Start Timer',exact:true}).click({timeout:8000});
  await page.waitForTimeout(1100);
  await page.screenshot({path:'visual-evidence/Training.png'});

@@ -5,7 +5,7 @@ const native=Capacitor.getPlatform()==='android';
 const Live=registerPlugin('RepLive');
 const safe=(name,args={})=>native?Live[name](args).catch(()=>null):Promise.resolve(null);
 export const clearLive=()=>safe('clear');
-export const runLive=(active,title,detail)=>safe('running',{active,title,detail});
+export const runLive=(active,title,detail,opts={})=>safe('running',{active,title,detail,...opts});
 export function useLiveSurfaces({uid,widgets,notifications,session,deadline,title,detail,training,trainingDetail,nutrition,nutritionDetail,week,onRoute}){
  const handler=useRef(onRoute);handler.current=onRoute;
  useEffect(()=>{if(!native||!uid)return;let live=true,listener;const consume=async()=>{const a=await safe('consume');if(live&&a?.route)handler.current(a)};void consume();NativeApp.addListener('appStateChange',({isActive})=>{if(isActive)void consume()}).then(l=>{if(live)listener=l;else void l.remove()}).catch(()=>{});const t=setInterval(()=>{if(!document.hidden)void consume()},1500);return()=>{live=false;clearInterval(t);listener?.remove()}},[uid]);
