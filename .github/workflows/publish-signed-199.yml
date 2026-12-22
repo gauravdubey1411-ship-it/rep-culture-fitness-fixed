@@ -1,0 +1,27 @@
+name: Publish verified Build 199
+on:
+  push:
+    branches: [release/publish-signed-199]
+    paths: ['.github/workflows/publish-signed-199.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify and publish the existing signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          apk=REP-CULTURE-5.1.0-199.apk
+          tag=v5.1.0-build199
+          gh release download v5.1.0-liquid-glass-preview-199 -p "$apk"
+          echo "c890ea4681df13fb63c976dbfe5d01f8a8f8e86d4af5a467344ca9a5aac8e48d  $apk" > "$apk.sha256"
+          sha256sum -c "$apk.sha256"
+          gh release create "$tag" "$apk" "$apk.sha256" --target 32a21245e24e9b05fe2f42210e7cf8080f6306b6 --latest --title "REP CULTURE 5.1.0 · Build 199" --notes "Pearl and OLED themes, a five-tab dock, updated Run screens, visual split editing and workout timer recovery. Back up your records before updating. Background GPS and resume behavior still need physical device testing."
+          mkdir verify
+          gh release download "$tag" -p "$apk" -D verify
+          (cd verify && sha256sum -c "../$apk.sha256")
+          gh release view "$tag" --json assets,isDraft,isPrerelease,url
