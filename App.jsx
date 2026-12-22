@@ -1237,6 +1237,23 @@ export default function App() {
   if(!account.ready||!uid||!account.registered)return <div className="rc-shell rep-auth-shell"><LightStream/><main className="rep-auth-content approved-auth"><div className="rep-auth-mark"><ChromeMark/></div><p className="prism-kicker">REP CULTURE / ATHLETE ACCESS</p><div className="approved-auth-art" aria-hidden="true"><SceneImage scene="identity" allowFallback={true}/></div><h1>More than<br/><span>a workout.</span></h1><p className="rep-auth-intro">Your training. Your progress. Your identity.</p>{!account.ready?<p role="status">Restoring your secure session…</p>:uid?<section className="glass-panel rounded-3xl p-5 space-y-3"><h2>Complete account registration</h2><p>Connect to the internet to register your athlete account before unlocking training.</p><button className="btn-accent w-full rounded-xl p-3" onClick={account.retry}>Retry connection</button><button className="glass-soft w-full rounded-xl p-3" onClick={account.signOut}>Use another account</button>{account.message&&<p role="status">{account.message}</p>}</section>:<AccountPanel account={account}/>}</main></div>;
   return <AthleteApp key={uid} account={account} storageKey={STORAGE_KEY+':'+uid}/>;
 }
+// Leave the dock and workout state mounted if an individual screen fails.
+class ScreenRecovery extends React.Component {
+  state={failed:false,route:this.props.route};
+  static getDerivedStateFromError(){return {failed:true}}
+  static getDerivedStateFromProps(props,state){
+    return props.route!==state.route?{failed:false,route:props.route}:null;
+  }
+  render(){
+    if(!this.state.failed)return this.props.children;
+    return <section hidden={this.props.hidden} role="alert" className="glass-panel p-5 space-y-3">
+      <h2>This screen couldn’t open</h2>
+      <p>Try again or choose another tab below.</p>
+      <button className="glass-soft rounded-full px-5 py-3" onClick={()=>this.setState({failed:false})}>Try again</button>
+    </section>;
+  }
+}
+
 function AthleteApp({account,storageKey}) {
   const [state, setState] = useState(() => loadState(storageKey));
   const haptics=state.feedback?.haptics!==false,audioBeta=state.feedback?.audioBeta===true;
@@ -1244,7 +1261,17 @@ function AthleteApp({account,storageKey}) {
   useEffect(()=>{if(!audioBeta)stopAudio()},[audioBeta]);
   const [finishUI,chooseFinish]=useState(()=>{try{return localStorage.getItem('rep.finish')==='oled'?'oled':'pearl'}catch{return 'pearl'}});const [tab, switchPage] = useState('home');
   const setTab=React.useCallback(id=>switchPage(id),[]);
-  React.useLayoutEffect(()=>window.scrollTo({top:0,behavior:'instant'}),[tab]);
+  const activeRoute=useRef(tab);
+  React.useLayoutEffect(()=>{
+    activeRoute.current=tab;
+    // A WebView can return a Promise from scrollTo. Never return it as React cleanup.
+    try {
+      const scrolling=window.scrollTo({top:0,left:0,behavior:'instant'});
+      scrolling?.catch?.(()=>{});
+    } catch {
+      if(document.scrollingElement)document.scrollingElement.scrollTop=0;
+    }
+  },[tab]);
   const applyFinish=v=>{chooseFinish(v);document.documentElement.dataset.finish=v;feedback('selection',haptics);try{localStorage.setItem('rep.finish',v)}catch{showToast('Theme applied for this session')}};
   useEffect(()=>{
     if(!DevicePlatform.isNativePlatform())return;
@@ -1253,15 +1280,15 @@ function AthleteApp({account,storageKey}) {
       if(!live)return;
       const modals=document.querySelectorAll('.rep-modal-backdrop,.prism-menu-overlay');
       if(modals.length){modals[modals.length-1].click();return}
-      if(tab!=='home'){setTab('home');return}
+      if(activeRoute.current!=='home'){setTab('home');return}
       const root=document.getElementById('root');
       const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.prismMotion!=='full';
       const exit=!reduced&&root?.animate?.([{opacity:1,transform:'scale(1)'},{opacity:.05,transform:'scale(.93)'}],{duration:185,easing:'ease-in',fill:'forwards'});
       if(exit)await exit.finished.catch(()=>{});
       try{await SystemApp.minimizeApp()}finally{exit?.cancel?.()}
     });
-    return ()=>{live=false;sub.then(v=>v.remove())}
-  },[tab,setTab]);
+    return ()=>{live=false;sub.then(v=>v.remove()).catch(()=>{})}
+  },[setTab]);
   const [pendingSplit,setPendingSplit]=useState(null);
   const [checkOpen,setCheckOpen]=useState(false);
   const [menuOpen,setMenuOpen]=useState(false),[splash,setSplash]=useState(true),[calendarOpen,setCalendarOpen]=useState(false),[splitEditorOpen,setSplitEditorOpen]=useState(false);
@@ -1907,7 +1934,10 @@ function AthleteApp({account,storageKey}) {
         <BottomSheet open={splitEditorOpen} title="Edit Split" onClose={()=>{setPendingSplit(null);setSplitEditorOpen(false)}}>{splitEditorOpen&&<SplitEditor split={pendingSplit||state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setPendingSplit(null);setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
 
-        <main className="rep-run-page" style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<RunPanel command={runCommand} chimes={!!state.feedback?.chimes} onPlan={()=>{setAiSubTab('split');setTab('ai');window.scrollTo(0,0)}} planName={state.split.name} minimize={()=>{setShowRun(true);setTab("home");window.scrollTo(0,0)}} weeklyGoal={state.profile.trainingDaysPerWeek} visible={tab==="run"} weight={state.profile.bodyWeightKg} name={state.profile.name} draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>{setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}));void account.report('run')}} onClose={()=>{setShowRun(false);setTab("home")}}/>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
+        <ScreenRecovery route="run" hidden={tab!=='run'}>
+        <main className="rep-run-page"  style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<RunPanel command={runCommand} chimes={!!state.feedback?.chimes} onPlan={()=>{setAiSubTab('split');setTab('ai');window.scrollTo(0,0)}} planName={state.split.name} minimize={()=>{setShowRun(true);setTab("home");window.scrollTo(0,0)}} weeklyGoal={state.profile.trainingDaysPerWeek} visible={tab==="run"} weight={state.profile.bodyWeightKg} name={state.profile.name} draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>{setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}));void account.report('run')}} onClose={()=>{setShowRun(false);setTab("home")}}/>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
+        </ScreenRecovery>
+        <ScreenRecovery route={tab}>
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
           <main className="space-y-4 animate-enter approved-dashboard">
@@ -2947,7 +2977,7 @@ function AthleteApp({account,storageKey}) {
           </div>
         )}
 
-        {/* Optical-glass floating dock: all six existing routes are preserved. */}
+        </ScreenRecovery>
         <BottomNav {...{tab,setTab,setShowRun,feedback,haptics}}/>
       </div>
 

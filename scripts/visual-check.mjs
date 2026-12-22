@@ -266,6 +266,21 @@ try{
  await page.getByRole('button',{name:'Start Timer',exact:true}).waitFor({timeout:8000});
  await dock.getByRole('button',{name:'Home',exact:true}).click();
  await page.locator('.approved-dashboard').waitFor();
+ // Exercise a WebView whose scrollTo returns a Promise, including effect cleanup.
+ await page.evaluate(()=>{
+   const scroll=window.scrollTo.bind(window);
+   window.scrollTo=(...args)=>Promise.resolve(scroll(...args));
+ });
+ for(const name of ['Train','Fuel','Progress','Run','Home','Train','Home']){
+   const target=dock.getByRole('button',{name,exact:true});
+   await target.tap({timeout:5000});
+   await page.waitForTimeout(300);
+   assert.equal(await target.getAttribute('aria-current',{timeout:3000}),'page',name);
+   assert.equal(await dock.isVisible(),true);
+   assert.equal(await page.getByText('This screen couldn’t open').count(),0);
+   assert.ok(await page.locator('main:visible').evaluateAll(nodes=>nodes.some(el=>el.innerText.trim().length>15&&el.getBoundingClientRect().height>90)),name+' blank');
+ }
+ await page.screenshot({path:'visual-evidence/AfterTouchNavigation.png'});
  assert.deepEqual(errors,[],'Uncaught errors');
  console.log('Packaged web UI smoke test passed: onboarding completed and all primary routes rendered. Screenshots attached separately.');
 }finally{await browser?.close();server.kill()}
