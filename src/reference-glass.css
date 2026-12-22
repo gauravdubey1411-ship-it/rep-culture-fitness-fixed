@@ -519,8 +519,8 @@ html[data-finish] #root#root .rc-athlete.rep-profile-hero{background:#101416!imp
 html[data-finish] #root#root .rc-athlete.rep-profile-hero :is(h2,.rc-trio,.rc-goal,.rc-metrics,.rc-person button,small,b,p){color:white!important}
 html[data-finish] #root#root .rc-athlete.rep-profile-hero .rc-person span{color:#171719!important}
 .rc-athlete .rc-cover,.rc-photo{background-repeat:no-repeat;background-position:center;background-size:cover}
-.rc-athlete .rc-cover{background-image:url('./ref-ride.png')}
-.rc-photo{background-image:url('./ref-run.png')}
+.rc-athlete .rc-cover{background-image:url('./athletes.png')}
+.rc-photo{background-image:url('./athletes.png')}
 .rc-photo{background-position:left top;height:clamp(254px,36dvh,380px)}
 .rc-athlete .rc-cover{z-index:-2;position:absolute}
 .rc-athlete .rc-person{margin-top:clamp(142px,24dvh,204px)}
@@ -596,10 +596,10 @@ html[data-finish] #root#root .reference-shell .run-ui .map-keys button{backgroun
 html[data-finish] #root#root .reference-shell .run-ui .run-dot{background:#08bafa!important;border:4px solid white!important;box-shadow:0 0 0 8px #14bdff44!important}
 html[data-finish] #root#root .reference-shell .rc-preflight .reference-slide-wrap{isolation:isolate;overflow:hidden;border-radius:30px;transform:translateZ(0)}
 
-.rc-template{--photo:url('./ref-ppl.png')}
-[data-order=arnold3]{--photo:url('./ref-arnold.png')}
-[data-order=ul4]{--photo:url('./ref-upper.png')}
-[data-order=custom]{--photo:url('./ref-custom.png')}
+.rc-template{--photo:url('./strength.png')}
+[data-order=arnold3]{--photo:url('./strength.png')}
+[data-order=ul4]{--photo:url('./strength.png')}
+[data-order=custom]{--photo:url('./strength.png')}
 html[data-finish] #root#root .reference-shell .rc-template button[data-template][aria-pressed=true]{border:2px solid var(--emerald)!important;box-shadow:0 0 16px #27d98b75!important}
 html[data-finish] #root#root .reference-shell .rc-template button[data-template][aria-pressed=true]>span{background:var(--emerald)}
 html[data-finish] #root#root .reference-shell main,html[data-finish] #root#root .reference-shell .reference-fuel{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}

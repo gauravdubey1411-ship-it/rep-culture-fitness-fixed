@@ -1,0 +1,44 @@
+
+html[data-finish] #root#root .reference-shell,html[data-finish] #root#root .reference-shell :is(button,input,select,textarea,h1,h2,h3,strong,b,small,span,p,output){
+ font-family:"Manrope Variable",system-ui,sans-serif!important;font-variant-numeric:tabular-nums
+}
+html[data-finish] #root#root .reference-shell .rc-photo,
+html[data-finish] #root#root .reference-shell .rc-cover{
+ background-size:max(200%,clamp(460px,64dvh,720px)) auto!important;background-position:left 20%!important
+}
+html[data-finish] #root#root .reference-shell .rc-cover{background-size:max(200%,660px) auto!important;background-position:right 32%!important}
+html[data-finish] #root#root .reference-shell .rc-photo:before{background:linear-gradient(90deg,#050c1566,transparent 65%)}
+html[data-finish] #root#root .reference-shell .rc-template button[data-template]:before{
+ inset:0;mask-image:none;background-size:auto 400%;background-position:83% calc(var(--art)*100% / 3);background-repeat:no-repeat
+}
+html[data-finish] #root#root .reference-shell .rc-template button[data-template]:after{background:linear-gradient(90deg,#10161bfa,#10161bb5 43%,transparent 75%,#10161b65)}
+html[data-finish] #root#root .reference-shell .rc-template button[data-template]>div{max-width:62%;overflow-wrap:anywhere}
+.reference-daily-hero,.cinematic-athlete{container-type:size}
+html[data-finish] #root#root .reference-shell .reference-daily-hero{height:clamp(390px,48dvh,510px);container-type:normal}
+.hd-sprint,.hd-lift{position:absolute;inset:0;overflow:hidden}
+.hd-sprint:before,.hd-lift:before{content:'';position:absolute;inset:0;background-image:url('./training-hd.png');background-size:auto 200%;background-position:92% top;background-repeat:no-repeat}
+.hd-lift:before{background-position:87% bottom;background-size:max(100%,200cqh) auto}
+html[data-finish] #root#root .reference-shell .reference-daily-overlay{background:linear-gradient(0deg,#090e16 0%,#090e16b5 54%,transparent 90%)!important}
+html[data-finish] #root#root .reference-shell .reference-fuel header.hd-fuel{
+ background:linear-gradient(90deg,#f8f5ef 4%,#f8f5efde 35%,transparent 72%),url('./fuel-hd.png') center / cover!important;
+ min-height:154px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;justify-content:center;border-radius:28px;padding:18px;box-shadow:var(--pearl-shadow)
+}
+html[data-finish] #root#root .reference-shell .reference-fuel header.hd-fuel :is(small,p,h2){color:#171d27!important;max-width:62%;line-height:1.18}
+html[data-finish] #root#root .reference-shell .reference-fuel header.hd-fuel h2{font-size:clamp(23px,6.6vw,35px)!important;margin:7px 0}
+.hd-column button{display:flex;flex-direction:column;justify-content:end;width:100%;height:138px;align-items:stretch;padding:2px 0;color:var(--ink)}
+html[data-finish] #root#root .pearl-report .hd-column button[aria-pressed=true]{color:var(--ink)!important;background:var(--quiet)!important;border-radius:12px}
+html[data-finish] #root#root .hd-column button[aria-pressed=true] i{background:var(--ink)!important}
+.hd-insight,.hd-rest,.hd-track>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
+.hd-insight,.hd-copy,.hd-rest button,.hd-cue,.hd-review,.hd-track button{padding:11px 15px;border-radius:18px;background:var(--quiet);color:var(--ink)}
+.hd-insight,.hd-chart-hint{display:flex;margin-top:14px}
+.hd-cue,.hd-copy{width:100%;font-size:14px;line-height:1.6}
+.hd-cue summary,.hd-review summary{cursor:pointer;font-weight:700}
+.hd-review{background:var(--card);padding:16px;text-align:left}
+.hd-track svg{width:100%;border-radius:18px;margin:12px 0;background:radial-gradient(var(--edge) 1px,transparent 1px) 0 0 / 14px 14px,var(--quiet)}
+.hd-track input[type=range]{width:100%;accent-color:#07b482;min-height:42px}
+@media(prefers-reduced-motion:no-preference){
+ html[data-prism-motion=full] .hd-column i{transform-origin:bottom;animation:hd-rise .42s cubic-bezier(.2,.78,.3,1)}
+ html[data-prism-motion=full] .hd-insight,html[data-prism-motion=full] .hd-track{animation:rc-arrive .23s ease-out}
+ html[data-prism-motion=full] .reference-dial-progress{transition:stroke-dashoffset .48s ease-out}
+}
+@keyframes hd-rise{from{transform:scaleY(.05);opacity:.2}}

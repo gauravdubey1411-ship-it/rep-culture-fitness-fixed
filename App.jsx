@@ -2341,7 +2341,7 @@ function AthleteApp({account,storageKey}) {
             </section>
 
             <div className="precision-run-summary"><div><small>ELAPSED</small><strong>{formatTimer(elapsedSec)}</strong></div><div><small>EXERCISES</small><strong>{sessionRows.length}</strong></div><div><small>SETS COMPLETE</small><strong>{sessionRows.reduce((n,r)=>n+r.sets.filter(s=>s.done).length,0)} / {sessionRows.reduce((n,r)=>n+r.sets.length,0)}</strong></div></div>
-            {sessionActive&&currentRow&&<FocusedSet row={currentRow} exercise={EXERCISE_MAP[currentRow.exerciseId]} unit={state.profile.unit} elapsed={formatTimer(elapsedSec)} onChange={updateSetField} onComplete={toggleSetDone} onTick={()=>feedback("selection",haptics)} restRemaining={restRemaining} restTotal={restTotal} onSkipRest={stopRest}/>}
+            {sessionActive&&currentRow&&<FocusedSet history={state.history} convertWeight={kgToDisplay} adjustRest={adjustRest} row={currentRow} exercise={EXERCISE_MAP[currentRow.exerciseId]} unit={state.profile.unit} elapsed={formatTimer(elapsedSec)} onChange={updateSetField} onComplete={toggleSetDone} onTick={()=>feedback("selection",haptics)} restRemaining={restRemaining} restTotal={restTotal} onSkipRest={stopRest}/>}
             {/* Exercise logging cards */}
             {sessionRows.map((row) => {
               const ex = EXERCISE_MAP[row.exerciseId];

@@ -557,6 +557,7 @@ export default function RunPanel({
           [Flame,calories==null?"—":"≈ "+calories+" kcal","Calories"],[Mountain,Number.isFinite(alt)?Math.round(gain)+" m":"—","Elev. gain"]
           ]).map(([Icon,value,label])=><div key={label}><Icon/><div><strong>{value}</strong><small>{label}</small></div></div>)}
         </div>
+        {!indoor&&points.length>1&&<RouteReview points={points}/>}
         <section className="rc-previous"><div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h3>Previous sessions</h3>{history.length>3&&<button onClick={()=>setSeeAll(v=>!v)}>{seeAll?'Less':'See all ›'}</button>}</div>
         {!history.length&&<small>Your first saved session in this mode.</small>}
         {history.slice(0,seeAll?history.length:3).map(x=><details key={x.id}><summary><RouteThumbnail points={x.points||[]}/><span>{indoor?clock(x.seconds):(x.metres/1000).toFixed(2)+' km'}<small>{new Date(x.date).toLocaleDateString()} · {indoor?x.mode:clock(x.seconds)+' · '+formatPace(x.metres,x.seconds)+' /km'}</small></span><ChevronRight/></summary><p>{x.mode} · {new Date(x.date).toLocaleTimeString()}</p></details>)}</section>
@@ -796,7 +797,7 @@ export default function RunPanel({
           {visibleRuns.map((x) => (
             <details key={x.id} className="run-card">
               <summary className="history-row"><RouteThumbnail points={x.points}/><div><strong>{x.mode==="Treadmill"?clock(x.seconds):(x.metres/1000).toFixed(2)+" km"}</strong><small>{x.mode} · {new Date(x.date).toLocaleDateString()} · {formatPace(x.metres,x.seconds)} /km</small></div><ChevronRight size={18}/></summary>
-              {x.points?.length > 0 && <HistoryMap points={x.points} />}
+              {x.points?.length > 0 && <><HistoryMap points={x.points} />{x.points.length>1&&<RouteReview points={x.points}/>}</>}
             </details>
           ))}
           <div className="run-card"><h3>This month</h3><div className="run-stats"><div><strong>{monthRuns.length}</strong><small>Activities</small></div><div><strong>{(monthRuns.reduce((n,x)=>n+(Number(x.metres)||0),0)/1000).toFixed(1)}</strong><small>Distance km</small></div><div><strong>{clock(monthRuns.reduce((n,x)=>n+(Number(x.seconds)||0),0))}</strong><small>Active time</small></div></div></div>
@@ -821,4 +822,52 @@ function RouteThumbnail({points}){
  const [x0,y0,x1,y1]=points.reduce(([a,b,c,d],p)=>[Math.min(a,p.lon),Math.min(b,p.lat),Math.max(c,p.lon),Math.max(d,p.lat)],[Infinity,Infinity,-Infinity,-Infinity]);
  const span=Math.max(x1-x0,y1-y0,0.00001);
  return <svg className="history-trace" viewBox="0 0 44 44" aria-label="Recorded route outline">{splitRoute(points).filter(s=>s.length>1).map((s,i)=><polyline key={i} points={s.map(p=>[5+34*(p.lon-x0)/span,39-34*(p.lat-y0)/span].join(",")).join(" ")} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>)}</svg>;
+}
+
+function RouteReview({points}){
+ const [expanded,setExpanded]=useState(false);
+ return <details className="hd-review" onToggle={e=>setExpanded(e.currentTarget.open)}>
+   <summary>Replay route</summary>
+   {expanded&&<RoutePlayback points={points}/>}
+ </details>
+}
+function RoutePlayback({points}){
+ const id=React.useId().replace(/:/g,'');
+ const [index,seek]=useState(0),[playing,play]=useState(false);
+ const route=React.useMemo(()=>{
+   const latScale=Math.cos(points[0].lat*Math.PI/180);
+   let length=0,minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+   const coords=points.map((p,i)=>{
+     const x=p.lon*latScale,y=-p.lat;
+     minX=Math.min(x,minX);minY=Math.min(y,minY);maxX=Math.max(x,maxX);maxY=Math.max(y,maxY);
+     if(i&&!p.segmentStart)length+=distanceMetres(points[i-1],p);
+     return {x,y,length,segmentStart:p.segmentStart,elapsed:p.elapsed};
+   });
+   const scale=Math.min(292/Math.max(1e-8,maxX-minX),144/Math.max(1e-8,maxY-minY));
+   const path=coords.map((p,i)=>{
+     p.x=160+(p.x-(minX+maxX)/2)*scale;p.y=85+(p.y-(minY+maxY)/2)*scale;
+     return ((!i||p.segmentStart)?'M':'L')+p.x.toFixed(2)+' '+p.y.toFixed(2);
+   }).join(' ');
+   return {coords,path};
+ },[points]);
+ const end=points.length-1,p=route.coords[Math.min(index,end)];
+ useEffect(()=>{
+   if(!playing)return;
+   let start=performance.now(),startIndex=index;
+   const t=setInterval(()=>{
+     const next=Math.min(end,startIndex+Math.floor((performance.now()-start)*end/12000));
+     seek(next);if(next>=end)play(false);
+   },60);
+   return ()=>clearInterval(t);
+ },[playing,end]);
+ return <div className="hd-track">
+   <svg viewBox="0 0 320 170" role="img" aria-label="Recorded GPS trace">
+     <defs><linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" x2="320" y1="0" y2="170"><stop stopColor="#0aaf75"/><stop offset="1" stopColor="#1db5e5"/></linearGradient></defs>
+     <path d={route.path} fill="none" stroke={'url(#'+id+')'} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
+     <circle cx={p.x} cy={p.y} r="12" fill="#0db6ee42"/><circle cx={p.x} cy={p.y} r="6" stroke="white" strokeWidth="2.5" fill="#089adc"/>
+   </svg>
+   <div><button type="button" onClick={()=>{if(index===end)seek(0);play(!playing)}}>{playing?'Pause replay':'Play route'}</button>
+   <output>{(p.length/1000).toFixed(2)} km · {Number.isFinite(p.elapsed)?clock(p.elapsed):'Point '+(index+1)}</output></div>
+   <input type="range" aria-label="Route position" value={index} min={0} max={end} onChange={e=>{play(false);seek(Number(e.target.value))}}/>
+ </div>
 }

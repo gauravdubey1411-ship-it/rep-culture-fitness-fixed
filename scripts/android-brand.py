@@ -45,6 +45,16 @@ version=json.loads(Path('package.json').read_text())['version']
 run=int(os.environ.get('GITHUB_RUN_NUMBER','510'))
 s=re.sub(r'\bversionCode\s+\d+',f'versionCode {10000+run}',s)
 s=re.sub(r'\bversionName\s+"[^"]+"',f'versionName "{version}"',s)
+# Keep the original application assets byte-for-byte in the APK.
+if 'REP_UNCOMPRESSED_MEDIA' not in s:
+    s += """
+// REP_UNCOMPRESSED_MEDIA
+android {
+    androidResources {
+        noCompress += ['js', 'css', 'html', 'json', 'png', 'webp', 'jpg', 'jpeg', 'svg', 'woff2', 'ttf', 'glb', 'wasm']
+    }
+}
+"""
 gradle.write_text(s)
 
 # Native steps are installed into the generated Capacitor project.

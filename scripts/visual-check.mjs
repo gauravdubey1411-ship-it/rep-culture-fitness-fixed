@@ -170,6 +170,12 @@ try{
  assert.equal(await page.locator('.rc-result>div').count(),6);
  await page.waitForTimeout(1800);
  await page.screenshot({path:'visual-evidence/Summary.png'});
+ await page.getByText('Replay route',{exact:true}).click({timeout:8000});
+ await page.getByRole('button',{name:'Play route'}).click({timeout:8000});
+ await page.waitForTimeout(1800);
+ await page.getByRole('button',{name:'Pause replay'}).click({timeout:8000});
+ assert.ok(Number(await page.getByLabel('Route position').inputValue())>0);
+ await page.screenshot({path:'visual-evidence/Replay.png'});
  await page.getByRole('button',{name:'Done',exact:true}).click();
  await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
  await page.getByRole('button',{name:'Cycle',exact:true}).click();
@@ -195,6 +201,9 @@ try{
  assert.equal(await page.locator('.rep-histogram>div').count(),12);
  await page.locator('.rep-range').getByRole('button',{name:'Month'}).click();
  assert.equal(await page.locator('.rep-histogram>div').count(),6);
+ await page.locator('.hd-column button').last().click({timeout:8000});
+ await page.locator('.hd-insight').waitFor({timeout:6000});
+ await page.screenshot({path:'visual-evidence/Period.png'});
  for(const [width,height] of [[320,640],[360,800],[430,932]]){await page.setViewportSize({width,height});for(const tab of ['Run','Train','Fuel','Progress']){await page.locator('nav').getByRole('button',{name:tab,exact:true}).click();await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,`Horizontal overflow ${width} ${tab}`);await page.screenshot({path:`visual-evidence/${width}-${tab}.png`,fullPage:true});}}
  await openCoach();
  await page.getByRole('button',{name:'Build My Split'}).click();
@@ -220,6 +229,7 @@ try{
  await dock.getByRole('button',{name:'Train',exact:true}).click();
  await page.getByRole('button',{name:'Start Timer',exact:true}).click({timeout:8000});
  await page.waitForTimeout(1100);
+ await page.screenshot({path:'visual-evidence/Training.png'});
  page.once('dialog',d=>d.accept());
  await page.getByRole('button',{name:'Discard workout',exact:true}).click({timeout:8000});
  await page.getByRole('button',{name:'Start Timer',exact:true}).waitFor({timeout:8000});

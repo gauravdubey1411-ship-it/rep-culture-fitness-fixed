@@ -11,17 +11,23 @@ export function GlassDial({value=0,max=1,label,display,sub}){
  <svg viewBox="0 0 180 180" aria-hidden="true"><defs><linearGradient id={id} x1="0%" y1="0%" x2="100%" y2="100%"><stop stopColor="#27D98B"/><stop offset=".46" stopColor="#24D6B5"/><stop offset="1" stopColor="#2EC5E8"/></linearGradient></defs><circle cx="90" cy="90" r="79" fill="none" stroke="currentColor" opacity=".08"/><circle cx="90" cy="90" r="71" fill="none" stroke="currentColor" opacity=".10" strokeWidth="8"/><circle className="reference-dial-progress" cx="90" cy="90" r="71" fill="none" stroke={'url(#'+id+')'} strokeLinecap="round" strokeWidth="8" strokeDasharray={circumference} strokeDashoffset={circumference*(1-fraction)} transform="rotate(-90 90 90)"/></svg>
  <div><small>{label}</small><strong>{display}</strong>{sub&&<span>{sub}</span>}</div></div>
 }
-export function FocusedSet({row,exercise,unit,elapsed,onChange,onComplete,onTick,restRemaining,restTotal,onSkipRest}){
+export function FocusedSet({history=[],convertWeight,adjustRest,row,exercise,unit,elapsed,onChange,onComplete,onTick,restRemaining,restTotal,onSkipRest}){
  const set=row?.sets?.find(s=>!s.done);if(!set||!exercise)return null;
  const completed=row.sets.filter(s=>s.done).length;
+ const previous=history.find(w=>!String(w.id).startsWith("seed_")&&w.exercises?.some(e=>e.exerciseId===row.exerciseId&&e.sets?.some(t=>t.done)))?.exercises?.find(e=>e.exerciseId===row.exerciseId)?.sets?.filter(t=>t.done);
+ const prior=previous?.[row.sets.indexOf(set)]||previous?.at(-1);
+ const lastWeight=prior&&Number.isFinite(prior.weightKg)?convertWeight(prior.weightKg,unit):null;
+ const copyLast=()=>{onChange(row.rowId,set.id,'weightDisplay',String(lastWeight));onChange(row.rowId,set.id,'reps',String(prior.reps));onTick?.()};
  const adjust=(field,delta)=>{const v=Number(set[field])||0;const next=field==='reps'?Math.min(500,Math.max(1,Math.round(v)+delta)):Math.max(0,Math.round((v+delta)*10)/10);onChange(row.rowId,set.id,field,String(next));onTick?.()};
  const clock=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
  return <section className="reference-focus" aria-label="Current exercise">
  <div className="reference-focus-top"><span>Current exercise</span><span><Clock size={14}/>{elapsed}</span></div>
- {restRemaining>0?<><GlassDial value={restRemaining} max={restTotal} label="REST" display={clock(restRemaining)} sub={'of '+clock(restTotal)}/><button className="reference-primary" onClick={onSkipRest}>Skip rest</button></>:<>
+ {restRemaining>0?<><GlassDial value={restRemaining} max={restTotal} label="REST" display={clock(restRemaining)} sub={'of '+clock(restTotal)}/><div className="hd-rest">{[-15,15].map(n=><button key={n} onClick={()=>{adjustRest(n);onTick?.()}}>{n>0?'+':''}{n}s</button>)}</div><button className="reference-primary" onClick={onSkipRest}>Skip rest</button></>:<>
  <GlassDial value={completed} max={row.sets.length} label="NEXT SET · REPS" display={set.reps||'—'} sub={completed+' of '+row.sets.length+' sets logged'}/>
  <h3>{exercise.name}</h3><p>{row.repRange} reps · {row.restSec}s rest</p>
  <div className="reference-set-steps">{row.sets.map((s,i)=><span key={s.id} className={s.done?'done':s.id===set.id?'current':''}>{s.done?<Check size={13}/>:i+1}</span>)}</div>
+ {lastWeight!=null&&prior.reps>0&&<button className="hd-copy" onClick={copyLast}>Use last session · {lastWeight} {unit} × {prior.reps}</button>}
+ {exercise.cue&&<details className="hd-cue"><summary>Technique cue</summary>{exercise.cue}</details>}
  <div className="reference-steppers">{[['reps','Reps',1],['weightDisplay',unit,2.5]].map(([field,label,step])=><div key={field} className="reference-stepper"><button aria-label={'Decrease '+label} onClick={()=>adjust(field,-step)}><Minus size={17}/></button><label><input aria-label={label} type="number" inputMode={field==='reps'?'numeric':'decimal'} min={field==='reps'?1:0} max={field==='reps'?500:undefined} step={field==='reps'?1:.5} value={set[field]} onChange={e=>onChange(row.rowId,set.id,field,e.target.value)}/><small>{label}</small></label><button aria-label={'Increase '+label} onClick={()=>adjust(field,step)}><Plus size={17}/></button></div>)}</div>
  <button className="reference-primary" onClick={()=>onComplete(row.rowId,set.id)}><Check size={18}/> Complete set</button></>}
  </section>
@@ -45,7 +51,7 @@ export function FuelDashboard({goal,onGoal,totals,profile,meals,hydration,waterE
  const days=Object.entries(hydration||{}).filter(([d,v])=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=date&&Number.isFinite(Number(v))).sort(([a],[b])=>b.localeCompare(a)).slice(0,7);
  const max=Math.max(2000,...days.map(([,v])=>Number(v)));
  return <main className="reference-fuel animate-enter">
- <header className="reference-page-title"><small>DAILY NUTRITION</small><h2>Today's fuel</h2><p>{new Date(date+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</p></header>
+ <header className="reference-page-title hd-fuel"><small>DAILY NUTRITION</small><h2>Today's fuel</h2><p>{new Date(date+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</p></header>
  <section className="reference-pearl reference-fuel-summary"><GlassDial value={totals.calories} max={target} label="KCAL LOGGED" display={fmt(totals.calories)} sub={target?'of '+fmt(target)+' kcal':'No calorie target set'}/>
  <p>{target?fmt(Math.abs(target-totals.calories))+' kcal '+(totals.calories>target?'above target':'remaining'):'Log meals to track your intake.'}</p>
  <div className="reference-macros">{[['Protein',totals.protein,'#69bb89',protein],['Carbs',totals.carbs,'#e9b94c',0],['Fat',totals.fat,'#57b7dc',0]].map(([name,val,color,goal])=><div key={name}><span><i style={{background:color}}/>{name}</span><strong>{fmt(val)} g</strong>{goal>0&&<small>of {fmt(goal)} g</small>}</div>)}</div>
@@ -64,7 +70,7 @@ export function FuelDashboard({goal,onGoal,totals,profile,meals,hydration,waterE
 
 export function DailyHero({name,entry,weekCount,weekGoal,streak,onCheck,onProgress}){
  const score=readinessScore(entry),h=new Date().getHours(),greeting=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
- return <section className="reference-daily-hero"><SceneImage scene="sprint" className="reference-daily-image" allowFallback={true}/><div className="reference-daily-overlay"/><div className="reference-daily-content"><small>{new Date().toLocaleDateString('en-IN',{weekday:'long',month:'short',day:'numeric'})}</small><div className="reference-daily-heading"><div><p>{greeting},</p><h2>{String(name||'Athlete').trim().split(/\s+/)[0]}</h2><button className="reference-check-pill" onClick={onCheck}>{score===null?'Check in today':'Update check-in'} <span>›</span></button></div><button className="reference-hero-dial" onClick={onCheck} aria-label="Open readiness check-in"><GlassDial value={score??0} max={100} label="READINESS" display={score??'—'} sub={score===null?'Check in':'Self-report'}/></button></div><div className="reference-daily-pills"><button onClick={onCheck}><small>Sleep quality</small><strong>{entry?.sleep?entry.sleep+'/5':'—'}</strong></button><button onClick={onProgress}><small>This week</small><strong>{weekCount}/{weekGoal}</strong></button><button onClick={onProgress}><small>Streak</small><strong>{streak} d</strong></button></div></div></section>
+ return <section className="reference-daily-hero"><div className="reference-daily-image hd-sprint" aria-hidden="true"/><div className="reference-daily-overlay"/><div className="reference-daily-content"><small>{new Date().toLocaleDateString('en-IN',{weekday:'long',month:'short',day:'numeric'})}</small><div className="reference-daily-heading"><div><p>{greeting},</p><h2>{String(name||'Athlete').trim().split(/\s+/)[0]}</h2><button className="reference-check-pill" onClick={onCheck}>{score===null?'Check in today':'Update check-in'} <span>›</span></button></div><button className="reference-hero-dial" onClick={onCheck} aria-label="Open readiness check-in"><GlassDial value={score??0} max={100} label="READINESS" display={score??'—'} sub={score===null?'Check in':'Self-report'}/></button></div><div className="reference-daily-pills"><button onClick={onCheck}><small>Sleep quality</small><strong>{entry?.sleep?entry.sleep+'/5':'—'}</strong></button><button onClick={onProgress}><small>This week</small><strong>{weekCount}/{weekGoal}</strong></button><button onClick={onProgress}><small>Streak</small><strong>{streak} d</strong></button></div></div></section>
 }
 export function ReadinessCheck({entry,onSave,onTick}){
  const [draft,setDraft]=useState(()=>entry&&readinessScore(entry)!==null?{...entry}:{sleep:null,energy:null,soreness:null});
@@ -131,6 +137,7 @@ function WaterSettings({goal,onGoal,onTick}){
 
 export function PeriodReview({coach,check,history=[],entries={},hydration={},meals=[],date}){
  const [range,setRange]=useState(7);
+ const [inspect,setInspect]=useState(null);
  const end=new Date(date+'T12:00:00');
  const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
  const day=i=>{const d=new Date(end);d.setDate(d.getDate()-i);return key(d)};
@@ -157,15 +164,19 @@ export function PeriodReview({coach,check,history=[],entries={},hydration={},mea
  const mean=a=>a.length?Math.round(a.reduce((s,v)=>s+v,0)/a.length):null;
  const last=mean(readinessHistory(entries,range*2,end).slice(0,range).map(d=>d.score).filter(v=>v!==null));
  const avg=mean(scores),delta=avg!==null&&last!==null?avg-last:null;
+ const activeBucket=buckets[inspect];
+ const shortDate=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+ const periodText=b=>shortDate(b.from)+(b.from===b.to?'':' – '+shortDate(b.to));
  const label=range===7?'week':range===30?'month':'year';
  return <section className="pearl-report">
  <h2>Your {label}</h2><p>{first} – {date} · {range} days</p>
- <div className="rep-range">{[[7,'Week'],[30,'Month'],[365,'Year']].map(([v,l])=><button key={v} aria-pressed={range===v} onClick={()=>setRange(v)}>{l}</button>)}</div>
+ <div className="rep-range">{[[7,'Week'],[30,'Month'],[365,'Year']].map(([v,l])=><button key={v} aria-pressed={range===v} onClick={()=>{setInspect(null);setRange(v)}}>{l}</button>)}</div>
  <div className="report-card"><button onClick={check} style={{float:'right'}}>Check in ↗</button><small>Avg readiness</small><h2>{avg??'—'}</h2>
  {delta!==null&&<small>{delta>0?'+':''}{delta} vs previous {label}</small>}
  <div className="rep-histogram" data-empty={!scores.length}>{buckets.map((b,i)=>{
  const n=mean(days.filter(d=>d.key>=b.from&&d.key<=b.to&&d.score!==null).map(d=>d.score));
- return <div key={b.from} title={b.from+' – '+b.to}><small>{n??''}</small><i hidden={n===null} style={{height:n===null?0:Math.max(2,n*.9)+'px'}}/><small>{range===7?days[i].label.slice(0,1):new Date(b.from+'T12:00:00').toLocaleDateString('en',{[range===30?'day':'month']:range===30?'numeric':'narrow'})}</small></div>})}</div></div>
+ return <div key={b.from} className="hd-column"><button type="button" aria-label={periodText(b)+(n===null?' · No check-in':' · Readiness '+n)} aria-pressed={inspect===i} onClick={()=>setInspect(inspect===i?null:i)}><small>{n??''}</small><i hidden={n===null} style={{height:n===null?0:Math.max(2,n*.9)+'px'}}/><small>{range===7?days[i].label.slice(0,1):new Date(b.from+'T12:00:00').toLocaleDateString('en',{[range===30?'day':'month']:range===30?'numeric':'narrow'})}</small></button></div>})}</div>
+ {activeBucket?<div className="hd-insight" aria-live="polite"><strong>{periodText(activeBucket)}</strong><span>{activeBucket.n} {activeBucket.n===1?'workout':'workouts'} · {Math.round(volume[inspect]).toLocaleString()} kg lifted</span></div>:<small className="hd-chart-hint">{scores.length?'Tap a date for workouts and volume':'Check in to start your readiness chart'}</small>}</div>
  <div className="report-grid">{[[Footprints,count,'Workouts'],[Droplets,average(water)+' ml','Avg water'],[Clock,scores.length,'Check-ins'],[Plus,average([...kcal.values()])+' kcal','Avg calories']].map(([Icon,v,l])=><div key={l}><Icon/><span><b>{v}</b><small>{l}</small></span></div>)}</div>
  <section className="report-card rc-volume"><small>Training volume · kg × reps</small><h3>{Math.round(volume.reduce((a,b)=>a+b,0)).toLocaleString()} kg</h3>
  {volume.some(v=>v>0)?<div className="rc-bars">{volume.map((v,i)=><div key={i} aria-label={buckets[i].from+' to '+buckets[i].to+' '+Math.round(v)+' kg'}><i style={{height:Math.round(86*v/maximum)+'px'}}/><small>{range===7?days[i].label[0]:new Date(buckets[i].from+'T12:00:00').toLocaleDateString('en',{[range===30?'day':'month']:range===30?'numeric':'narrow'})}</small></div>)}</div>:<p>Complete weighted sets to see your trend.</p>}</section>
