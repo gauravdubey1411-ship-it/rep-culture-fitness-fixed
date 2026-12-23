@@ -87,6 +87,7 @@ html[data-finish] #root#root .rc-segs button[aria-pressed=true]{background:var(-
 #root .run-ui header:has(.run-activity-switch)>div:first-child{flex:1;min-width:0}
 #root .run-activity-switch{width:100%;box-sizing:border-box}
 #root .run-activity-switch-photo{position:relative;z-index:2;margin:0 0 18px}
+#root .run-activity-switch-photo{position:fixed;top:calc(env(safe-area-inset-top) + 72px);left:50%;transform:translateX(-50%);width:min(calc(100vw - 40px),420px);z-index:2147483647;margin:0}
 #root .run-activity-switch button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1px solid transparent;border-radius:20px;background:transparent;color:var(--ink);font:inherit;font-weight:650}
 #root .run-activity-switch button[aria-pressed=true]{background:var(--chip);border-color:#38c59677;color:var(--ink);box-shadow:0 2px 8px #10162015}
 #root .run-activity-switch button:disabled{opacity:1}
