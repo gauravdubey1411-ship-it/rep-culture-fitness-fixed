@@ -102,3 +102,28 @@ html[data-finish] #root#root .rc-segs button[aria-pressed=true]{background:var(-
 html[data-finish] #root#root .rep-modal-backdrop:has(.reference-studio-sheet){align-items:flex-end;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-top:max(8px,env(safe-area-inset-top))}
 html[data-finish] #root#root .reference-studio-sheet{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px)!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 html[data-finish] #root#root .reference-studio-sheet .rc-studio{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+
+/* Stable five-slot dock: explicit geometry and theme contrast. */
+html[data-finish] #root#root#root .reference-shell .reference-floating-nav .reference-floating-dock{
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ height:64px!important;padding:5px!important;gap:0!important;box-sizing:border-box!important;
+}
+html[data-finish] #root#root#root .reference-shell .reference-floating-dock .reference-dock-lens{
+ inset:5px auto 5px 5px!important;width:calc((100% - 10px)/5)!important;
+ transform:translateX(calc(var(--dock-index)*100%))!important;background:transparent!important;
+}
+html[data-finish] #root#root#root .reference-shell .reference-floating-dock .reference-dock-lens::after{
+ box-sizing:border-box!important;width:min(48px,92%)!important;height:48px!important;border-radius:50%!important;
+}
+html[data-finish] #root#root#root .reference-shell .reference-floating-dock button.reference-dock-item{
+ height:52px!important;min-width:0!important;display:grid!important;place-items:center!important;background:transparent!important;z-index:2!important;
+}
+html[data-finish] #root#root#root .reference-shell .reference-floating-dock button.reference-dock-item svg{width:24px!important;height:24px!important;opacity:1!important;stroke:currentColor!important;filter:none!important}
+html[data-finish=oled] #root#root#root .reference-shell .reference-floating-nav .reference-floating-dock{background:linear-gradient(145deg,#303236,#17181b)!important;border:1px solid #62666c!important}
+html[data-finish=oled] #root#root#root .reference-shell .reference-floating-dock button.reference-dock-item{color:#f4f3f6!important}
+html[data-finish=pearl] #root#root#root .reference-shell .reference-floating-dock button.reference-dock-item{color:#414650!important}
+html[data-finish] #root#root#root .reference-shell .reference-floating-dock button.reference-dock-item[aria-current=page],
+html[data-finish] #root#root#root .reference-shell .reference-floating-dock button.reference-dock-item[aria-current=page] svg{color:#15232a!important}
+html[data-finish] #root#root#root .reference-shell .reference-floating-dock button.reference-dock-item:not([aria-current=page]) svg{color:inherit!important}
+html[data-finish=oled] #root#root#root .reference-shell .report-coach{background:#17181b!important;color:#f4f3f6!important;border:1px solid #33363b!important}
+html[data-finish] #root#root#root .reference-shell main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
