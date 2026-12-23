@@ -603,9 +603,6 @@ export default function RunPanel({
         <div>
           <p className="run-tag">● {active ? status==="running"?"Recording":status==="paused"?"Paused":"Locating" : "REP RUN"}</p>
           <h2>{active ? mode : "Run. Track. Improve."}</h2>
-          {!active&&<div className="run-activity-switch" role="group" aria-label="Choose activity">{[
-            ["Outdoor run", "Run", Activity], ["Walking", "Walk", Footprints], ["Cycling", "Cycle", Bike],
-          ].map(([value, label, Icon]) => <button key={value} type="button" aria-pressed={mode===value} onClick={() => {r.epoch++;setMode(value);setError("");setSignal("Waiting")}}><Icon size={18}/>{label}</button>)}</div>}
         </div>
         <button disabled={locked || reconciling} onClick={close}>
           Close
@@ -614,7 +611,9 @@ export default function RunPanel({
 
       {!active&&<section className="rc-preflight">
         <div className="rc-photo">
-         <button className="rc-sport" onClick={()=>document.querySelector('.run-home .sports')?.scrollIntoView({block:'center',behavior:'smooth'})}>{mode} ⌄</button>
+         <div className="run-activity-switch run-activity-switch-photo" role="group" aria-label="Choose activity">{[
+           ["Outdoor run", "Run", Activity], ["Walking", "Walk", Footprints], ["Cycling", "Cycle", Bike],
+         ].map(([value, label, Icon]) => <button key={value} type="button" aria-pressed={mode===value} onClick={() => {r.epoch++;setMode(value);setError("");setSignal("Waiting")}}><Icon size={18}/>{label}</button>)}</div>
          <div className="rc-ready"><div>Ready to {mode==='Walking'?'walk':mode==='Cycling'?'ride':mode==='Sprint'?'sprint':'run'},<h2>{String(name||'Athlete').split(' ')[0]}</h2><small>{week.length} / {runGoal} weekly activities</small></div>
           <GlassDial label="WEEKLY ACTIVITY" display={Math.round(week.length*100/runGoal)+'%'} max={runGoal} value={week.length}/></div>
         </div>
