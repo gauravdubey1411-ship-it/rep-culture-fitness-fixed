@@ -186,6 +186,9 @@ try{
  assert.equal(await studio.locator('input[type=checkbox]:checked').count(),0);
  const routeToggle=studio.getByRole('checkbox',{name:'Show route map'});
  await routeToggle.check();
+ await studio.getByRole('button',{name:'Cutout',exact:true}).click();
+ assert.equal(await studio.locator('canvas').evaluate(c=>c.getContext('2d').getImageData(500,300,1,1).data[3]),0,'Cutout must retain transparent pixels');
+ await studio.getByRole('button',{name:'Pearl',exact:true}).click();
  await studio.getByRole('button',{name:'Top left',exact:true}).click();
  assert.equal(await studio.getByRole('button',{name:'Top left',exact:true}).getAttribute('aria-pressed'),'true');
  await page.screenshot({path:'visual-evidence/Social.png'});

@@ -39,10 +39,9 @@ export async function watch(callback) {
       ),
   );
 }
-export function clearWatch(id) {
-  return (
-    android ? background.removeWatcher({ id }) : Geolocation.clearWatch({ id })
-  ).catch(() => {});
+export function clearWatch(id,strict=false) {
+  const task=android ? background.removeWatcher({ id }) : Geolocation.clearWatch({ id });
+  return strict?task:task.catch(()=>{});
 }
 
 export const journal = registerPlugin("RepRunJournal");

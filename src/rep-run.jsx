@@ -37,6 +37,7 @@ import {
   marathonProgress,
 } from "./run-draft.js";
 import { assessFix, distanceMetres, GAP_MS, replayNativeSegment, splitRoute } from "./gps-recovery.js";
+import {projectRecordedRoute} from './route-overlay.js';
 import { SceneImage } from "./rep-visuals.jsx";
 import { runLive } from "./rep-live.jsx";
 import { feedback, announceBeta, stopAudio } from "./rep-feedback.js";
@@ -110,11 +111,12 @@ export default function RunPanel({
   if(command.route==='run_pause'&&r.status==='running')void pause();
   if(command.route==='run_resume'&&r.status==='paused')void start();
  },[command]);
-  const stopWatch = () => {
+  const stopWatch = async (strict=false) => {
     r.epoch++;
     const id = r.id;
-    r.id = null;
-    return id !== null ? clearWatch(id).catch(() => {}) : Promise.resolve();
+    if(id===null)return true;
+    try{await clearWatch(id,true);if(r.id===id)r.id=null;return true}
+    catch(e){if(strict)throw e;setError("Could not stop GPS service. Retry.");return false}
   };
   const elapsed = () =>
     r.elapsed + (r.status === "running" ? (Date.now() - r.started) / 1000 : 0);
@@ -227,6 +229,7 @@ export default function RunPanel({
   const start = async () => {
     if (r.status === "running" || r.status === "starting" || r.finishing || r.reconciliation) return;
     if(r.points.length>=45000){setError("Save this long activity before continuing.");return;}
+    if(r.id!==null){try{await stopWatch(true)}catch{setError("Could not stop the prior GPS service.");return;}}
     if (r.nativeSegment && !(await reconcile())) return;
     r.status = "starting";
     setStatus("starting");
@@ -326,23 +329,26 @@ export default function RunPanel({
       );
     }
   };
-  const pause = () => {
+  const pause = async () => {
     if (r.status !== "running" && r.status !== "starting") return;
     r.elapsed = elapsed();
     r.status = "paused";tokenRef.current=Date.now();
-    stopWatch();
+    const stopping=stopWatch();
     setSeconds(r.elapsed);
     setStatus("paused");
     persist();
     feedback("tap", haptics);
     stopAudio();
-    return reconcile();
+    const stopped=await stopping;
+    const reconciled=await reconcile();
+    return stopped&&reconciled;
   };
   const finish = async () => {
     if (r.finishing || (r.status !== "paused" && r.status !== "running")) return;
     r.finishing=true;
     try{
-    if(r.status==="running") await pause();
+    if(r.status==="running"&&!(await pause()))return;
+    if(r.id!==null){try{await stopWatch(true)}catch{setError("Stop GPS successfully before saving.");return;}}
     if(r.nativeSegment && !(await reconcile()))return;
     if (r.elapsed < 5) {
       setError("Record at least 5 seconds before saving.");
@@ -382,7 +388,7 @@ export default function RunPanel({
     r.finishing=true;
     setReconciling(true);
     try{
-      await stopWatch();
+      await stopWatch(true);
       r.status="paused";
       r.started=0;
       if(android&&r.nativeSegment){
@@ -402,7 +408,7 @@ export default function RunPanel({
     if(r.status!=="idle"&&r.status!=="saved"){minimize?.();return;}
     setReconciling(true);
     try{
-      await stopWatch();
+      await stopWatch(true);
       if(android&&r.nativeSegment){const token=r.nativeSegment.token;await journal.end({token});await journal.clear({token});r.nativeSegment=null;}
       if(r.status==="saved")clearRunDraft(draftKey);
       onClose();
@@ -574,7 +580,7 @@ export default function RunPanel({
         {!indoor&&points.length>1&&<RouteReview points={points}/>}
         <section className="rc-previous"><div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h3>Previous sessions</h3>{history.length>3&&<button onClick={()=>setSeeAll(v=>!v)}>{seeAll?'Less':'See all ›'}</button>}</div>
         {!history.length&&<small>Your first saved session in this mode.</small>}
-        {history.slice(0,seeAll?history.length:3).map(x=><details key={x.id}><summary><RouteThumbnail points={x.points||[]}/><span>{indoor?clock(x.seconds):(x.metres/1000).toFixed(2)+' km'}<small>{new Date(x.date).toLocaleDateString()} · {indoor?x.mode:clock(x.seconds)+' · '+formatPace(x.metres,x.seconds)+' /km'}</small></span><ChevronRight/></summary><p>{x.mode} · {new Date(x.date).toLocaleTimeString()}</p></details>)}</section>
+        {history.slice(0,seeAll?history.length:3).map(x=><details key={x.id}><summary><RouteThumbnail points={x.points||[]}/><span>{indoor?clock(x.seconds):(x.metres/1000).toFixed(2)+' km'}<small>{new Date(x.date).toLocaleDateString()} · {indoor?x.mode:clock(x.seconds)+' · '+formatPace(x.metres,x.seconds)+' /km'}</small></span><ChevronRight/></summary><p>{x.mode} · {new Date(x.date).toLocaleTimeString()}</p>{x.points?.length>0&&<HistoryMap points={x.points}/>}</details>)}</section>
         {history.length>0&&metres>Math.max(...history.map(x=>x.metres))&&<p>Personal record · Longest {mode}</p>}
         {splits.length>=2&&<section className="pro-panel"><strong>Fastest kilometre · {splits.indexOf(Math.min(...splits))+1}</strong><p>{formatPace(1000,Math.min(...splits))} / km · Last vs first {Math.round(splits.at(-1)-splits[0])} s</p></section>}
         {!!splits.length && (
@@ -830,9 +836,8 @@ function HistoryMap({ points }) {
 
 function RouteThumbnail({points}){
  if(!Array.isArray(points)||points.length<2)return <Activity size={25}/>;
- const [x0,y0,x1,y1]=points.reduce(([a,b,c,d],p)=>[Math.min(a,p.lon),Math.min(b,p.lat),Math.max(c,p.lon),Math.max(d,p.lat)],[Infinity,Infinity,-Infinity,-Infinity]);
- const span=Math.max(x1-x0,y1-y0,0.00001);
- return <svg className="history-trace" viewBox="0 0 44 44" aria-label="Recorded route outline">{splitRoute(points).filter(s=>s.length>1).map((s,i)=><polyline key={i} points={s.map(p=>[5+34*(p.lon-x0)/span,39-34*(p.lat-y0)/span].join(",")).join(" ")} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>)}</svg>;
+ const paths=projectRecordedRoute(points,{width:44,height:44,padding:5});
+ return <svg className="history-trace" viewBox="0 0 44 44" aria-label="Recorded route outline">{paths.map((s,i)=><polyline key={i} points={s.map(p=>[p.x,p.y].join(",")).join(" ")} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>)}</svg>;
 }
 
 function RouteReview({points}){
@@ -873,9 +878,9 @@ function RoutePlayback({points}){
  },[playing,end]);
  return <div className="hd-track">
    <svg viewBox="0 0 320 170" role="img" aria-label="Recorded GPS trace">
-     <defs><linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" x2="320" y1="0" y2="170"><stop stopColor="#0aaf75"/><stop offset="1" stopColor="#1db5e5"/></linearGradient></defs>
+     <defs><linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" x2="320" y1="0" y2="170"><stop stopColor="#9da8b3"/><stop offset="1" stopColor="#e6eaf0"/></linearGradient></defs>
      <path d={route.path} fill="none" stroke={'url(#'+id+')'} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
-     <circle cx={p.x} cy={p.y} r="12" fill="#0db6ee42"/><circle cx={p.x} cy={p.y} r="6" stroke="white" strokeWidth="2.5" fill="#089adc"/>
+     <circle cx={p.x} cy={p.y} r="12" fill="#aebac642"/><circle cx={p.x} cy={p.y} r="6" stroke="white" strokeWidth="2.5" fill="#8d99a6"/>
    </svg>
    <div><button type="button" onClick={()=>{if(index===end)seek(0);play(!playing)}}>{playing?'Pause replay':'Play route'}</button>
    <output>{(p.length/1000).toFixed(2)} km · {Number.isFinite(p.elapsed)?clock(p.elapsed):'Point '+(index+1)}</output></div>

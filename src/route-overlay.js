@@ -1,7 +1,7 @@
 import {splitRoute} from './gps-recovery.js';
 export function projectRecordedRoute(points,{x=0,y=0,width=300,height=300,padding=18}={}){
  if(!Array.isArray(points)||width<=padding*2||height<=padding*2)return [];
- const segments=splitRoute(points.filter(Boolean)).flatMap(seg=>{
+ const segments=splitRoute(points.map(p=>p||{lat:NaN,lon:NaN})).flatMap(seg=>{
    const parts=[];let part=[];
    for(const p of seg){if(!Number.isFinite(p.lat)||!Number.isFinite(p.lon)||Math.abs(p.lat)>90||Math.abs(p.lon)>180){if(part.length>1)parts.push(part);part=[];continue}part.push(p)}
    if(part.length>1)parts.push(part);return parts;
