@@ -1428,16 +1428,15 @@ function AthleteApp({account,storageKey}) {
     }
   }, [state.activeDayIndex, state.split, state.profile.unit, timeCrunchMode,sessionActive]);
 
-  // Session stopwatch
+  // Repair stale/future persisted stopwatch timestamps once, without blocking
+  // Android WebView startup with a native confirm dialog. Keep the logged sets.
   const reviewedStart=useRef(null);
   useEffect(()=>{
     if(!sessionActive||!sessionStartMs||reviewedStart.current===sessionStartMs)return;
-    if(Date.now()>=sessionStartMs && elapsedSec<14400)return;
+    if(sessionStartMs<=Date.now() && elapsedSec<14400)return;
     reviewedStart.current=sessionStartMs;
-    if(sessionStartMs>Date.now() || !window.confirm('This workout started over four hours ago. Continue counting that time? Cancel restarts the timer and keeps your sets.')){
-      setSessionStartMs(Date.now());
-      stopRest();
-    }
+    setSessionStartMs(Date.now());
+    stopRest();
   },[sessionStartMs,sessionActive,elapsedSec]);
 
   // Rest timer countdown using real elapsed time, not interval counts.
