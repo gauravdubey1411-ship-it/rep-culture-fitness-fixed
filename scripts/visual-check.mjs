@@ -90,7 +90,7 @@ try{
  await page.getByRole('button',{name:'Open menu',exact:true}).click();
  await page.getByRole('button',{name:'Body Lab',exact:true}).click();
  const lab=page.locator('.reference-body');
- const figure=lab.locator('canvas');
+ const figure=lab.locator('canvas[data-engine]');
  await figure.waitFor({state:'visible'});
  await lab.getByRole('button',{name:'side',exact:true}).click();
  await page.screenshot({path:'visual-evidence/03c-body-side.png',fullPage:true});
@@ -178,16 +178,16 @@ try{
  await page.screenshot({path:'visual-evidence/Replay.png'});
  await page.getByRole('button',{name:'Create social card',exact:true}).click();
  const studio=page.locator('.rep-modal-backdrop .rc-studio');
- await studio.locator('canvas').waitFor({timeout:8000});
+ await studio.locator('canvas[aria-label="Card preview"]').waitFor({timeout:8000});
  for(const [name,h] of [['Story',1920],['Square',1080],['Portrait',1350]]){
   await studio.getByRole('button',{name,exact:true}).click();
-  assert.equal(await studio.locator('canvas').evaluate(c=>c.height),h);
+  assert.equal(await studio.locator('canvas[aria-label="Card preview"]').evaluate(c=>c.height),h);
  }
  assert.equal(await studio.locator('input[type=checkbox]:checked').count(),0);
  const routeToggle=studio.getByRole('checkbox',{name:'Show route map'});
  await routeToggle.check();
  await studio.getByRole('button',{name:'Cutout',exact:true}).click();
- assert.equal(await studio.locator('canvas').evaluate(c=>c.getContext('2d').getImageData(500,300,1,1).data[3]),0,'Cutout must retain transparent pixels');
+ assert.equal(await studio.locator('canvas[aria-label="Card preview"]').evaluate(c=>c.getContext('2d').getImageData(500,300,1,1).data[3]),0,'Cutout must retain transparent pixels');
  await studio.getByRole('button',{name:'Pearl',exact:true}).click();
  await studio.getByRole('button',{name:'Top left',exact:true}).click();
  assert.equal(await studio.getByRole('button',{name:'Top left',exact:true}).getAttribute('aria-pressed'),'true');
@@ -275,9 +275,9 @@ try{
  await library.click();
  await page.locator('.rc-studio').getByRole('button',{name:'3D',exact:true}).click();
  await page.locator('.rc-entry button').first().click();
- await page.locator('.rc-form canvas').waitFor({timeout:9000});
- await page.locator('.rc-form canvas').scrollIntoViewIfNeeded();
- assert.ok(await page.locator('.rc-form canvas').evaluate(c=>c.getBoundingClientRect().right<=innerWidth&&c.clientWidth>180));
+ await page.locator('.rc-form canvas[data-engine]').waitFor({timeout:9000});
+ await page.locator('.rc-form canvas[data-engine]').scrollIntoViewIfNeeded();
+ assert.ok(await page.locator('.rc-form canvas[data-engine]').evaluate(c=>c.getBoundingClientRect().right<=innerWidth&&c.clientWidth>180));
  await page.waitForTimeout(800);await page.screenshot({path:'visual-evidence/Exercise.png'});
  await library.click();
  await page.getByRole('button',{name:'Start Timer',exact:true}).click({timeout:8000});
