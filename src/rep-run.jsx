@@ -609,6 +609,9 @@ export default function RunPanel({
         </button>
       </header>}
 
+      <div className="run-activity-switch" role="group" aria-label="Choose activity">{[
+        ["Outdoor run", "Run", Activity], ["Walking", "Walk", Footprints], ["Cycling", "Cycle", Bike],
+      ].map(([value, label, Icon]) => <button key={value} type="button" aria-pressed={mode===value} disabled={active||reconciling} onClick={() => {r.epoch++;setMode(value);setError("");setSignal("Waiting")}}><Icon size={18}/>{label}</button>)}</div>
       {!active&&<section className="rc-preflight">
         <div className="rc-photo">
          <button className="rc-sport" onClick={()=>document.querySelector('.run-home .sports')?.scrollIntoView({block:'center',behavior:'smooth'})}>{mode} ⌄</button>
@@ -654,15 +657,8 @@ export default function RunPanel({
         {!active && !compact && (
           <>
             <div className="sports">
-              {[
-                "Outdoor run",
-                "Walking",
-                "Sprint",
-                "Marathon",
-                "Treadmill",
-                "Cycling",
-              ].map((x, i) => {
-                const Icon = [Activity, Footprints, Zap, Flag, Monitor, Bike][i];
+              {["Sprint", "Marathon", "Treadmill"].map((x) => {
+                const Icon = x === "Sprint" ? Zap : x === "Marathon" ? Flag : Monitor;
                 return (
                   <button
                     key={x}
@@ -675,7 +671,7 @@ export default function RunPanel({
                     }}
                   >
                     <Icon />
-                    {["Run", "Walk", "Sprint", "Marathon", "Treadmill", "Cycle"][i]}
+                    {x}
                   </button>
                 );
               })}
