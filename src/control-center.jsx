@@ -28,7 +28,7 @@ export default function ControlAnnouncement(){
  const installed=Number(current.match(/^\d+\.\d+\.\d+-(\d+)/)?.[1]);
  const advertised=Number(notice.match(/^(?:REP CULTURE\s+)?Build\s+#?(\d+)\s+is available\b/i)?.[1]);
  const announcement=advertised<=installed?'':notice;
- const showUpdateLink=!!update || /^(?:REP CULTURE\\s+)?Build\\s+#?\\d+\\s+is available\\b/i.test(announcement);
+ const showUpdateLink=!!update || /^(?:REP CULTURE\s+)?Build\s+#?\d+\s+is available\b/i.test(announcement);
  const message=announcement|| (flags?.maintenance?'Online services may be under maintenance. Offline workout logging remains available.': '') || (update?'REP CULTURE '+release.release_version+' is available.':'');
  const stamp=[data?.updated_at,release?.updated_at,flags?.maintenance,message].join(':');let seen=false;
  try{seen=localStorage.getItem('rep.notice.dismissed')===stamp}catch{}
