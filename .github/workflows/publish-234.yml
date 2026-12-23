@@ -1,0 +1,29 @@
+name: Publish verified Build 234
+on:
+  push:
+    branches: [release/recovery-227-stability]
+    paths: ['.github/workflows/publish-234.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-release-234
+          run-id: 51368177264
+          github-token: ${{ github.token }}
+          path: release
+      - name: Verify and publish exact signed test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/actions/runs/51368177264 --jq .conclusion)" = success
+          test "$(gh api repos/$GH_REPO/actions/runs/51368177264 --jq .head_sha)" = 722cce13cf55d7d09be1d6b111585793e981c69d
+          cd release
+          sha256sum -c REP-CULTURE-5.1.0-234.apk.sha256
+          gh release create v5.1.0-build234 REP-CULTURE-5.1.0-234.apk REP-CULTURE-5.1.0-234.apk.sha256 --target 722cce13cf55d7d09be1d6b111585793e981c69d --title "REP CULTURE — Build 234 (Test Preview)" --notes "Restored Build 227 features and media, stability patches, activity artwork and update improvements. Automated build, asset preservation, packaged UI smoke checks and permanent signing passed. Known save durability and GPS cleanup issues are pending further corrections; back up data before testing. Physical Android testing is pending." --prerelease --latest=false
