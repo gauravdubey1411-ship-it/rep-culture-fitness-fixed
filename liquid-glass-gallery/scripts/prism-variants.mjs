@@ -25,3 +25,24 @@ for(const name of names){
  }
  await writeFile(new URL(name+'.tsx',dest),s)
 }
+
+// The control engine is shared and unmodified. Adjust only application-owned control call sites.
+for(const name of ['Switch','Checkbox']){
+ let s=await readFile(new URL('controls/'+name+'.tsx',source),'utf8')
+ s=s.replace(/(from\s+)(['"])\.\/([^'"]+)\2/g,(whole,prefix,q,path)=>prefix+q+'../components/liquid-glass/controls/'+path+q)
+ if(name==='Switch'){
+  s=replace(s,'{ w: KNOB.w * lensScale, h: KNOB.h * lensScale }, 1, o)','{ w: KNOB.w * lensScale, h: KNOB.h * lensScale }, 0, o)')
+  s=replace(s,'...scaleOptics(sliderOptics, k), refraction, cornerRadius: 999','...scaleOptics(sliderOptics, k), refraction, rimIntensity: 0.66, cornerRadius: 999')
+ }else{
+  s=replace(s,'...scaled, restRefraction: scaled.refraction * REST_BEND, cornerRadius:', '...scaled, refraction: scaled.refraction * 1.35, restRefraction: scaled.refraction * REST_BEND * 1.35, rimIntensity: 0.66, cornerRadius:')
+ }
+ await writeFile(new URL(name+'.tsx',dest),s)
+}
+// The date picker intentionally had a flat selection band. Add a true GlassLayer,
+// retaining the source's reel mechanics and selection text.
+let date=await readFile(new URL('glass-date-reel.tsx',source),'utf8')
+date=date.replace(/(from\s+)(['"])\.\/([^'"]+)\2/g,(whole,prefix,q,path)=>prefix+q+'../components/liquid-glass/'+path+q)
+date=replace(date,"'use client'","'use client'\nimport { GlassLayer } from '../components/liquid-glass/glass-layer'\nimport { panelPrismOptics } from '../prism-optics'")
+date=replace(date,'className="pointer-events-none absolute inset-x-0 z-[1] rounded-xl bg-black/[0.05] dark:bg-white/[0.1]"','data-glass-host="" className="pointer-events-none absolute inset-x-0 z-[1] rounded-xl bg-white/20 dark:bg-black/20"')
+date=replace(date,'style={{ top: height / 2 - DATE_REEL.row / 2, height: DATE_REEL.row }}\n      />','style={{ top: height / 2 - DATE_REEL.row / 2, height: DATE_REEL.row }}\n      ><GlassLayer surface="liquid" material="clear" tint={0.22} blur={0} swell={false} live optics={panelPrismOptics}/></div>')
+await writeFile(new URL('glass-date-reel.tsx',dest),date)
