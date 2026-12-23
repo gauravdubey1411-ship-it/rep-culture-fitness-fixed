@@ -25,7 +25,7 @@ public final class RepRunJournalStore {
  private static boolean valid(String t){return t!=null&&t.matches("[a-fA-F0-9-]{36}");}
  public static synchronized String active(Context c){return c.getSharedPreferences(PREF,0).getString("active","");}
  public static synchronized void begin(Context c,String t){if(!valid(t))throw new IllegalArgumentException("Invalid recording token");try(SQLiteDatabase d=db(c)){d.delete("fixes","t<?",new String[]{Long.toString(System.currentTimeMillis()-7L*86400000L)});}if(!c.getSharedPreferences(PREF,0).edit().putString("active",t).commit())throw new IllegalStateException("Cannot save recording state");}
- public static synchronized void end(Context c,String t){if(t.equals(active(c)))c.getSharedPreferences(PREF,0).edit().remove("active").commit();}
+ public static synchronized void end(Context c,String t){if(t.equals(active(c))&&!c.getSharedPreferences(PREF,0).edit().remove("active").commit())throw new IllegalStateException("Cannot stop recording state");}
  private static SQLiteDatabase db(Context c){SQLiteDatabase d=SQLiteDatabase.openOrCreateDatabase(new java.io.File(c.getNoBackupFilesDir(),PREF+".db"),null);d.execSQL("CREATE TABLE IF NOT EXISTS fixes(token TEXT NOT NULL,t INTEGER NOT NULL,lat REAL,lon REAL,accuracy REAL,alt REAL,PRIMARY KEY(token,t))");return d;}
  public static synchronized void append(Context c,String token,Location p){
   if(!valid(token)||!token.equals(active(c))||p==null||!p.hasAccuracy()||p.getAccuracy()>35||p.getAccuracy()<0||p.getTime()>System.currentTimeMillis()+3000||p.getTime()<System.currentTimeMillis()-7L*86400000L)return;

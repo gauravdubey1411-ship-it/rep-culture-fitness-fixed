@@ -6,7 +6,7 @@ export function selectStepAccount(uid){if(native)return Steps.select({uid:uid||'
 export default function RepSteps({uid,goal=8000,onGoal,onActivity}){
  const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[expanded,setExpanded]=useState(false);
  const last=useRef(null),callback=useRef(onActivity);callback.current=onActivity;
- const refresh=async()=>{if(!native)return;try{const next=await Steps.status();setData(next);if(next.enabled&&next.steps>0&&last.current!==next.day){last.current=next.day;callback.current?.()}}catch{setError('Native step service unavailable on this device.')}};
+ const refresh=async()=>{if(!native)return;try{const next=await Steps.status();setData(next);setError('');if(next.enabled&&next.steps>0&&last.current!==next.day){last.current=next.day;callback.current?.()}}catch{setError('Native step service unavailable on this device.')}};
  useEffect(()=>{let live=true;if(native)void selectStepAccount(uid).then(()=>{if(live)void refresh()});const id=setInterval(()=>{if(!document.hidden)void refresh()},5000);document.addEventListener('visibilitychange',refresh);return()=>{live=false;clearInterval(id);document.removeEventListener('visibilitychange',refresh)}},[uid]);
  useEffect(()=>{if(native&&data?.enabled)void Steps.goal({goal}).catch(()=>{})},[goal,data?.enabled]);
  const action=async(name)=>{setBusy(true);setError('');try{const result=await Steps[name]();if(name==='enable'&&result?.enabled){try{await Steps.background()}catch(e){setError(e?.message||'Allow notifications for daily tracking.')}}if(name!=='pin')setData(result);await refresh()}catch(e){setError(e?.message||'Action unavailable.')}finally{setBusy(false)}};

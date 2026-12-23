@@ -25,6 +25,7 @@ import {LightStream, PrecisionHeading, ActivityOverview, RestDial, WorkoutArtwor
 import {CinematicOnboardingArt, MotionSurface, BUILD_LABEL} from './src/cinematic.jsx';
 import {progressionAdvice,recoveryAdvice} from './src/local-coach.js';
 import {remainingSeconds,validSet,workoutStreak,validateDraft,validateBackup} from './src/reliability.js';
+import {storeSnapshot,appendUniqueRecord,splitSwapSets} from './src/save-safety.js';
 import { Menu, Scan, Footprints } from 'lucide-react';
 import { MotionGate, ChromeMark, PrismSplash, SideMenu, BodyLab, TrainingCalendar, Hydration, applyPrism, DEFAULT_PRISM, SplitEditor } from './src/prism.jsx';
 import {
@@ -189,7 +190,7 @@ const homeMoves=[
 ['band_abs','Band Resisted Crunch','Abs',[],'Resistance bands','isolation','abs','Use secure band placement; curl trunk gently.']
 ];
 for(const [id,name,primary,secondary,equipment,tier,swapGroup,cue] of homeMoves)EXERCISE_DB.push({id,name,primary,secondary,equipment,tier,swapGroup,cue,defaultSets:3,repRange:tier==='compound'?'8–15':'12–20',restSec:tier==='compound'?90:60});
-const benchMoves=new Set(['incline_db_press','flat_db_press','flat_bb_bench','smith_incline_press','chest_supported_row','incline_db_curl','smith_ohp']);
+const benchMoves=new Set(['incline_db_press','flat_db_press','flat_bb_bench','smith_incline_press','chest_supported_row','incline_db_curl','smith_ohp','db_shoulder_press','bulgarian_split_squat']);
 function exerciseAvailable(ex,equipment){return !!ex&&equipment.includes(ex.equipment)&&(!benchMoves.has(ex.id)||equipment.includes('Bench'))}
 function bodyweightExercise(ex){return ['Bodyweight','Pull-up bar','Dip bars'].includes(ex?.equipment)}
 function unweightedExercise(ex){return bodyweightExercise(ex)||ex?.equipment==='Resistance bands'}
@@ -1326,6 +1327,8 @@ function AthleteApp({account,storageKey}) {
   const adjustRest=n=>{const sec=Math.min(1800,Math.max(5,(restRunning?remainingSeconds(restDeadline):restRemaining)+n));setRestRemaining(sec);if(restRunning)setRestDeadline(Date.now()+sec*1000)};
   const toggleRest=()=>{if(restRunning){setRestRemaining(remainingSeconds(restDeadline));setRestDeadline(0)}else if(restRemaining>0)setRestDeadline(Date.now()+restRemaining*1000)};
   const snapshot=()=>({...state,activeSessionDraft:sessionActive?{startedAt:sessionStartMs,startMs:sessionStartMs,unit:state.profile.unit,mode:timeCrunchMode,rows:sessionRows,restDeadline,restPaused:restRunning?0:restRemaining,restTotal}:null});
+  const persistConfirmed=next=>{let ok=false;try{ok=!state.storageReadError&&storeSnapshot(localStorage,storageKey,next)}catch{}setStorageError(!ok);return ok;};
+  const saveRunEntry=entry=>{const next=appendUniqueRecord(snapshot(),'runs',entry);if(!persistConfirmed(next))return false;setState(next);void account.report('run');return true;};
 
 
   // Modals / drawers
@@ -1588,30 +1591,15 @@ function AthleteApp({account,storageKey}) {
   const handleSwapExercise = (rowId, newExerciseId) => {
     const meta = EXERCISE_MAP[newExerciseId];
     if (!meta||!exerciseAvailable(meta,state.equipment)) return;
-    if(sessionRows.find(r=>r.rowId===rowId)?.sets.some(s=>s.done)){showToast('Completed sets are protected. Add a different exercise instead.');return;}
+    if(!sessionRows.find(r=>r.rowId===rowId)?.sets.some(s=>!s.done)){showToast('All sets are completed. Add another exercise instead.');return;}
     const prev = getLastExerciseLog(state.history, newExerciseId);
     const prevDone = prev ? prev.sets.filter((s) => s.done) : [];
-    setSessionRows((rows) =>
-      rows.map((r) => {
-        if (r.rowId !== rowId) return r;
-        return {
-          ...r,
-          exerciseId: newExerciseId,
-          repRange: meta.repRange,
-          restSec: meta.restSec,
-          sets: r.sets.map((s, idx) => {
-            const ps = prevDone[idx] || prevDone[prevDone.length - 1];
-            return {
-              ...s,
-              weightDisplay:ps?String(kgToDisplay(ps.weightKg,state.profile.unit)):unweightedExercise(meta)?'0':'',
-              reps:ps?String(ps.reps):'10',
-              prevLabel: ps ? `${kgToDisplay(ps.weightKg, state.profile.unit)}×${ps.reps}` : '—',
-              done: false
-            };
-          })
-        };
-      })
-    );
+    setSessionRows(rows=>splitSwapSets(rows,rowId,{
+      exerciseId:newExerciseId,repRange:meta.repRange,restSec:meta.restSec
+    },uid(),(s,idx)=>{
+      const ps=prevDone[idx]||prevDone[prevDone.length-1];
+      return {...s,weightDisplay:ps?String(kgToDisplay(ps.weightKg,state.profile.unit)):unweightedExercise(meta)?'0':'',reps:ps?String(ps.reps):'10',prevLabel:ps?`${kgToDisplay(ps.weightKg,state.profile.unit)}×${ps.reps}`:'—',done:false};
+    }));
     setSwapTargetRowId(null);
     showToast(`Swapped to ${meta.name}`);
   };
@@ -1701,14 +1689,9 @@ function AthleteApp({account,storageKey}) {
     };
 
     const nextDayIdx = (state.activeDayIndex + 1) % state.split.days.length;
-    setState((prev) => ({
-      ...prev,
-      history: [entry, ...prev.history],
-      xp: prev.xp + xpEarned,
-      streak: workoutStreak([entry,...prev.history]),
-      activeSessionDraft:null,
-      activeDayIndex: nextDayIdx
-    }));
+    const next={...snapshot(),history:[entry,...state.history],xp:state.xp+xpEarned,streak:workoutStreak([entry,...state.history]),activeSessionDraft:null,activeDayIndex:nextDayIdx};
+    if(!persistConfirmed(next)){finishing.current=false;showToast('Workout not saved. Your completed sets remain open. Free storage and retry.');return;}
+    setState(next);
 
     setSessionActive(false);
     setSessionStartMs(null);
@@ -1938,7 +1921,7 @@ function AthleteApp({account,storageKey}) {
 
 
         <ScreenRecovery route="run" hidden={tab!=='run'}>
-        <main className="rep-run-page"  style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<RunPanel command={runCommand} chimes={!!state.feedback?.chimes} onPlan={()=>{setAiSubTab('split');setTab('ai');window.scrollTo(0,0)}} planName={state.split.name} minimize={()=>{setShowRun(true);setTab("home");window.scrollTo(0,0)}} weeklyGoal={state.profile.trainingDaysPerWeek} visible={tab==="run"} weight={state.profile.bodyWeightKg} name={state.profile.name} draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>{setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}));void account.report('run')}} onClose={()=>{setShowRun(false);setTab("home")}}/>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
+        <main className="rep-run-page"  style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<RunPanel command={runCommand} chimes={!!state.feedback?.chimes} onPlan={()=>{setAiSubTab('split');setTab('ai');window.scrollTo(0,0)}} planName={state.split.name} minimize={()=>{setShowRun(true);setTab("home");window.scrollTo(0,0)}} weeklyGoal={state.profile.trainingDaysPerWeek} visible={tab==="run"} weight={state.profile.bodyWeightKg} name={state.profile.name} draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={saveRunEntry} onClose={()=>{setShowRun(false);setTab("home")}}/>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
         </ScreenRecovery>
         <ScreenRecovery route={tab}>
         {/* ===================== TAB 1: HOME ===================== */}

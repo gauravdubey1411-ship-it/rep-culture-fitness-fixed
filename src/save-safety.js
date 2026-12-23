@@ -1,0 +1,3 @@
+export function storeSnapshot(storage,key,value){try{storage.setItem(key,JSON.stringify(value));return true}catch{return false}}
+export function appendUniqueRecord(snapshot,key,entry){const rows=Array.isArray(snapshot[key])?snapshot[key]:[];return {...snapshot,[key]:[entry,...rows.filter(x=>x.id!==entry.id)]}}
+export function splitSwapSets(rows,rowId,meta,newId,makeSet){return rows.flatMap(row=>{if(row.rowId!==rowId)return [row];const completed=row.sets.filter(s=>s.done),pending=row.sets.filter(s=>!s.done);if(!pending.length)return [row];const replacement={...row,...meta,rowId:completed.length?newId:row.rowId,sets:pending.map(makeSet)};return completed.length?[{...row,sets:completed},replacement]:[replacement]})}

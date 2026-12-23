@@ -82,6 +82,7 @@ export default function RunPanel({
     last: null,
     lastSignal: 0,
     lastPersist: 0,
+    saveId: recovered?.saveId || null,
     nativeSegment: recovered?.nativeSegment || null,
     reconciliation: null,
     finishing: false,
@@ -100,6 +101,7 @@ export default function RunPanel({
     [historyFilter,setHistoryFilter]=useState("All"),
     [liveStats,setLiveStats]=useState(false);
   const r = runtime.current;
+  const onSaveRef=useRef(onSave);onSaveRef.current=onSave;
  const tokenRef=useRef(0),consumed=useRef(null);
  useEffect(()=>{
   if(!command||consumed.current===command)return;
@@ -122,8 +124,8 @@ export default function RunPanel({
       if (
         r.status === "running" &&
         r.mode !== "Treadmill" &&
-        r.lastSignal &&
-        Date.now() - r.lastSignal > GAP_MS
+        (r.lastSignal || r.started) &&
+        Date.now() - (r.lastSignal || r.started) > GAP_MS
       ) {
         if (r.last) {
           r.last = null;
@@ -147,13 +149,13 @@ export default function RunPanel({
         metres: r.metres,
         points: r.points,
         gaps: r.gaps,
-        target, paceGoal, durationGoal, nativeSegment:r.nativeSegment,
+        target, paceGoal, durationGoal, nativeSegment:r.nativeSegment, saveId:r.saveId,
       });
     if(!ok) setError("Unable to save activity recovery data. Check available storage.");
     return ok;
   };
   useEffect(() => {
-    const t = setInterval(persist, 3000);
+    const t = setInterval(persist, 5000);
     return () => clearInterval(t);
   }, [draftKey, target, paceGoal, durationGoal]);
 
@@ -224,6 +226,7 @@ export default function RunPanel({
   }, [visible, mode, status]);
   const start = async () => {
     if (r.status === "running" || r.status === "starting" || r.finishing || r.reconciliation) return;
+    if(r.points.length>=45000){setError("Save this long activity before continuing.");return;}
     if (r.nativeSegment && !(await reconcile())) return;
     r.status = "starting";
     setStatus("starting");
@@ -233,6 +236,7 @@ export default function RunPanel({
       if (mode !== "Treadmill") await permission();
       if (token !== r.epoch) return;
       r.status = "running";
+      r.saveId ||= globalThis.crypto?.randomUUID?.() || String(Date.now());
       r.started = Date.now();tokenRef.current=r.started;tone("start",chimes);
       r.last = null;
       r.lastSignal = 0;
@@ -244,7 +248,7 @@ export default function RunPanel({
         if(!persist())throw Error("Cannot save activity recovery data");
         await journal.begin({token:journalToken});
         if(token!==r.epoch){await journal.end({token:journalToken});return;}
-      }else persist();
+      }else if(!persist())throw Error('Cannot save activity recovery data');
       setStatus("running");
       setRecovered(null);
       feedback("tap", haptics);
@@ -291,7 +295,8 @@ export default function RunPanel({
         r.metres += result.distance;
         r.points.push(result.point);
         // Bound full-draft serialization on long routes; also persist when pausing or hiding.
-        if (Date.now() - r.lastPersist >= 3000) persist();
+        if (Date.now() - r.lastPersist >= 5000&&!persist()){void pause();return;}
+        if(r.points.length>=45000){void pause();setError('Long activity paused to protect the recorded route. Save before continuing.');return;}
         setMetres(r.metres);
         setPoints([...r.points]);
         const km = Math.floor(r.metres / 1000);
@@ -354,7 +359,7 @@ export default function RunPanel({
       target,
       paceGoal,
       durationGoal,
-      id: globalThis.crypto?.randomUUID?.() || String(Date.now()),
+      id: r.saveId ||= globalThis.crypto?.randomUUID?.() || String(Date.now()),
       date: new Date().toISOString(),
       mode,
       seconds: Math.round(r.elapsed),
@@ -362,9 +367,9 @@ export default function RunPanel({
       points: [...r.points],
       gpsGaps: r.gaps,
     };
+    if(onSaveRef.current(entry)!==true){persist();setError("Activity not saved. Your draft is retained. Free storage or export a backup, then retry.");return;}
     r.status = "saved";
     setStatus("saved");
-    onSave(entry);
     clearRunDraft(draftKey);
     setSummary(entry);
     feedback("success", haptics);
@@ -382,27 +387,27 @@ export default function RunPanel({
       r.started=0;
       if(android&&r.nativeSegment){
         const token=r.nativeSegment.token;
-        await journal.end({token}).catch(()=>{});
+        await journal.end({token});
         await journal.clear({token});
         r.nativeSegment=null;
       }
       clearRunDraft(draftKey);
-      r.status="idle";r.elapsed=0;r.metres=0;r.points=[];r.last=null;r.lastSignal=0;r.lastPersist=0;r.gaps=0;r.lastKm=0;
+      r.status="idle";r.saveId=null;r.elapsed=0;r.metres=0;r.points=[];r.last=null;r.lastSignal=0;r.lastPersist=0;r.gaps=0;r.lastKm=0;
       setStatus("idle");setSeconds(0);setMetres(0);setPoints([]);setRecovered(null);setLocked(false);setCompact(false);setLiveStats(false);setSummary(null);setError("");setSignal("Waiting");stopAudio();
     }catch(e){setStatus("paused");setError("Could not clear native activity recovery. Retry discard; saved history is unchanged.");}
     finally{r.finishing=false;setReconciling(false);}
   };
-  const close = () => {
-    if (
-      r.status !== "idle" &&
-      r.status !== "saved" &&
-      !window.confirm("Discard this unsaved activity?")
-    )
-      return;
-    stopWatch();
-    if(android&&r.nativeSegment){const token=r.nativeSegment.token;void journal.clear({token}).catch(()=>{});r.nativeSegment=null;}
-    clearRunDraft(draftKey);
-    onClose();
+  const close = async () => {
+    if(r.finishing||r.reconciliation||r.status==="starting")return;
+    if(r.status!=="idle"&&r.status!=="saved"){minimize?.();return;}
+    setReconciling(true);
+    try{
+      await stopWatch();
+      if(android&&r.nativeSegment){const token=r.nativeSegment.token;await journal.end({token});await journal.clear({token});r.nativeSegment=null;}
+      if(r.status==="saved")clearRunDraft(draftKey);
+      onClose();
+    }catch{setError("Unable to stop native tracking. Retry before closing.")}
+    finally{setReconciling(false);}
   };
   useEffect(() => {
     const visibility = () => {
@@ -784,7 +789,7 @@ export default function RunPanel({
             </button>
           )}
         </div>
-        {active&&!locked&&status==="paused"&&<button type="button" className="reference-discard-run" disabled={reconciling} onClick={discard}>Discard unfinished activity</button>}
+        {active&&!locked&&status==="paused"&&<button type="button" className="reference-discard-run" disabled={reconciling} onClick={()=>discard()}>Discard unfinished activity</button>}
         {!indoor && (
           <small>
             {android ? "Background GPS requires location access. " : ""}Routes saved
