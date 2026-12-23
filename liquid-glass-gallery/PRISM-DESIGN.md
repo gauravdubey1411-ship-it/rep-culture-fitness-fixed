@@ -3,3 +3,6 @@ Use actual clear liquid surfaces throughout the UI, with the upstream renderer's
 
 ## Quality first
 No arbitrary APK-size ceiling: preserve the original shader engine, assets, animation and accessible controls. Optimize startup, GPU load, memory, frame pacing and battery without replacing the optical experience with CSS imitation. The all-controls gallery uses official library components; each component's own renderer and supported customization are retained. The sweep's palette is neutral. Exact spectral effects differ by component and must be verified rather than assumed. Production integration remains separate from gallery validation.
+
+## Physical glass correction
+Accordion, Toast and Input now explicitly use clear panel optics instead of their upstream frosted defaults. Select, Dropdown Menu, Popover and Menu use app-owned variants generated from the installed MIT upstream sources; original installed files are untouched. Only the popup renderer's optical material values are changed (not motion, interaction, shader engine or geometry). The separate control renderer and fixed native effects remain upstream; no claim of identical dispersion across every state until visually measured. The screenshot fixture adds neutral DOM grid lines so refraction can be seen. No production app files changed.

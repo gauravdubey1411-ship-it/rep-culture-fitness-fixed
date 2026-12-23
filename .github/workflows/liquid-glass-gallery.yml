@@ -19,6 +19,8 @@ jobs:
       - run: npm install
       - name: Install original registry components
         run: npx --yes shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/liquid-glass.json --yes
+      - name: Generate app-owned prism popup variants
+        run: node scripts/prism-variants.mjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Render and exercise original controls

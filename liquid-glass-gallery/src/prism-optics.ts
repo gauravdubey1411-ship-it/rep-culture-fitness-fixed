@@ -6,3 +6,12 @@ export const prismOptics = {
   caustic: 1.1, mirror: 1.2, shadow: 1.1, shadowSoftness: 1.05,
   dark: { tint: 0.16 },
 } as const
+
+// Override the intentionally frosted, unlit defaults of expandable panels.
+export const panelPrismOptics = {
+  ...prismOptics, bendMode: 'edge', bendCurve: 1.6, frame: false,
+  light: 1, cursorLight: true, pointerLight: true,
+  frostMix: 0, frostEdge: 1, saturation: 1,
+  borderAlpha: 0, outlineAlpha: 0,
+  dark: { tint: 0.20, borderAlpha: 0, outlineAlpha: 0 },
+} as const

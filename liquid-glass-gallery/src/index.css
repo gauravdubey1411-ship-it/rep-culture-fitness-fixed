@@ -18,3 +18,6 @@ body { margin:0; min-width:320px }
 /* Neutral sample content behind the dock, not a replacement glass effect. */
 .rep-expanding-nav { margin-top:-34px; }
 .rep-nav-backdrop { overflow:visible; }
+
+/* Actual DOM lines give refraction a legible backdrop; these are not glass effects. */
+.prism-sample { overflow:visible; }
