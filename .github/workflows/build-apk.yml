@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: rep-culture-apk-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref == 'refs/heads/design/rep-prism-app-integration' }}
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -25,6 +25,12 @@ jobs:
           node-version: '22'
       - run: npm install
       - run: npm test
+      - name: Fast targeted syntax checks for REP PRISM
+        if: github.ref == 'refs/heads/design/rep-prism-app-integration'
+        run: |
+          node --check scripts/visual-check.mjs
+          node --check src/prism-budget.js
+          node --check scripts/prism-variants.mjs
       - name: Build web bundle with short version stamp
         env:
           VITE_CONTROL_SUPABASE_URL: ${{ vars.VITE_CONTROL_SUPABASE_URL }}
@@ -72,7 +78,7 @@ jobs:
           done
       - name: Verify packaged Android assets and launcher
         run: python3 scripts/verify-apk.py android/app/build/outputs/apk/release/app-release-unsigned.apk
-      - name: Render and test actual packaged screens
+      - name: Targeted smoke checks followed by full packaged regression
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
           npx playwright install --with-deps chromium

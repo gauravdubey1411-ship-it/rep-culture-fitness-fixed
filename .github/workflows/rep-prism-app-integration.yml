@@ -1,7 +1,5 @@
-name: REP PRISM actual app integration
+name: REP PRISM manual diagnostic (not a release gate)
 on:
-  push:
-    branches: [design/rep-prism-app-integration]
   workflow_dispatch:
 permissions:
   contents: read

@@ -51,6 +51,7 @@ try{
  assert.ok(dockBox&&dockBox.width>=350&&dockBox.width<=356&&dockBox.height>=60&&dockBox.height<=66,'Compact floating capsule dimensions');
  for(const name of ['Home','Train','Run','Fuel','Progress'])assert.equal(await dock.getByRole('tab',{name,exact:true}).count(),1,'Missing dock destination '+name);
  await page.screenshot({path:'visual-evidence/03a-floating-dock.png',fullPage:false});
+ console.log('Targeted smoke passed: auth gate, onboarding, five accessible navigation destinations and dock dimensions. Starting full feature regression.');
 
  assert.equal(await page.locator('.reference-daily-hero .reference-dial').count(),1,'Missing readiness ring');
  await page.getByRole('button',{name:'Check in today'}).click();
