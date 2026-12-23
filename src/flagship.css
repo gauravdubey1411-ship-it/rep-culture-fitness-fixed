@@ -88,3 +88,8 @@ html[data-finish] #root#root .rc-segs button[aria-pressed=true]{background:var(-
 #root .rc-entry i{width:56px;height:60px;flex:none;background-size:201% 201%;border-radius:16px}
 #root .rc-form{touch-action:pan-y}
 #root .rc-form canvas{display:block;width:100%!important;height:auto!important;max-width:100%;aspect-ratio:720/676;border-radius:20px}
+
+/* Keep the complete Social Card editor reachable on short Android screens. */
+html[data-finish] #root#root .rep-modal-backdrop:has(.reference-studio-sheet){align-items:flex-end;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-top:max(8px,env(safe-area-inset-top))}
+html[data-finish] #root#root .reference-studio-sheet{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px)!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+html[data-finish] #root#root .reference-studio-sheet .rc-studio{padding-bottom:max(18px,env(safe-area-inset-bottom))}
