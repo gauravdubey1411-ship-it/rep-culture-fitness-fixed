@@ -7,7 +7,7 @@ function Choices({items,current,change}){
  return <div className="rc-segs">{items.map(x=><button key={x} aria-pressed={current===x} onClick={()=>change(x)}>{x}</button>)}</div>
 }
 export default function CardStudio({state,initial,timer,convert,report}){
- const [type,T]=useState(initial==='run'?'Run':'Lift'),[size,S]=useState('Portrait'),[style,F]=useState('Pearl'),[name,N]=useState(false),[route,R]=useState(false),[radius,D]=useState(500),[finishRadius,H]=useState(500),[index,I]=useState(0),[photo,P]=useState(null),[dim,L]=useState(65),[msg,M]=useState(''),[busy,B]=useState(false)
+ const [type,T]=useState(initial==='run'?'Run':'Lift'),[size,S]=useState('Portrait'),[style,F]=useState('Pearl'),[name,N]=useState(false),[route,R]=useState(false),[corner,C]=useState('Bottom right'),[routeSize,Z]=useState('Medium'),[radius,D]=useState(500),[finishRadius,H]=useState(500),[index,I]=useState(0),[photo,P]=useState(null),[dim,L]=useState(65),[msg,M]=useState(''),[busy,B]=useState(false)
  const canvas=useRef(),input=useRef(),run=type==='Run',records=(run?state.runs||[]:state.history||[]).filter(x=>!String(x.id).startsWith('seed_')),item=records[index],h={Story:1920,Portrait:1350,Square:1080}[size]
  const points=route&&run&&item?.points?.length?privateRoute(item.points,radius,finishRadius):[]
  useLayoutEffect(()=>{
@@ -31,9 +31,12 @@ export default function CardStudio({state,initial,timer,convert,report}){
  if(points.length>1){
  let a=Infinity,b=Infinity,d=-Infinity,e=-Infinity
  for(const p of points){a=Math.min(a,p.lon);b=Math.min(b,p.lat);d=Math.max(d,p.lon);e=Math.max(e,p.lat)}
- const cos=Math.cos((b+e)*Math.PI/360),k=Math.min(850/Math.max(.00001,(d-a)*cos),(y-255)/Math.max(.00001,e-b))
- c.beginPath();splitRoute(points).forEach(seg=>seg.forEach((p,i)=>c[i?'lineTo':'moveTo'](540+(p.lon-(a+d)/2)*k*cos,(y+130)/2-(p.lat-(b+e)/2)*k)))
- c.lineWidth=16;c.lineJoin=c.lineCap='round';c.strokeStyle=accent;c.stroke()
+ const ratio=(d-a)*Math.cos((b+e)*Math.PI/360)/Math.max(.000001,e-b), box={Small:220,Medium:300,Large:390}[routeSize], rw=box, rh=Math.max(150,Math.min(box*.76,box/Math.max(.18,ratio)))
+ const pad=48,x=corner.includes('right')?1080-pad-rw:pad,top=corner.startsWith('Top'),yy=top?154:h-pad-rh-250
+ c.save();c.beginPath();c.roundRect(x,yy,rw,rh,28);c.fillStyle=dark?'rgba(8,17,24,.82)':'rgba(255,255,255,.83)';c.fill();c.strokeStyle=dark?'rgba(255,255,255,.38)':'rgba(20,24,33,.18)';c.lineWidth=2;c.stroke();c.clip()
+ const k=Math.min((rw-56)/Math.max(.00001,(d-a)*Math.cos((b+e)*Math.PI/360)),(rh-56)/Math.max(.00001,e-b)),cx=x+rw/2,cy=yy+rh/2,cos=Math.cos((b+e)*Math.PI/360)
+ for(const seg of splitRoute(points)){c.beginPath();seg.forEach((q,i)=>c[i?'lineTo':'moveTo'](cx+(q.lon-(a+d)/2)*k*cos,cy-(q.lat-(b+e)/2)*k));c.lineWidth=10;c.lineJoin=c.lineCap='round';c.strokeStyle=accent;c.stroke()}
+ c.restore()
  }else{
  const grad=c.createLinearGradient(80,0,980,0);grad.addColorStop(0,'#26cc91');grad.addColorStop(.56,'#4bc7dc');grad.addColorStop(1,'#c9a5ff')
  for(let i=0;i<14;i++){c.beginPath();c.moveTo(70,y-135-i*8);c.bezierCurveTo(420,y-140-i*24,580,170+i*28,1010,178+i*10);c.strokeStyle=grad;c.lineWidth=4;c.stroke()}
@@ -76,8 +79,8 @@ export default function CardStudio({state,initial,timer,convert,report}){
  <button onClick={()=>input.current.click()}><ImagePlus size={18}/>{photo?'Replace photo':'Add background photo'}</button>
  {photo&&<label>Shade<input type="range" min="20" max="90" value={dim} onChange={e=>L(+e.target.value)}/><button onClick={()=>P(null)}>Remove</button></label>}
  <label>Show my name<input type="checkbox" checked={name} onChange={e=>N(e.target.checked)}/></label>
- {run&&!!item.points?.length&&<label>Show route<input type="checkbox" checked={route} onChange={e=>R(e.target.checked)}/></label>}
- {route&&<><small>Hide near start · {radius} m</small><Choices items={[200,500,1000]} current={radius} change={D}/><small>Hide near finish · {finishRadius} m</small><Choices items={[200,500,1000]} current={finishRadius} change={H}/><small>{points.length<2?'Route too short to display':'Route shape may still reveal your location.'}</small></>}
+ {run&&!!item.points?.length&&<label>Show route map<input type="checkbox" checked={route} onChange={e=>R(e.target.checked)}/></label>}
+ {route&&<><small>Route position</small><Choices items={['Top left','Top right','Bottom left','Bottom right']} current={corner} change={C}/><small>Route size</small><Choices items={['Small','Medium','Large']} current={routeSize} change={Z}/><small>Hide near start · {radius} m</small><Choices items={[200,500,1000]} current={radius} change={D}/><small>Hide near finish · {finishRadius} m</small><Choices items={[200,500,1000]} current={finishRadius} change={H}/><small>{points.length<2?'Route too short to display':'Route shape may still reveal your location.'}</small></>}
  <div className="rc-segs"><button disabled={busy} onClick={()=>exportCard(true)}><Download size={18}/>Save PNG</button><button disabled={busy} aria-pressed="true" onClick={()=>exportCard(false)}><Share2 size={18}/>Share</button></div>
  <small role="status">{msg}</small></>}
  </div>
