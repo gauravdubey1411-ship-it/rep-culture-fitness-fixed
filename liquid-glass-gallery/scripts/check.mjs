@@ -25,6 +25,15 @@ try {
   await page.screenshot({path:'screenshots/'+theme+'-deployed.png',fullPage:true})
   await page.getByRole('button',{name:'Start over'}).click()
   await page.getByRole('button',{name:'Deploy',exact:true}).waitFor({timeout:15000})
+  const tabs=page.getByRole('tablist',{name:'REP CULTURE navigation'})
+  await tabs.scrollIntoViewIfNeeded()
+  for(const label of ['Train','Run','Fuel','Progress','Home']){
+   const tab=tabs.getByRole('tab',{name:label,exact:true})
+   await tab.click()
+   await page.waitForFunction(l=>[...document.querySelectorAll('[role=tab]')].some(e=>e.getAttribute('aria-selected')==='true'&&e.textContent.trim()===l),label)
+   await page.waitForTimeout(500)
+   if(label==='Run'||label==='Progress')await page.screenshot({path:'screenshots/'+theme+'-nav-'+label.toLowerCase()+'.png',fullPage:true})
+  }
   if(errors.length)throw new Error(errors.join('\n'))
   await page.close()
  }

@@ -4,6 +4,7 @@ import { Play, Pause, Square } from 'lucide-react'
 import { GlassButton } from '@/components/liquid-glass/glass-button'
 import { GlassActionButton } from '@/components/liquid-glass/glass-action-button'
 import { GlassSurfaceProvider } from '@/components/liquid-glass/glass-surface'
+import { NavigationGallery } from './navigation-gallery'
 import './index.css'
 const wait = (ms:number) => new Promise<void>(resolve=>setTimeout(resolve,ms))
 function Gallery(){
@@ -18,6 +19,6 @@ function Gallery(){
  <div className="flex gap-3 items-center flex-wrap mt-8"><GlassButton size="lg" material="clear" aria-label={playing?'Pause':'Play'} className="w-12 !px-0" onClick={()=>setPlaying(v=>!v)}>{playing?<Pause/>:<Play/>}</GlassButton><GlassButton size="lg" material="clear" aria-label="Stop" className="w-12 !px-0" onClick={()=>setPlaying(false)}><Square/></GlassButton><GlassButton size="lg" material="clear" onClick={()=>setPlaying(true)}>Start workout</GlassButton></div>
  <p className="mt-5 text-sm" role="status">{playing?'Playing':'Ready'}</p></section>
  <section className="sample mt-5 p-5"><h2 className="font-medium text-lg">Action button</h2><p className="text-sm opacity-70 mt-2">Preview only — simulated async operation</p><div className="flex justify-center mt-8"><GlassActionButton size="lg" material="clear" resetKey={run} pendingLabel="Deploying…" successLabel="Deployed" errorLabel="Retry" onAction={()=>wait(4500)}>Deploy</GlassActionButton></div><div className="mt-6 flex justify-center"><GlassButton size="md" onClick={()=>setRun(v=>v+1)}>Start over</GlassButton></div></section>
- <p className="mt-6 text-xs opacity-60">Development gallery. No workout, account, GPS or release data is changed.</p></main></GlassSurfaceProvider>
+ <NavigationGallery/><p className="mt-6 text-xs opacity-60">Development gallery. No workout, account, GPS or release data is changed.</p></main></GlassSurfaceProvider>
 }
 createRoot(document.getElementById('root')!).render(<Gallery/>)

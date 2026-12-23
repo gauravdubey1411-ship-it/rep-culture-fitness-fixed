@@ -6,3 +6,11 @@ body { margin:0; min-width:320px }
 .gallery { min-height:100dvh; max-width:480px; margin:auto; padding:32px 20px; box-sizing:border-box }
 .sample { background:linear-gradient(125deg,#b9bbc2,#e9e9ed 45%,#a5a6ad); border-radius:24px; color:#171719; }
 .dark .sample { background:linear-gradient(125deg,#242529,#080808 45%,#36373b);color:#f4f3f6 }
+
+/* Application-level presentation only. The upstream glass lens uses equal slots; preserve its geometry. */
+.rep-expanding-nav { position:sticky; bottom:max(12px,env(safe-area-inset-bottom)); margin:20px auto 0; --tab-bar-accent:#171719; z-index:10; }
+.dark .rep-expanding-nav { --tab-bar-accent:#f4f3f6; }
+.rep-expanding-nav [role=tab] > span:last-child { max-width:0; max-height:0; opacity:0; transform:scale(.8); transform-origin:center; transition:max-width .32s cubic-bezier(.2,.8,.2,1),max-height .32s cubic-bezier(.2,.8,.2,1),opacity .22s ease,transform .32s cubic-bezier(.2,.8,.2,1); }
+.rep-expanding-nav [role=tab][aria-selected=true] > span:last-child { max-width:100%; max-height:14px; opacity:1; transform:scale(1); }
+.rep-expanding-nav [role=tab] > span:first-child { transition:transform .32s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion:reduce) { .rep-expanding-nav [role=tab] > span {transition:none} }

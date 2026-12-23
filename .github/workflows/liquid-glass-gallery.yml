@@ -18,7 +18,7 @@ jobs:
           node-version: '22'
       - run: npm install
       - name: Install original registry components
-        run: npx --yes shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/button.json https://liquidglass.onemorethink.dev/r/action-button.json --yes
+        run: npx --yes shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/button.json https://liquidglass.onemorethink.dev/r/action-button.json https://liquidglass.onemorethink.dev/r/tab-bar.json --yes
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Render and exercise original controls
