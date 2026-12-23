@@ -21,3 +21,7 @@ body { margin:0; min-width:320px }
 
 /* Actual DOM lines give refraction a legible backdrop; these are not glass effects. */
 .prism-sample { overflow:visible; }
+
+.prism-stage { background: linear-gradient(140deg,#b3b3bc,#f4f3f6 48%,#8e8e99); color:#171719; }
+.dark .prism-stage { background: linear-gradient(140deg,#404048,#000 48%,#24242c); color:#f4f3f6; }
+@media(prefers-reduced-motion:reduce){.prism-experience *{scroll-behavior:auto!important;}}
