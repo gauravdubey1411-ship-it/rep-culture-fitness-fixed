@@ -184,7 +184,15 @@ try{
   assert.equal(await studio.locator('canvas').evaluate(c=>c.height),h);
  }
  assert.equal(await studio.locator('input[type=checkbox]:checked').count(),0);
+ const routeToggle=studio.getByRole('checkbox',{name:'Show route map'});
+ await routeToggle.check();
+ await studio.getByRole('button',{name:'Top left',exact:true}).click();
+ assert.equal(await studio.getByRole('button',{name:'Top left',exact:true}).getAttribute('aria-pressed'),'true');
  await page.screenshot({path:'visual-evidence/Social.png'});
+ const replacePhoto=studio.getByRole('button',{name:'Add background photo'});
+ await replacePhoto.scrollIntoViewIfNeeded();
+ assert.ok(await replacePhoto.isVisible(),'Photo replacement control must be reachable by scrolling');
+ await studio.getByRole('button',{name:'Bottom right',exact:true}).click();
  const [download]=await Promise.all([page.waitForEvent('download',{timeout:8000}),studio.getByRole('button',{name:'Save PNG'}).click()]);
  assert.equal(download.suggestedFilename(),'REP-CULTURE.png');
  await download.saveAs('visual-evidence/CardExport.png');
