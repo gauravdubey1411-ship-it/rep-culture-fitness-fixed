@@ -1,0 +1,29 @@
+name: Publish verified Build 231
+on:
+  push:
+    branches: [release/stability-equipment-hotfix]
+    paths: ['.github/workflows/publish-231.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-release-231
+          run-id: 51333368296
+          github-token: ${{ github.token }}
+          path: release
+      - name: Verify original build and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/actions/runs/51333368296 --jq .conclusion)" = success
+          test "$(gh api repos/$GH_REPO/actions/runs/51333368296 --jq .head_sha)" = 168112d2000d656e1169b60636441fd2f26531e0
+          cd release
+          sha256sum -c REP-CULTURE-5.1.0-231.apk.sha256
+          gh release create v5.1.0-build231 REP-CULTURE-5.1.0-231.apk REP-CULTURE-5.1.0-231.apk.sha256 --target 168112d2000d656e1169b60636441fd2f26531e0 --title "REP CULTURE — Build 231" --notes "Stability update: equipment editing and Live Swap, workout log preservation, navigation mitigation, theme persistence and backup safeguards. Automated build, packaged UI smoke tests and permanent signing passed. Physical Android GPS, sensor and feature-specific regression testing remain unverified." --latest
