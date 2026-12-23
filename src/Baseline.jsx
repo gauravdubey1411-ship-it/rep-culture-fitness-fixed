@@ -1,4 +1,6 @@
 import React, { useState, useRef } from "react";
+import {GlassDateReel} from "@/prism-variants/glass-date-reel";
+import {GlassButton} from "@/components/liquid-glass/glass-button";
 import {
   CalendarDays,
   ChevronLeft,
@@ -22,7 +24,7 @@ export function Birthday({ age, change, dob, changeDob }) {
   const initial = dob && /^\d{4}-\d{2}-\d{2}$/.test(dob) ? new Date(dob+'T00:00:00') : null;
   const [view, set] = useState(initial ? new Date(initial.getFullYear(),initial.getMonth(),1) : new Date(year - (Number(age)||20), now.getMonth(), 1)),
     [date, pick] = useState(initial),
-    [manual, toggle] = useState(false);
+    [manual, toggle] = useState(false), [reel,setReel]=useState(false);
   const calendarTouch = useRef(null);
   const y = view.getFullYear(),
     m = view.getMonth();
@@ -37,7 +39,9 @@ export function Birthday({ age, change, dob, changeDob }) {
         Select your <span>Date of Birth.</span>
       </h3>
       <small>Your selected date stays in your setup draft; only your age is retained after setup.</small>
-      {!manual && (
+      {!manual && <GlassButton type="button" onClick={()=>setReel(v=>!v)}>{reel?"Use calendar":"Use glass date reel"}</GlassButton>}
+      {!manual && reel && <div className="fit-panel"><GlassDateReel mode="date" aria-label="Date of birth" min={`${year-120}-01-01`} max={`${year-13}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`} defaultValue={dob||`${y}-${String(m+1).padStart(2,"0")}-01`} onValueChange={v=>{if(!v||!/^\d{4}-\d{2}-\d{2}$/.test(v))return;const d=new Date(v+"T00:00:00"),a=year-d.getFullYear()-Number(new Date(year,d.getMonth(),d.getDate())>now);if(a<13||a>120)return;pick(d);jump(d.getFullYear(),d.getMonth());changeDob?.(v);change(a)}}/></div>}
+      {!manual && !reel && (
         <div className="fit-panel"
           onTouchStart={(e) => { const t = e.changedTouches[0]; calendarTouch.current = { x: t.clientX, y: t.clientY }; }}
           onTouchCancel={() => { calendarTouch.current = null; }}

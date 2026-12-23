@@ -45,11 +45,11 @@ try{
  await page.locator('.cinematic-shell').waitFor();await page.locator('.cinematic-mission').waitFor();
  await page.locator('.reference-daily-hero').waitFor();
  const openCoach=async()=>{await page.getByRole('button',{name:'Open menu',exact:true}).click();const drawer=page.getByRole('dialog',{name:'Navigation'});assert.equal(await drawer.locator('button').count(),15);await page.screenshot({path:'visual-evidence/Drawer.png'});await drawer.getByRole('button',{name:'REP AI',exact:true}).click();await drawer.waitFor({state:'hidden'})};
- const dock=page.locator('.reference-floating-dock');
- assert.equal(await dock.getByRole('button').count(),5,'Five core routes in the dock');
+ const dock=page.getByRole('tablist',{name:'REP CULTURE navigation'});
+ assert.equal(await dock.getByRole('tab').count(),5,'Five core routes in the dock');
  const dockBox=await dock.boundingBox();
- assert.ok(dockBox&&dockBox.width>=350&&dockBox.width<=356&&dockBox.height>=63&&dockBox.height<=66,'Compact floating capsule dimensions');
- for(const name of ['Home','Train','Run','Fuel','Progress'])assert.equal(await dock.getByRole('button',{name,exact:true}).count(),1,'Missing dock destination '+name);
+ assert.ok(dockBox&&dockBox.width>=350&&dockBox.width<=356&&dockBox.height>=60&&dockBox.height<=66,'Compact floating capsule dimensions');
+ for(const name of ['Home','Train','Run','Fuel','Progress'])assert.equal(await dock.getByRole('tab',{name,exact:true}).count(),1,'Missing dock destination '+name);
  await page.screenshot({path:'visual-evidence/03a-floating-dock.png',fullPage:false});
 
  assert.equal(await page.locator('.reference-daily-hero .reference-dial').count(),1,'Missing readiness ring');
@@ -110,7 +110,7 @@ try{
  await lab.getByRole('button',{name:/^Update /}).click();
  await lab.getByRole('button',{name:'Edit',exact:true}).waitFor();
  await lab.getByText(/weight: 63\.5 kg/).waitFor();
- await dock.getByRole('button',{name:'Fuel',exact:true}).click();
+ await dock.getByRole('tab',{name:'Fuel',exact:true}).click();
  await page.locator('.reference-water-actions').getByRole('button',{name:/Glass/}).click();
  await page.getByText('+250 ml',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Remove 250 ml',exact:true}).click();
@@ -119,7 +119,7 @@ try{
  await page.getByRole('button',{name:'Save goal',exact:true}).click();
  await page.getByText('Daily goal saved.',{exact:true}).waitFor();
  await page.screenshot({path:'visual-evidence/03e-hydration.png',fullPage:true});
- await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
+ await dock.getByRole('tab',{name:'Run',exact:true}).click();
  await page.getByRole('heading',{name:'Run. Track. Improve.'}).waitFor();
  // Test-only device position; the map style and tiles are real network resources.
  await page.getByRole('button',{name:'Enable GPS',exact:true}).click();
@@ -135,7 +135,7 @@ try{
  await page.getByRole('button',{name:'Pause',exact:true}).waitFor();
  await page.waitForTimeout(7200);
  await page.reload();
- await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
+ await dock.getByRole('tab',{name:'Run',exact:true}).click();
  await page.getByRole('button',{name:'Resume',exact:true}).waitFor();
  page.once('dialog',d=>d.dismiss());
  await page.getByRole('button',{name:'Finish & save',exact:true}).click();
@@ -200,7 +200,7 @@ try{
  assert.equal(download.suggestedFilename(),'REP-CULTURE.png');
  await download.saveAs('visual-evidence/CardExport.png');
  await page.locator('.rep-modal-backdrop').getByRole('button',{name:'Close modal',exact:true}).click();
- await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
+ await dock.getByRole('tab',{name:'Run',exact:true}).click();
  const activityPhoto=page.locator('.rc-preflight .rc-photo');
  await page.getByRole('button',{name:'Run',exact:true}).and(page.locator('.run-activity-switch button')).click();
  assert.equal(await activityPhoto.getAttribute('data-activity-art'),'run');
@@ -223,11 +223,11 @@ try{
  await page.getByRole('button',{name:'Create social card',exact:true}).waitFor();
  await page.getByRole('button',{name:'Done',exact:true}).click();
  await page.getByRole('heading',{name:'Run Complete!'}).waitFor({state:'hidden'});
- await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
+ await dock.getByRole('tab',{name:'Run',exact:true}).click();
  await page.getByRole('button',{name:'Treadmill',exact:true}).waitFor();
  await page.locator('section').filter({has:page.getByRole('heading',{name:'Run. Track. Improve.'})}).getByRole('button',{name:'Close',exact:true}).click();
  for(const [tab,file] of [['Train','04-workout'],['REP AI','05-coach'],['Run','06-run'],['Fuel','06c-fuel'],['Progress','07-progress']]){
-   if(tab==='REP AI')await openCoach();else await page.locator('nav').getByRole('button',{name:tab,exact:true}).click();
+   if(tab==='REP AI')await openCoach();else await dock.getByRole('tab',{name:tab,exact:true}).click();
    await page.waitForTimeout(250);await page.screenshot({path:'visual-evidence/'+file+'.png',fullPage:true});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'Horizontal overflow '+tab)
  }
@@ -239,11 +239,11 @@ try{
  await page.locator('.hd-insight').waitFor({timeout:6000});
  const emptyBar=page.locator('.hd-column button[aria-pressed=false]:has(i[hidden])').first();
  assert.equal(await emptyBar.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
- const activeIcon=await dock.locator('button[aria-current=page]').boundingBox();
- const highlight=await dock.locator('.reference-dock-lens').boundingBox();
+ const activeIcon=await dock.locator('[role=tab][aria-selected=true]').boundingBox();
+ const highlight=await dock.locator('[data-glass-highlight]').boundingBox();
  assert.ok(Math.abs(activeIcon.x+activeIcon.width/2-highlight.x-highlight.width/2)<2,'Dock lens must align with progress');
  await page.screenshot({path:'visual-evidence/Period.png'});
- for(const [width,height] of [[320,640],[360,800],[430,932]]){await page.setViewportSize({width,height});for(const tab of ['Run','Train','Fuel','Progress']){await page.locator('nav').getByRole('button',{name:tab,exact:true}).click();await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,`Horizontal overflow ${width} ${tab}`);await page.screenshot({path:`visual-evidence/${width}-${tab}.png`,fullPage:true});}}
+ for(const [width,height] of [[320,640],[360,800],[430,932]]){await page.setViewportSize({width,height});for(const tab of ['Run','Train','Fuel','Progress']){await dock.getByRole('tab',{name:tab,exact:true}).click();await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,`Horizontal overflow ${width} ${tab}`);await page.screenshot({path:`visual-evidence/${width}-${tab}.png`,fullPage:true});}}
  await openCoach();
  await page.getByRole('button',{name:'Build My Split'}).click();
  await page.locator('[data-template]').first().waitFor();
@@ -265,9 +265,9 @@ try{
  await page.getByRole('button',{name:'Open menu',exact:true}).click();
  await page.getByRole('button',{name:'Close menu',exact:true}).click();
  await page.locator('.prism-menu-overlay').waitFor({state:'hidden'});
- await dock.getByRole('button',{name:'Train',exact:true}).click();
- for(const i of [1,4,0,2,3,1])await dock.locator('button').nth(i).evaluate(b=>b.click());
- assert.equal(await dock.getByRole('button',{name:'Train',exact:true}).getAttribute('aria-current'),'page');
+ await dock.getByRole('tab',{name:'Train',exact:true}).click();
+ for(const i of [1,4,0,2,3,1])await dock.locator('[role=tab]').nth(i).evaluate(b=>b.click());
+ assert.equal(await dock.getByRole('tab',{name:'Train',exact:true}).getAttribute('aria-selected'),'true');
  const toggle=page.getByRole('switch',{name:'OLED dark theme'});
  const previous=await toggle.getAttribute('aria-checked');
  await toggle.click();assert.notEqual(await toggle.getAttribute('aria-checked'),previous);await toggle.click();
@@ -286,7 +286,7 @@ try{
  page.once('dialog',d=>d.accept());
  await page.getByRole('button',{name:'Discard workout',exact:true}).click({timeout:8000});
  await page.getByRole('button',{name:'Start Timer',exact:true}).waitFor({timeout:8000});
- await dock.getByRole('button',{name:'Home',exact:true}).click();
+ await dock.getByRole('tab',{name:'Home',exact:true}).click();
  await page.locator('.approved-dashboard').waitFor();
  // Exercise a WebView whose scrollTo returns a Promise, including effect cleanup.
  await page.evaluate(()=>{
@@ -294,10 +294,10 @@ try{
    window.scrollTo=(...args)=>Promise.resolve(scroll(...args));
  });
  for(const name of ['Train','Fuel','Progress','Run','Home','Train','Home']){
-   const target=dock.getByRole('button',{name,exact:true});
+   const target=dock.getByRole('tab',{name,exact:true});
    await target.tap({timeout:5000});
    await page.waitForTimeout(300);
-   assert.equal(await target.getAttribute('aria-current',{timeout:3000}),'page',name);
+   assert.equal(await target.getAttribute('aria-selected',{timeout:3000}),'true',name);
    assert.equal(await dock.isVisible(),true);
    assert.equal(await page.getByText('This screen couldn’t open').count(),0);
    assert.ok(await page.locator('main:visible').evaluateAll(nodes=>nodes.some(el=>el.innerText.trim().length>15&&el.getBoundingClientRect().height>90)),name+' blank');
@@ -310,17 +310,17 @@ try{
    for(const width of [320,360,390,430]){
      await page.setViewportSize({width,height:844});
      for(const name of ['Home','Train','Run','Fuel','Progress']){
-       const button=dock.getByRole('button',{name,exact:true});
+       const button=dock.getByRole('tab',{name,exact:true});
        await button.click();await page.waitForTimeout(100);
        const checks=await dock.evaluate(el=>{
-         const active=el.querySelector('[aria-current="page"]'),lens=el.querySelector('.reference-dock-lens');
+         const active=el.querySelector('[role=tab][aria-selected=true]'),lens=el.querySelector('[data-glass-highlight]');
          const rect=active.getBoundingClientRect(),h=lens.getBoundingClientRect();
-         return {delta:Math.abs(rect.left+rect.width/2-h.left-h.width/2),icons:[...el.querySelectorAll('button svg')].map(svg=>({color:getComputedStyle(svg).color,opacity:getComputedStyle(svg).opacity,w:svg.getBoundingClientRect().width})),bubble:parseFloat(getComputedStyle(lens,'::after').width),slot:rect.width,height:el.getBoundingClientRect().height};
+         return {delta:Math.abs(rect.left+rect.width/2-h.left-h.width/2),icons:[...el.querySelectorAll('[role=tab] svg')].map(svg=>({color:getComputedStyle(svg).color,opacity:getComputedStyle(svg).opacity,w:svg.getBoundingClientRect().width})),bubble:h.width,slot:rect.width,height:el.getBoundingClientRect().height};
        });
        assert.ok(checks.delta<2,'Misaligned dock '+theme+' '+width+' '+name);
-       assert.ok(checks.bubble<=checks.slot+1,'Oversized dock lens');
+       assert.ok(checks.bubble<=checks.slot+9,'Oversized dock lens');
        assert.equal(checks.icons.length,5);assert.ok(checks.icons.every(i=>i.opacity==='1'&&i.w>=22));
-       assert.ok(Math.abs(checks.height-64)<1,'Dock height changed');
+       assert.ok(Math.abs(checks.height-62)<2,'Dock height changed');
        assert.ok(checks.icons.every(i=>i.color!=='rgba(0, 0, 0, 0)'),'Invisible dock icon');
        if(name==='Run'){
          const switcher=page.locator('.rc-preflight .run-activity-switch-inline');

@@ -14,3 +14,7 @@ html[data-finish] #root#root#root .reference-shell .rep-prism-dock{padding:0!imp
 .rep-expanding-nav [role=tab]>span:last-child{max-width:0;max-height:0;opacity:0;transform:scale(.8);transition:max-width .32s cubic-bezier(.2,.8,.2,1),max-height .32s cubic-bezier(.2,.8,.2,1),opacity .22s ease,transform .32s cubic-bezier(.2,.8,.2,1)}
 .rep-expanding-nav [role=tab][aria-selected=true]>span:last-child{max-width:100%;max-height:14px;opacity:1;transform:scale(1)}
 @media(prefers-reduced-motion:reduce){.rep-expanding-nav [role=tab]>span{transition:none}}
+
+/* Preserve the slide's existing pointer capture; its moving thumb is actual optical glass. */
+html[data-finish] #root#root#root .reference-shell .reference-slide-knob[data-glass-ready]{background:transparent!important;box-shadow:none!important;border-color:transparent!important;color:var(--lg-ink)!important}
+html[data-finish] #root#root#root .reference-shell .rep-prism-dock [role=tablist]{height:62px}
