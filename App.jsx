@@ -189,7 +189,7 @@ const homeMoves=[
 ['band_abs','Band Resisted Crunch','Abs',[],'Resistance bands','isolation','abs','Use secure band placement; curl trunk gently.']
 ];
 for(const [id,name,primary,secondary,equipment,tier,swapGroup,cue] of homeMoves)EXERCISE_DB.push({id,name,primary,secondary,equipment,tier,swapGroup,cue,defaultSets:3,repRange:tier==='compound'?'8–15':'12–20',restSec:tier==='compound'?90:60});
-const benchMoves=new Set(['incline_db_press','flat_db_press','flat_bb_bench','smith_incline_press','chest_supported_row','incline_db_curl']);
+const benchMoves=new Set(['incline_db_press','flat_db_press','flat_bb_bench','smith_incline_press','chest_supported_row','incline_db_curl','smith_ohp']);
 function exerciseAvailable(ex,equipment){return !!ex&&equipment.includes(ex.equipment)&&(!benchMoves.has(ex.id)||equipment.includes('Bench'))}
 function bodyweightExercise(ex){return ['Bodyweight','Pull-up bar','Dip bars'].includes(ex?.equipment)}
 function unweightedExercise(ex){return bodyweightExercise(ex)||ex?.equipment==='Resistance bands'}
@@ -586,11 +586,11 @@ function getPackedSwaps(exerciseId, availableEquipment) {
       const sameGroup = cand.swapGroup === base.swapGroup;
       const inEquip = true;
       const sameTier = cand.tier === base.tier;
-      let score = 74;
-      if (sameGroup) score += 16;
-      if (sameTier) score += 6;
-      if (inEquip) score += 2;
-      return { ...cand, match: Math.min(99, score), inEquip, sameGroup };
+      const baseSecondary=new Set(base.secondary||[]), candidateSecondary=new Set(cand.secondary||[]);
+      const union=new Set([...baseSecondary,...candidateSecondary]);
+      const overlap=[...baseSecondary].filter(m=>candidateSecondary.has(m)).length;
+      const score=(sameGroup?60:0)+(sameTier?20:0)+(union.size?20*overlap/union.size:20);
+      return { ...cand, match: score, inEquip, sameGroup };
     })
     .sort((a, b) => {
       if (a.inEquip !== b.inEquip) return a.inEquip ? -1 : 1;
@@ -761,7 +761,7 @@ function generateCoachReply(prompt, state) {
       const swaps = getPackedSwaps(it.exerciseId, state.equipment);
       const ex = EXERCISE_MAP[it.exerciseId];
       const topSwap = swaps[0];
-      return `• ${ex?.name} → ${topSwap ? `${topSwap.name} (${topSwap.match}% match)` : 'No swap found'}`;
+      return `• ${ex?.name} → ${topSwap ? `${topSwap.name} (${topSwap.sameGroup?'same movement pattern':'same primary muscle'})` : 'No swap found'}`;
     });
     return {
       title: `Gym Is Packed — ${day.name} Backup`,
@@ -1309,6 +1309,8 @@ function AthleteApp({account,storageKey}) {
   // Workout runtime state
   const recovered=useRef(validateDraft(state.activeSessionDraft,EXERCISE_MAP)&&state.activeSessionDraft.unit===state.profile.unit?state.activeSessionDraft:null).current;
   const [sessionActive, setSessionActive] = useState(!!recovered);
+  const sessionActiveRef=useRef(sessionActive);
+  React.useLayoutEffect(()=>{sessionActiveRef.current=sessionActive},[sessionActive]);
   const [sessionStartMs, setSessionStartMs] = useState(recovered?.startedAt||recovered?.startMs||null);
   const elapsedSec=useWorkoutClock(sessionActive?sessionStartMs:null);
   const [timeCrunchMode, setTimeCrunchMode] = useState(recovered?.mode||'full');
@@ -1364,6 +1366,7 @@ function AthleteApp({account,storageKey}) {
 
   // Sync theme attributes to <html>
   useEffect(() => {
+    document.documentElement.dataset.finish=finishUI;
     document.documentElement.setAttribute('data-theme', 'obsidian');
     document.documentElement.setAttribute('data-blur', 'standard');
     const metaTheme = document.querySelector('meta[name="theme-color"]');
@@ -1815,6 +1818,7 @@ function AthleteApp({account,storageKey}) {
     if(sessionActive){showToast('Finish the active workout before restoring');e.target.value='';return;}
     const reader = new FileReader();
     reader.onload = () => {
+      if(sessionActiveRef.current){showToast('Finish the active workout before restoring');return;}
       try {
         const parsed = JSON.parse(String(reader.result));
         if (!validateBackup(parsed,EXERCISE_MAP)) throw new Error('Invalid');
@@ -1837,12 +1841,12 @@ function AthleteApp({account,storageKey}) {
       .slice()
       .reverse()
       .forEach((h) => {
-        const found = (h.exercises || []).find((e) => e.exerciseId === selectedExId);
-        if (!found) return;
+        const matching = (h.exercises || []).filter((e) => e.exerciseId === selectedExId);
+        if (!matching.length) return;
         let maxEst = 0;
         let bestW = 0;
         let bestR = 0;
-        found.sets.forEach((s) => {
+        matching.flatMap(e=>e.sets||[]).forEach((s) => {
           if (!s.done) return;
           const est = epley1RM(s.weightKg, s.reps);
           if (est > maxEst) {
@@ -2797,7 +2801,7 @@ function AthleteApp({account,storageKey}) {
             <section className="glass-panel rounded-[24px] p-4">
               <h3 className="text-sm font-semibold mb-1">Equipment Access</h3>
               <p className="rc-equipment-help">
-                Select available equipment. Your routine and exercise swaps adapt automatically. Select Bench, Pull-up bar or Dip bars separately if available. Some muscle groups may have no compatible exercise.
+                Select available equipment. Live Swap updates immediately, even during a workout. Existing rows and logged sets stay intact; use Swap for unavailable movements. Future routines adapt automatically. Select Bench, Pull-up bar or Dip bars separately.
               </p>
               <div className="rc-equipment-grid" role="group" aria-label="Available equipment">
                 {EQUIPMENT_LIST.map((eq) => {
@@ -2806,8 +2810,9 @@ function AthleteApp({account,storageKey}) {
                     <button
                       key={eq}
                       aria-pressed={active}
-                      disabled={sessionActive}
                       onClick={() => {
+                        const proposed=active?state.equipment.filter(x=>x!==eq):[...state.equipment,eq];
+                        if(!EXERCISE_DB.some(ex=>exerciseAvailable(ex,proposed))){showToast('Keep at least one usable equipment combination');return;}
                         setState((prev) => {
                           const exists = prev.equipment.includes(eq);
                           const next = exists
@@ -3030,13 +3035,13 @@ function AthleteApp({account,storageKey}) {
         title="Gym Is Packed — Live Swap"
         subtitle={
           swapSourceRow
-            ? `Replacing ${EXERCISE_MAP[swapSourceRow.exerciseId]?.name} with same muscle stimulus`
+            ? `Replacing ${EXERCISE_MAP[swapSourceRow.exerciseId]?.name} with a compatible movement`
             : ''
         }
         onClose={() => setSwapTargetRowId(null)}
       >
         <div className="space-y-2">
-          {!swapCandidates.length&&<p className="text-sm">No compatible alternative for your equipment. You can skip this exercise or update your equipment after the session.</p>}{swapCandidates.map((cand) => (
+          {!swapCandidates.length&&<p className="text-sm">No compatible alternative for your equipment. You can skip this exercise or update equipment in Profile.</p>}{swapCandidates.map((cand) => (
             <button
               key={cand.id}
               onClick={() => handleSwapExercise(swapTargetRowId, cand.id)}
@@ -3056,7 +3061,7 @@ function AthleteApp({account,storageKey}) {
                 </div>
               </div>
               <span className="btn-accent rounded-full px-2.5 py-1 text-[10px] font-bold tabular-nums shrink-0">
-                {cand.match}%
+                {cand.sameGroup?'Same pattern':cand.tier===EXERCISE_MAP[swapSourceRow?.exerciseId]?.tier?'Similar type':'Same muscle'}
               </span>
             </button>
           ))}
