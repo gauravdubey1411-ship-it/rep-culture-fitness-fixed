@@ -2,7 +2,7 @@ name: Build REP CULTURE APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, release/athlete-v6-stability, feature/rep-run-maplibre, design/reference-liquid-glass]
+    branches: [main, release/athlete-v6-stability, feature/rep-run-maplibre, design/reference-liquid-glass, release/recovery-227-stability]
 permissions:
   contents: read
 concurrency:
@@ -91,7 +91,7 @@ jobs:
 
   sign:
     needs: build
-    if: github.ref == 'refs/heads/release/athlete-v6-stability' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/rep-run-maplibre' || github.ref == 'refs/heads/design/reference-liquid-glass'
+    if: github.ref == 'refs/heads/release/recovery-227-stability' || github.ref == 'refs/heads/release/athlete-v6-stability' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/rep-run-maplibre' || github.ref == 'refs/heads/design/reference-liquid-glass'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
