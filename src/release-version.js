@@ -10,3 +10,11 @@ export function releaseIsNewer(release,currentBuild){
  for(let i=1;i<=3;i++){if(Number(remote[i])!==Number(local[i]))return Number(remote[i])>Number(local[i])}
  return false;
 }
+
+export function officialApkUrl(value){
+ try {
+  const u=new URL(value);
+  const match=u.pathname.match(/^\/gauravdubey1411-ship-it\/rep-culture-fitness-fixed\/releases\/download\/v5\.1\.0-(?:build|liquid-glass-preview-)(\d+)\/REP-CULTURE-5\.1\.0-(\d+)\.apk$/);
+  return u.origin==='https://github.com'&&!u.username&&!u.password&&!u.search&&!u.hash&&match&&match[1]===match[2]?u.href:null;
+ }catch{return null}
+}

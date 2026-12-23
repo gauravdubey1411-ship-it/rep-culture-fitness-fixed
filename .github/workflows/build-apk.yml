@@ -13,6 +13,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify recovery lineage and preserve media
+        if: github.ref == 'refs/heads/release/recovery-227-stability'
+        run: |
+          git merge-base --is-ancestor 33b0eb6628bf4e955cd5001564ed40871b404b4f HEAD
+          python3 scripts/check-release-assets.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

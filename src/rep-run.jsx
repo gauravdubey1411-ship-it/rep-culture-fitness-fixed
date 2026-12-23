@@ -610,7 +610,8 @@ export default function RunPanel({
       </header>}
 
       {!active&&<section className="rc-preflight">
-        <div className="rc-photo">
+        <div className="rc-photo" data-activity-art={mode==="Cycling"?"cycle":mode==="Walking"?"walk":mode==="Sprint"?"sprint":"run"}>
+         {mode==="Walking"&&<div className="rc-walk-art" aria-hidden="true"><Footprints size={128} strokeWidth={0.75}/><span>WALK / EVERY STEP COUNTS</span></div>}
          <div className="run-activity-switch run-activity-switch-photo" role="group" aria-label="Choose activity">{[
            ["Outdoor run", "Run", Activity], ["Walking", "Walk", Footprints], ["Cycling", "Cycle", Bike],
          ].map(([value, label, Icon]) => <button key={value} type="button" aria-pressed={mode===value} onClick={() => {r.epoch++;setMode(value);setError("");setSignal("Waiting")}}><Icon size={18}/>{label}</button>)}</div>

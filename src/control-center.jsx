@@ -1,6 +1,6 @@
 'use client';
 import React,{useEffect,useState} from 'react';
-import {releaseIsNewer} from './release-version.js';
+import {releaseIsNewer,officialApkUrl} from './release-version.js';
 import {readRemoteFlags} from './remote-flags.js';
 const URL_VALUE=import.meta.env.VITE_CONTROL_SUPABASE_URL;
 const PUBLIC_KEY=import.meta.env.VITE_CONTROL_SUPABASE_ANON_KEY;
@@ -19,12 +19,12 @@ export async function readProduct(product,signal){
 }
 export function useProduct(product){
  const [config,setConfig]=useState(null);
- useEffect(()=>{let active=true,c;const sync=()=>{c?.abort();c=new AbortController();const own=c;readProduct(product,own.signal).then(v=>{if(active&&!own.signal.aborted)setConfig(v)}).catch(()=>{})};sync();window.addEventListener('online',sync);const id=setInterval(sync,300000);return()=>{active=false;c?.abort();clearInterval(id);window.removeEventListener('online',sync)}},[product]);return config;
+ useEffect(()=>{let active=true,c;const sync=()=>{c?.abort();c=new AbortController();const own=c;readProduct(product,own.signal).then(v=>{if(active&&!own.signal.aborted)setConfig(v)}).catch(()=>{})};const onVisible=()=>{if(!document.hidden)sync()};sync();window.addEventListener('online',sync);document.addEventListener('visibilitychange',onVisible);const id=setInterval(sync,300000);return()=>{active=false;c?.abort();clearInterval(id);window.removeEventListener('online',sync);document.removeEventListener('visibilitychange',onVisible)}},[product]);return config;
 }
 export default function ControlAnnouncement(){
  const data=useProduct('rep-app'),release=useProduct('rep-web');const [dismissed,setDismissed]=useState(''),[flags,setFlags]=useState(null);
  useEffect(()=>{let active=true,c;const sync=()=>{c?.abort();c=new AbortController();readRemoteFlags(c.signal).then(v=>{if(active&&v)setFlags(v)}).catch(()=>{})};sync();window.addEventListener('online',sync);const id=setInterval(sync,300000);return()=>{active=false;c?.abort();clearInterval(id);window.removeEventListener('online',sync)}},[]);
- const current=import.meta.env.VITE_BUILD_ID||'5.1.0';const update=release?.release_url&&releaseIsNewer(release,current);const notice=data?.announcement_enabled?String(data.announcement||'').trim():'';
+ const current=import.meta.env.VITE_BUILD_ID||'5.1.0';const directApk=officialApkUrl(release?.release_url);const update=!!directApk&&releaseIsNewer(release,current);const notice=data?.announcement_enabled?String(data.announcement||'').trim():'';
  const installed=Number(current.match(/^\d+\.\d+\.\d+-(\d+)/)?.[1]);
  const advertised=Number(notice.match(/^(?:REP CULTURE\s+)?Build\s+#?(\d+)\s+is available\b/i)?.[1]);
  const announcement=advertised<=installed?'':notice;
@@ -33,5 +33,5 @@ export default function ControlAnnouncement(){
  const stamp=[data?.updated_at,release?.updated_at,flags?.maintenance,message].join(':');let seen=false;
  try{seen=localStorage.getItem('rep.notice.dismissed')===stamp}catch{}
  if(!message||dismissed===stamp||seen)return null;
- return <aside className="rep-control-announcement" role="status" style={{position:'fixed',zIndex:40,bottom:'calc(94px + env(safe-area-inset-bottom, 0px))',left:'50%',transform:'translateX(-50%)',width:'min(92vw, 540px)',padding:'12px 16px',border:'1px solid #a2ffb866',borderRadius:14,background:'#101218',color:'#f5f5f5',boxShadow:'0 8px 35px #0008',display:'flex',alignItems:'center',gap:12,fontFamily:'system-ui',maxHeight:'30dvh',overflowY:'auto',fontSize:14}}><span style={{color:'#a2ffb8',fontSize:10,letterSpacing:1}}>{update?'UPDATE':'INFO'}</span><span style={{flex:1,overflowWrap:'anywhere'}}>{message}{showUpdateLink&&<a href="https://rep-culture-website.pages.dev/#download" target="_blank" rel="noopener noreferrer" style={{display:'block',color:'#a2ffb8',marginTop:6}}>Download update ↗</a>}</span><button type="button" aria-label="Dismiss announcement" onClick={()=>{setDismissed(stamp);try{localStorage.setItem('rep.notice.dismissed',stamp)}catch{}}} style={{background:'transparent',border:0,color:'#fff',fontSize:22,minWidth:44,minHeight:44,cursor:'pointer'}}>×</button></aside>;
+ return <aside className="rep-control-announcement" role="status" style={{position:'fixed',zIndex:40,bottom:'calc(94px + env(safe-area-inset-bottom, 0px))',left:'50%',transform:'translateX(-50%)',width:'min(92vw, 540px)',padding:'12px 16px',border:'1px solid #a2ffb866',borderRadius:14,background:'#101218',color:'#f5f5f5',boxShadow:'0 8px 35px #0008',display:'flex',alignItems:'center',gap:12,fontFamily:'system-ui',maxHeight:'30dvh',overflowY:'auto',fontSize:14}}><span style={{color:'#a2ffb8',fontSize:10,letterSpacing:1}}>{update?'UPDATE':'INFO'}</span><span style={{flex:1,overflowWrap:'anywhere'}}>{message}{showUpdateLink&&<a href={update?directApk:"https://rep-culture-website.pages.dev/#download"} target="_blank" rel="noopener noreferrer" style={{display:'block',color:'#a2ffb8',marginTop:6}}>Download update ↗</a>}</span><button type="button" aria-label="Dismiss announcement" onClick={()=>{setDismissed(stamp);try{localStorage.setItem('rep.notice.dismissed',stamp)}catch{}}} style={{background:'transparent',border:0,color:'#fff',fontSize:22,minWidth:44,minHeight:44,cursor:'pointer'}}>×</button></aside>;
 }
