@@ -2,7 +2,7 @@ name: Build REP CULTURE APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, release/athlete-v6-stability, feature/rep-run-maplibre, design/reference-liquid-glass, release/recovery-227-stability]
+    branches: [main, release/athlete-v6-stability, feature/rep-run-maplibre, design/reference-liquid-glass, release/recovery-227-stability, design/rep-prism-app-integration]
 permissions:
   contents: read
 concurrency:
@@ -16,7 +16,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Verify recovery lineage and preserve media
-        if: github.ref == 'refs/heads/release/recovery-227-stability'
+        if: github.ref == 'refs/heads/release/recovery-227-stability' || github.ref == 'refs/heads/design/rep-prism-app-integration'
         run: |
           git merge-base --is-ancestor 33b0eb6628bf4e955cd5001564ed40871b404b4f HEAD
           python3 scripts/check-release-assets.py
@@ -98,7 +98,7 @@ jobs:
 
   sign:
     needs: build
-    if: github.ref == 'refs/heads/release/recovery-227-stability' || github.ref == 'refs/heads/release/athlete-v6-stability' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/rep-run-maplibre' || github.ref == 'refs/heads/design/reference-liquid-glass'
+    if: github.ref == 'refs/heads/release/recovery-227-stability' || github.ref == 'refs/heads/release/athlete-v6-stability' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/rep-run-maplibre' || github.ref == 'refs/heads/design/reference-liquid-glass' || github.ref == 'refs/heads/design/rep-prism-app-integration'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -157,3 +157,30 @@ jobs:
             --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "REP CULTURE Liquid Glass — Public Preview ${GITHUB_RUN_NUMBER}" \
             --notes "Public preview of the reference-led redesign. Automated Android build, packaged UI smoke checks and permanent APK signature verification passed. Exact visual matching, true 3D anatomy, image-based meal recognition, physical-device haptics, GPS and background recording validation remain incomplete or unverified. Readiness uses self-reported inputs. This preview is not the stable release and does not update the production download manifest. It uses the existing app ID and signing identity; installation may upgrade the installed app and returning to an older APK may require uninstalling, with possible local data loss."
+
+  publish-prism-preview:
+    needs: sign
+    if: github.ref == 'refs/heads/design/rep-prism-app-integration' && github.event_name == 'push' && github.event.head_commit.message == 'Publish REP PRISM signed public preview after packaged checks'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-release-${{ github.run_number }}
+          path: release
+      - name: Publish verified signed REP PRISM preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum -c "REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk.sha256"
+          tag="v5.1.0-liquid-glass-preview-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" \
+            "REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk" \
+            "REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk.sha256" \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "REP PRISM — Signed Android Preview ${GITHUB_RUN_NUMBER}" \
+            --notes "Initial production optical renderer integration. Existing package and permanent signing identity retained. Automated unit tests, packaged app UI regression and signature checks passed. Native device performance, outdoor GPS, gyroscope lighting and complete migration of all specialized controls remain unverified or incomplete. This is a prerelease, not a stable update. Back up local data before installing; downgrading may require uninstalling. Stable download manifest is unchanged."
