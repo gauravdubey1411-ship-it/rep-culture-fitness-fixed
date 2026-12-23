@@ -1,0 +1,38 @@
+name: Original Liquid Glass gallery
+on:
+  push:
+    branches: [design/liquid-glass-original-gallery]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gallery:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: liquid-glass-gallery
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - name: Install original registry components
+        run: npx --yes shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/button.json https://liquidglass.onemorethink.dev/r/action-button.json --yes
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Render and exercise original controls
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/rep-gallery.log 2>&1 &
+          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi; sleep 1; done
+          node scripts/check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: liquid-glass-gallery-screenshots
+          path: liquid-glass-gallery/screenshots/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: liquid-glass-gallery-web
+          path: liquid-glass-gallery/dist/

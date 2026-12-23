@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+:root { font-family: system-ui,sans-serif; color-scheme:light; color:#171719; background:#F4F3F6 }
+:root.dark { color-scheme:dark; color:#f4f3f6; background:#000 }
+body { margin:0; min-width:320px }
+.gallery { min-height:100dvh; max-width:480px; margin:auto; padding:32px 20px; box-sizing:border-box }
+.sample { background:linear-gradient(125deg,#b9bbc2,#e9e9ed 45%,#a5a6ad); border-radius:24px; color:#171719; }
+.dark .sample { background:linear-gradient(125deg,#242529,#080808 45%,#36373b);color:#f4f3f6 }
