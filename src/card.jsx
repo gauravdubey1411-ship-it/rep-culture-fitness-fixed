@@ -33,7 +33,7 @@ export default function CardStudio({state,initial,timer,convert,report}){
  for(const p of points){a=Math.min(a,p.lon);b=Math.min(b,p.lat);d=Math.max(d,p.lon);e=Math.max(e,p.lat)}
  const ratio=(d-a)*Math.cos((b+e)*Math.PI/360)/Math.max(.000001,e-b), box={Small:220,Medium:300,Large:390}[routeSize], rw=box, rh=Math.max(150,Math.min(box*.76,box/Math.max(.18,ratio)))
  const pad=48,x=corner.includes('right')?1080-pad-rw:pad,top=corner.startsWith('Top'),yy=top?154:h-pad-rh-520
- c.save();c.beginPath();c.roundRect(x,yy,rw,rh,28);c.fillStyle=dark?'rgba(8,17,24,.82)':'rgba(255,255,255,.83)';c.fill();c.strokeStyle=dark?'rgba(255,255,255,.38)':'rgba(20,24,33,.18)';c.lineWidth=2;c.stroke();c.clip()
+ c.save();c.beginPath();c.roundRect(x,yy,rw,rh,28);if(style!=='Cutout'){c.fillStyle=dark?'rgba(8,17,24,.82)':'rgba(255,255,255,.83)';c.fill();c.strokeStyle=dark?'rgba(255,255,255,.38)':'rgba(20,24,33,.18)';c.lineWidth=2;c.stroke()}c.clip()
  const k=Math.min((rw-56)/Math.max(.00001,(d-a)*Math.cos((b+e)*Math.PI/360)),(rh-56)/Math.max(.00001,e-b)),cx=x+rw/2,cy=yy+rh/2,cos=Math.cos((b+e)*Math.PI/360)
  for(const seg of splitRoute(points)){c.beginPath();seg.forEach((q,i)=>c[i?'lineTo':'moveTo'](cx+(q.lon-(a+d)/2)*k*cos,cy-(q.lat-(b+e)/2)*k));c.lineWidth=10;c.lineJoin=c.lineCap='round';c.strokeStyle=accent;c.stroke()}
  c.restore()
@@ -68,7 +68,7 @@ export default function CardStudio({state,initial,timer,convert,report}){
  <Choices items={['Lift','Run','Athletics']} current={type} change={x=>{T(x);I(0);R(false);M('')}}/>
  {!item?<p>Save a {run?'run':'workout'} to design your first card.</p>:<>
  <select aria-label="Session" value={index} onChange={e=>{I(+e.target.value);R(false);M('')}}>{records.map((r,i)=><option key={r.id} value={i}>{r.mode||r.dayName} · {new Date(r.date).toLocaleString()}</option>)}</select>
- <div className="rc-proof"><canvas ref={canvas} width={1080} height={h} aria-label="Card preview"/></div>
+ <div className={"rc-proof "+(style==='Cutout'?'rc-proof-transparent':'')}><canvas ref={canvas} width={1080} height={h} aria-label="Card preview"/></div>
  <small>PNG · 1080 × {h}{style==='Cutout'?' · Transparent':''}</small>
  <Choices items={['Portrait','Story','Square']} current={size} change={S}/>
  <Choices items={['Pearl','Ink','Cutout']} current={photo?'Photo':style} change={x=>{P(null);F(x)}}/>
