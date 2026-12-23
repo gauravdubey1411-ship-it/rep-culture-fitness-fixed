@@ -603,15 +603,15 @@ export default function RunPanel({
         <div>
           <p className="run-tag">● {active ? status==="running"?"Recording":status==="paused"?"Paused":"Locating" : "REP RUN"}</p>
           <h2>{active ? mode : "Run. Track. Improve."}</h2>
+          {!active&&<div className="run-activity-switch" role="group" aria-label="Choose activity">{[
+            ["Outdoor run", "Run", Activity], ["Walking", "Walk", Footprints], ["Cycling", "Cycle", Bike],
+          ].map(([value, label, Icon]) => <button key={value} type="button" aria-pressed={mode===value} onClick={() => {r.epoch++;setMode(value);setError("");setSignal("Waiting")}}><Icon size={18}/>{label}</button>)}</div>}
         </div>
         <button disabled={locked || reconciling} onClick={close}>
           Close
         </button>
       </header>}
 
-      <div className="run-activity-switch" role="group" aria-label="Choose activity">{[
-        ["Outdoor run", "Run", Activity], ["Walking", "Walk", Footprints], ["Cycling", "Cycle", Bike],
-      ].map(([value, label, Icon]) => <button key={value} type="button" aria-pressed={mode===value} disabled={active||reconciling} onClick={() => {r.epoch++;setMode(value);setError("");setSignal("Waiting")}}><Icon size={18}/>{label}</button>)}</div>
       {!active&&<section className="rc-preflight">
         <div className="rc-photo">
          <button className="rc-sport" onClick={()=>document.querySelector('.run-home .sports')?.scrollIntoView({block:'center',behavior:'smooth'})}>{mode} ⌄</button>
