@@ -1,0 +1,16 @@
+/* The genuine renderer owns the surface only after its first successful frame.
+   Keep the old accessible fallback if WebGL2 is unavailable. */
+html[data-finish] #root#root#root .reference-shell [data-rep-prism][data-glass-ready],
+html[data-finish] #root#root#root [data-rep-prism][data-glass-ready][data-glass-host]{
+ background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html[data-finish] #root#root#root [data-rep-prism=control][data-glass-ready][data-glass-host]{color:var(--lg-ink,#171719)!important}
+html[data-finish=oled] #root#root#root [data-rep-prism=control][data-glass-ready][data-glass-host]{color:#f4f3f6!important}
+[data-rep-prism]{isolation:isolate}
+[data-rep-prism]:not(.prism-header):not(.prism-menu){position:relative}
+html[data-finish] #root#root#root .reference-shell .rep-prism-dock{padding:0!important;overflow:visible!important;background:none!important;border:none!important;box-shadow:none!important;backdrop-filter:none!important}
+.rep-expanding-nav{--tab-bar-accent:#171719}
+.dark .rep-expanding-nav{--tab-bar-accent:#f4f3f6}
+.rep-expanding-nav [role=tab]>span:last-child{max-width:0;max-height:0;opacity:0;transform:scale(.8);transition:max-width .32s cubic-bezier(.2,.8,.2,1),max-height .32s cubic-bezier(.2,.8,.2,1),opacity .22s ease,transform .32s cubic-bezier(.2,.8,.2,1)}
+.rep-expanding-nav [role=tab][aria-selected=true]>span:last-child{max-width:100%;max-height:14px;opacity:1;transform:scale(1)}
+@media(prefers-reduced-motion:reduce){.rep-expanding-nav [role=tab]>span{transition:none}}
