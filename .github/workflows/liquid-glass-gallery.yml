@@ -18,7 +18,7 @@ jobs:
           node-version: '22'
       - run: npm install
       - name: Install original registry components
-        run: npx --yes shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/button.json https://liquidglass.onemorethink.dev/r/action-button.json https://liquidglass.onemorethink.dev/r/tab-bar.json --yes
+        run: npx --yes shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/liquid-glass.json --yes
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Render and exercise original controls
@@ -26,6 +26,7 @@ jobs:
           npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/rep-gallery.log 2>&1 &
           for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi; sleep 1; done
           node scripts/check.mjs
+          node scripts/check-all.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
