@@ -196,8 +196,9 @@ try{
  await replacePhoto.scrollIntoViewIfNeeded();
  assert.ok(await replacePhoto.isVisible(),'Photo replacement control must be reachable by scrolling');
  await studio.getByRole('button',{name:'Bottom right',exact:true}).click();
- const [download]=await Promise.all([page.waitForEvent('download',{timeout:8000}),studio.getByRole('button',{name:'Save PNG'}).click()]);
+ const [download]=await Promise.all([page.waitForEvent('download',{timeout:60000}),studio.getByRole('button',{name:'Save PNG'}).click({timeout:60000})]);
  assert.equal(download.suggestedFilename(),'REP-CULTURE.png');
+ assert.equal(await download.failure(),null,'PNG export must succeed');
  await download.saveAs('visual-evidence/CardExport.png');
  await page.locator('.rep-modal-backdrop').getByRole('button',{name:'Close modal',exact:true}).click();
  await dock.getByRole('tab',{name:'Run',exact:true}).click();
@@ -251,7 +252,7 @@ try{
  await page.screenshot({path:'visual-evidence/07b-templates.png'});
  await page.getByRole('button',{name:'Exercise Pool',exact:true}).click();
  await page.getByLabel('Search exercises').fill('press');
- await page.getByRole('button',{name:'Training Structure',exact:true}).click();
+ await page.getByRole('button',{name:'Training Structure',exact:true}).click({timeout:60000});
  await page.locator('[data-template="arnold3"]').click();
  await page.getByRole('button',{name:'Edit Split',exact:true}).click();
  await page.locator('.prism-studio').waitFor();

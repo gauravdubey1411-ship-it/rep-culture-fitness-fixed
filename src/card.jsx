@@ -1,4 +1,4 @@
-import React,{useState,useRef,useLayoutEffect} from 'react'
+import React,{useState,useRef,useLayoutEffect,useMemo} from 'react'
 import {Capacitor,registerPlugin} from '@capacitor/core'
 import {privateRoute} from './gps-recovery.js'
 import {projectRecordedRoute,drawRouteOverlay} from './route-overlay.js'
@@ -10,7 +10,7 @@ function Choices({items,current,change}){
 export default function CardStudio({state,initial,timer,convert,report}){
  const [type,T]=useState(initial==='run'?'Run':'Lift'),[size,S]=useState('Portrait'),[style,F]=useState('Pearl'),[name,N]=useState(false),[route,R]=useState(false),[corner,C]=useState('Bottom right'),[routeSize,Z]=useState('Medium'),[radius,D]=useState(0),[finishRadius,H]=useState(0),[index,I]=useState(0),[photo,P]=useState(null),[dim,L]=useState(65),[msg,M]=useState(''),[busy,B]=useState(false)
  const canvas=useRef(),input=useRef(),run=type==='Run',records=(run?state.runs||[]:state.history||[]).filter(x=>!String(x.id).startsWith('seed_')),item=records[index],h={Story:1920,Portrait:1350,Square:1080}[size]
- const points=route&&run&&item?.points?.length?privateRoute(item.points,radius,finishRadius):[]
+ const points=useMemo(()=>route&&run&&item?.points?.length?privateRoute(item.points,radius,finishRadius):[],[route,run,item,radius,finishRadius])
  useLayoutEffect(()=>{
  if(!item)return
  const c=canvas.current.getContext('2d'),dark=style!=='Pearl'||!!photo,fg=dark?'#fff':'#111c26',accent=fg
@@ -42,7 +42,7 @@ export default function CardStudio({state,initial,timer,convert,report}){
  const stats=run?[[timer(item.seconds),'Duration'],[item.metres?timer(Math.round(item.seconds*1000/item.metres)):'—','Pace / km'],[item.seconds&&item.metres?(item.metres*3.6/item.seconds).toFixed(1):'—','km/h']]:[[item.totalSets,'Sets'],[item.durationMin+' min','Duration'],[item.prs||0,'Records']]
  stats.forEach(([v,l],i)=>{label(v,70+i*325,h-194,55,700,fg,298);label(l,70+i*325,h-144,34,500,fg)})
  label(name?state.profile.name:'MORE THAN A WORKOUT.',70,h-55,31,700,accent)
- })
+ },[item,style,photo,dim,h,points,routeSize,corner,type,run,state.profile.unit,state.profile.name,name,timer,convert])
  async function exportCard(save){
  B(true);M('')
  try{
@@ -50,9 +50,12 @@ export default function CardStudio({state,initial,timer,convert,report}){
  const result=await native.card({save,data:canvas.current.toDataURL().split(',')[1]})
  M(result?.chooser?'Share sheet opened':'Saved in Pictures / REP CULTURE')
  }else{
- const blob=await new Promise(ok=>canvas.current.toBlob(ok)),file=new File([blob],'REP-CULTURE.png',{type:'image/png'})
+ const source=canvas.current;
+ if(!source)throw new Error('Card preview is unavailable');
+ const blob=await new Promise((resolve,reject)=>source.toBlob(value=>value?resolve(value):reject(new Error('PNG encoding failed')),'image/png'));
+ const file=new File([blob],'REP-CULTURE.png',{type:'image/png'})
  if(!save&&navigator.canShare?.({files:[file]}))await navigator.share({files:[file]})
- else{const link=document.createElement('a');link.href=URL.createObjectURL(file);link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);M('PNG download started')}
+ else{const link=document.createElement('a');const url=URL.createObjectURL(file);link.href=url;link.download=file.name;link.hidden=true;document.body.appendChild(link);try{link.click();M('PNG download started')}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}}
  }
  report()
  }catch(err){M(err.name==='AbortError'?'':'Export failed. Try again without the photo.')}finally{B(false)}

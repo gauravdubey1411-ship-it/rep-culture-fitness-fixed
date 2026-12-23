@@ -18,3 +18,6 @@ html[data-finish] #root#root#root .reference-shell .rep-prism-dock{padding:0!imp
 /* Preserve the slide's existing pointer capture; its moving thumb is actual optical glass. */
 html[data-finish] #root#root#root .reference-shell .reference-slide-knob[data-glass-ready]{background:transparent!important;box-shadow:none!important;border-color:transparent!important;color:var(--lg-ink)!important}
 html[data-finish] #root#root#root .reference-shell .rep-prism-dock [role=tablist]{height:62px}
+
+/* Static neutral fallback for surfaces outside the live budget; never hide interactive content. */
+html[data-finish] #root#root#root .reference-shell [data-rep-prism]:not([data-glass-ready]){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
