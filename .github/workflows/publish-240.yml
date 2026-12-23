@@ -1,0 +1,29 @@
+name: Publish verified Build 240
+on:
+  push:
+    branches: [release/recovery-227-stability]
+    paths: ['.github/workflows/publish-240.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-release-240
+          run-id: 51376756960
+          github-token: ${{ github.token }}
+          path: release
+      - name: Verify original build and publish signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/actions/runs/51376756960 --jq .conclusion)" = success
+          test "$(gh api repos/$GH_REPO/actions/runs/51376756960 --jq .head_sha)" = a7c6cce0293754ba859eb18aa7277d3632f96d33
+          cd release
+          sha256sum -c REP-CULTURE-5.1.0-240.apk.sha256
+          gh release create v5.1.0-build240 REP-CULTURE-5.1.0-240.apk REP-CULTURE-5.1.0-240.apk.sha256 --target a7c6cce0293754ba859eb18aa7277d3632f96d33 --title "REP CULTURE — Build 240" --notes "Transparent recorded route overlays, liquid-glass surfaces, stable activity selector, workout and activity save protection, and GPS cleanup. Automated tests, packaged UI checks, and permanent signing passed. Physical outdoor GPS accuracy and Android performance still require device testing." --latest
