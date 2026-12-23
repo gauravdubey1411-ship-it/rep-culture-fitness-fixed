@@ -12,12 +12,12 @@ export default function CardStudio({state,initial,timer,convert,report}){
  const points=route&&run&&item?.points?.length?privateRoute(item.points,radius,finishRadius):[]
  useLayoutEffect(()=>{
  if(!item)return
- const c=canvas.current.getContext('2d'),dark=style!=='Pearl'||!!photo,fg=dark?'#fff':'#111c26',accent=dark?'#90ffca':'#007460'
+ const c=canvas.current.getContext('2d'),dark=style==='Ink',fg=dark?'#fff':'#141821',accent=dark?'#90ffca':'#007460'
  c.clearRect(0,0,1080,h)
- if(photo){
+ if(photo&&style!=='Cutout'){
  const k=Math.max(1080/photo.width,h/photo.height)
  c.drawImage(photo,(1080-photo.width*k)/2,(h-photo.height*k)/2,photo.width*k,photo.height*k)
- c.fillStyle='rgba(3,10,22,'+dim/100+')';c.fillRect(0,0,1080,h)
+ const shade=Math.max(.20,Math.min(.70,dim/100));c.fillStyle=style==='Pearl'?'rgba(246,247,250,'+shade+')':'rgba(3,10,22,'+shade+')';c.fillRect(0,0,1080,h)
  }else if(style!=='Cutout'){
  const g=c.createRadialGradient(950,80,10,800,190,h)
  ;(dark?['#24535c','#13232f','#07090f']:['#a8f5de','#e1edf9','#faf8fa']).forEach((v,i)=>g.addColorStop(i/2,v))
@@ -33,7 +33,7 @@ export default function CardStudio({state,initial,timer,convert,report}){
  for(const p of points){a=Math.min(a,p.lon);b=Math.min(b,p.lat);d=Math.max(d,p.lon);e=Math.max(e,p.lat)}
  const ratio=(d-a)*Math.cos((b+e)*Math.PI/360)/Math.max(.000001,e-b), box={Small:220,Medium:300,Large:390}[routeSize], rw=box, rh=Math.max(150,Math.min(box*.76,box/Math.max(.18,ratio)))
  const pad=48,x=corner.includes('right')?1080-pad-rw:pad,top=corner.startsWith('Top'),yy=top?154:h-pad-rh-520
- c.save();c.beginPath();c.roundRect(x,yy,rw,rh,28);if(style!=='Cutout'){c.fillStyle=dark?'rgba(8,17,24,.82)':'rgba(255,255,255,.83)';c.fill();c.strokeStyle=dark?'rgba(255,255,255,.38)':'rgba(20,24,33,.18)';c.lineWidth=2;c.stroke()}c.clip()
+ c.save();c.beginPath();c.roundRect(x,yy,rw,rh,28);if(style!=='Cutout'&&!photo){c.fillStyle=dark?'rgba(8,17,24,.82)':'rgba(255,255,255,.83)';c.fill();c.strokeStyle=dark?'rgba(255,255,255,.38)':'rgba(20,24,33,.18)';c.lineWidth=2;c.stroke()}c.clip()
  const k=Math.min((rw-56)/Math.max(.00001,(d-a)*Math.cos((b+e)*Math.PI/360)),(rh-56)/Math.max(.00001,e-b)),cx=x+rw/2,cy=yy+rh/2,cos=Math.cos((b+e)*Math.PI/360)
  for(const seg of splitRoute(points)){c.beginPath();seg.forEach((q,i)=>c[i?'lineTo':'moveTo'](cx+(q.lon-(a+d)/2)*k*cos,cy-(q.lat-(b+e)/2)*k));c.lineWidth=10;c.lineJoin=c.lineCap='round';c.strokeStyle=accent;c.stroke()}
  c.restore()
@@ -71,7 +71,7 @@ export default function CardStudio({state,initial,timer,convert,report}){
  <div className={"rc-proof "+(style==='Cutout'?'rc-proof-transparent':'')}><canvas ref={canvas} width={1080} height={h} aria-label="Card preview"/></div>
  <small>PNG · 1080 × {h}{style==='Cutout'?' · Transparent':''}</small>
  <Choices items={['Portrait','Story','Square']} current={size} change={S}/>
- <Choices items={['Pearl','Ink','Cutout']} current={photo?'Photo':style} change={x=>{P(null);F(x)}}/>
+ <Choices items={['Pearl','Ink','Cutout']} current={style} change={F}/>
  <input hidden type="file" accept="image/*" ref={input} onChange={upload}/>
  <button onClick={()=>input.current.click()}><ImagePlus size={18}/>{photo?'Replace photo':'Add background photo'}</button>
  {photo&&<label>Shade<input type="range" min="20" max="90" value={dim} onChange={e=>L(+e.target.value)}/><button onClick={()=>P(null)}>Remove</button></label>}
