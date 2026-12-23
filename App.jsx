@@ -863,7 +863,7 @@ function SheetContent({ open, title, subtitle, onClose, children, variant='' }) 
       onClick={onClose}
     >
       <div
-        className={"glass-panel-strong animate-sheet w-full max-w-[460px] max-h-[86dvh] overflow-y-auto no-scrollbar rounded-[28px] p-5 pb-7 "+(variant==="calendar"?"reference-calendar-sheet":"")}
+        className={"glass-panel-strong animate-sheet w-full max-w-[460px] max-h-[86dvh] overflow-y-auto no-scrollbar rounded-[28px] p-5 pb-7 "+(variant==="calendar"?"reference-calendar-sheet":variant==="studio"?"reference-studio-sheet":"")}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25" />
@@ -3303,7 +3303,7 @@ function AthleteApp({account,storageKey}) {
         )}
       </BottomSheet>
 
-      <BottomSheet title="Social Card" open={showShareModal} onClose={()=>{setShowShareModal(false);setShareEdition('lift')}}>
+      <BottomSheet variant="studio" title="Social Card" open={showShareModal} onClose={()=>{setShowShareModal(false);setShareEdition('lift')}}>
       {showShareModal&&<CardStudio state={state} initial={shareEdition} timer={formatTimer} convert={kgToDisplay} report={()=>void account.report('studio')}/>}
       </BottomSheet>
     </div>
