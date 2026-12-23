@@ -609,10 +609,11 @@ export default function RunPanel({
         </button>
       </header>}
 
-      {!active&&<section className="rc-preflight">
-         <div className="run-activity-switch" role="group" aria-label="Choose activity">{[
+        <div className="run-activity-switch" role="group" aria-label="Choose activity">{[
            ["Outdoor run", "Run", Activity], ["Walking", "Walk", Footprints], ["Cycling", "Cycle", Bike],
          ].map(([value, label, Icon]) => <button key={value} type="button" aria-pressed={mode===value} onClick={() => {r.epoch++;setMode(value);setError("");setSignal("Waiting")}}><Icon size={18}/>{label}</button>)}</div>
+      {!active&&<section className="rc-preflight">
+ 
         <div className={"rc-photo rc-photo-"+(mode==="Walking"?"walk":mode==="Cycling"?"cycle":"run")}>
 
          <div className="rc-ready"><div>Ready to {mode==='Walking'?'walk':mode==='Cycling'?'ride':mode==='Sprint'?'sprint':'run'},<h2>{String(name||'Athlete').split(' ')[0]}</h2><small>{week.length} / {runGoal} weekly activities</small></div>
