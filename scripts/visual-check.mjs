@@ -319,6 +319,25 @@ try{
        assert.equal(checks.icons.length,5);assert.ok(checks.icons.every(i=>i.opacity==='1'&&i.w>=22));
        assert.ok(Math.abs(checks.height-64)<1,'Dock height changed');
        assert.ok(checks.icons.every(i=>i.color!=='rgba(0, 0, 0, 0)'),'Invisible dock icon');
+       if(name==='Run'){
+         const switcher=page.locator('.rc-preflight .run-activity-switch-inline');
+         await switcher.waitFor({state:'visible'});
+         for(const [label,art] of [['Run','run'],['Walk','walk'],['Cycle','cycle']]){
+           const target=switcher.getByRole('button',{name:label,exact:true});
+           await target.scrollIntoViewIfNeeded();await target.click();
+           assert.equal(await target.getAttribute('aria-pressed'),'true');
+           assert.equal(await page.locator('.rc-photo').getAttribute('data-activity-art'),art);
+           const layout=await switcher.evaluate(el=>{
+             const box=el.getBoundingClientRect();const card=el.closest('.rc-preflight');
+             const ready=card.querySelector('.rc-ready').getBoundingClientRect(),photo=card.querySelector('.rc-photo').getBoundingClientRect(),plan=card.querySelector('.rc-plan').getBoundingClientRect();
+             return {position:getComputedStyle(el).position,below:box.top>=Math.max(ready.bottom,photo.bottom)-1,above:box.bottom<=plan.top+1,buttons:[...el.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect(),s=getComputedStyle(b);return {inside:r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom,height:r.height,width:r.width,fg:s.color,bg:s.backgroundColor,scroll:b.scrollWidth,client:b.clientWidth}})};
+           });
+           assert.notEqual(layout.position,'fixed');assert.ok(layout.below&&layout.above,'Activity selector overlaps photo/greeting/plan '+theme+' '+width);
+           assert.equal(layout.buttons.length,3);assert.ok(layout.buttons.every(b=>b.inside&&b.height>=44&&b.width>44&&b.scroll<=b.client+1&&b.fg!=='rgba(0, 0, 0, 0)'),'Activity controls clipped '+theme+' '+width);
+         }
+         await page.screenshot({path:'visual-evidence/Activity-selector-'+theme+'-'+width+'.png'});
+         await switcher.getByRole('button',{name:'Run',exact:true}).click();
+       }
      }
      await page.screenshot({path:'visual-evidence/Dock-'+theme+'-'+width+'.png'});
    }
