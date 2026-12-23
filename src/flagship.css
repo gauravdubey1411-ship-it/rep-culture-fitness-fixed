@@ -152,3 +152,43 @@ html[data-finish] #root#root#root .reference-shell .rc-preflight .run-activity-s
 html[data-finish] #root#root#root .reference-shell .rc-preflight .run-activity-switch-inline button svg{width:18px!important;height:18px!important;flex:none;stroke:currentColor!important;color:inherit!important;opacity:1!important}
 html[data-finish] #root#root#root .reference-shell .rc-preflight .run-activity-switch-inline button[aria-pressed=true]{background:#a2ffb8!important;border-color:#a2ffb8!important;color:#10251b!important}
 html[data-finish] #root#root#root .reference-shell .rc-preflight .run-activity-switch-inline button:focus-visible{outline:2px solid #f4f3f6;outline-offset:-3px}
+
+/* Neutral liquid-glass materials. Preserve photography, chart data and status semantics. */
+html[data-finish=pearl]{--lg-surface:linear-gradient(145deg,#ffffffd9,#f4f3f6b0 55%,#dbe0e7a8);--lg-edge:#ffffffb8;--lg-shadow:inset 0 1px 1px #fff,inset 0 -1px 2px #8894a32e,0 8px 24px #24364b16;--lg-ink:#182027}
+html[data-finish=oled]{--lg-surface:linear-gradient(145deg,#69717d43,#272d354f 55%,#14191edc);--lg-edge:#ffffff32;--lg-shadow:inset 0 1px 1px #ffffff45,inset 0 -1px 3px #ffffff15,0 8px 24px #0006;--lg-ink:#f4f3f6}
+html[data-finish] #root#root#root .reference-shell :is(.prism-header,.glass-panel,.glass-panel-strong,.run-sheet,.run-card,.report-card,.report-grid>div,.rep-range,.reference-checkin,.reference-calendar,.reference-body-tabs,.reference-water-log,.reference-run-week,.reference-pearl,.reference-focus,.rep-steps-panel,.rep-topic,.prism-menu):not(.rc-athlete):not(.rc-preflight):not(.reference-daily-hero):not(.hd-fuel){
+ background:var(--lg-surface)!important;border:1px solid var(--lg-edge)!important;box-shadow:var(--lg-shadow)!important;
+}
+html[data-finish] #root#root#root .reference-shell :is(.glass-soft,.prism-icon,.reference-body-tabs button,.run-goal-tabs button,.reference-rating button):not([aria-pressed=true]){
+ background:var(--lg-surface)!important;border:1px solid var(--lg-edge)!important;box-shadow:inset 0 1px 2px var(--lg-edge)!important;color:var(--lg-ink)!important
+}
+html[data-finish] #root#root#root .reference-shell :is(.prism-header,.prism-menu,.reference-floating-dock,.reference-studio-sheet){backdrop-filter:blur(16px) saturate(110%)!important;-webkit-backdrop-filter:blur(16px) saturate(110%)!important}
+html[data-finish] #root#root#root .reference-shell .prism-header button:last-child{box-shadow:inset 0 1px 2px #ffffff80,0 0 0 1px var(--lg-edge)!important}
+html[data-finish] #root#root#root .reference-shell .reference-floating-nav .reference-floating-dock{background:var(--lg-surface)!important;border:1px solid var(--lg-edge)!important;box-shadow:var(--lg-shadow)!important}
+html[data-finish] #root#root#root .reference-shell .reference-floating-dock .reference-dock-lens::after{
+ background:radial-gradient(ellipse at 20% 12%,#ffffffec,transparent 48%),linear-gradient(140deg,#ffffffb8,#b8c2cc45 50%,#ffffffa0)!important;
+ border:1px solid #ffffffe0!important;box-shadow:inset 0 2px 5px #ffffffd4,inset 0 -2px 6px #c2d2e18a,0 3px 9px #18232b35!important;
+ width:min(48px,92%)!important;height:48px!important;border-radius:50%!important;
+}
+html[data-finish=oled] #root#root#root .reference-shell .reference-floating-dock .reference-dock-lens::after{background:radial-gradient(ellipse at 20% 10%,#ffffffaa,transparent 50%),linear-gradient(140deg,#cad3dc70,#8994a340 50%,#ffffff66)!important;border-color:#ffffff9c!important}
+html[data-finish=oled] #root#root#root .reference-shell .reference-floating-dock button.reference-dock-item[aria-current=page],html[data-finish=oled] #root#root#root .reference-shell .reference-floating-dock button.reference-dock-item[aria-current=page] svg{color:#fff!important}
+html[data-finish] #root#root#root .reference-shell .rc-preflight :is(.run-activity-switch-inline,.rc-plan,.rc-streak,.reference-slide-start){background:linear-gradient(145deg,#ffffff22,#aebbc616 56%,#ffffff0b)!important;border:1px solid #ffffff45!important;box-shadow:inset 0 1px 2px #ffffff30,0 5px 12px #0002!important}
+html[data-finish] #root#root#root .reference-shell .rc-preflight .run-activity-switch-inline button[aria-pressed=true]{background:linear-gradient(145deg,#ffffff60,#b8c7d133 52%,#ffffff20)!important;border:1px solid #ffffff9c!important;color:#fff!important;box-shadow:inset 0 1px 3px #ffffff94,0 2px 5px #0002!important}
+html[data-finish] #root#root#root .reference-shell .rc-preflight :is(.rc-plan i,.rc-trio svg){color:#f4f3f6!important}
+html[data-finish] #root#root#root .reference-shell .rc-preflight .rc-plan i{background:#f4f3f6!important}
+html[data-finish] #root#root#root .reference-shell .rc-preflight .rc-ready .reference-dial-progress{stroke:#f4f3f6!important}
+html[data-finish] #root#root#root .reference-shell .rc-studio{--wash:#8994a322;--chip:#ffffff50;--ink:var(--lg-ink)}
+html[data-finish] #root#root#root .reference-shell .rc-studio :is(.rc-segs,select){background:var(--lg-surface)!important;border:1px solid var(--lg-edge)!important;box-shadow:var(--lg-shadow)!important}
+html[data-finish] #root#root#root .reference-shell .rc-studio .rc-segs button[aria-pressed=true]{background:linear-gradient(145deg,#ffffff80,#a3aebc26)!important;border:1px solid #ffffff80!important;color:var(--lg-ink)!important;box-shadow:inset 0 1px 2px #ffffff80!important}
+html[data-finish] #root#root#root .reference-shell .rc-studio input{accent-color:#747f8a}
+html[data-finish] #root#root#root .reference-shell .rc-walk-art{color:#f4f3f6}
+html[data-finish] #root#root#root .reference-shell .rc-walk-art svg{filter:drop-shadow(0 0 18px #ffffff33)}
+html[data-finish] #root#root#root .reference-shell .rc-photo[data-activity-art="walk"]{background-image:radial-gradient(ellipse at 72% 42%,#39414a 0%,#20262d 45%,#101416 80%)!important}
+html[data-prism-motion=full] #root#root#root .reference-shell .reference-dock-lens{transition:transform .32s cubic-bezier(.2,.78,.28,1),opacity .18s ease!important}
+@media(prefers-reduced-motion:no-preference){
+ html[data-prism-motion=full] #root#root#root .reference-shell :is(.glass-panel,.glass-soft,.rc-segs button,.run-activity-switch-inline button,.prism-icon,.reference-slide-knob){transition:background-color .20s ease,border-color .20s ease,box-shadow .20s ease,color .18s ease}
+ html[data-prism-motion=full] #root#root#root .reference-shell :is(main.animate-enter,.rep-run-page:not([style*="none"])){animation:lg-enter .26s cubic-bezier(.2,.75,.3,1) both!important}
+}
+@keyframes lg-enter{from{opacity:.72;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){html[data-finish] #root#root#root .reference-shell :is(.reference-dock-lens,.glass-panel,.glass-soft,.rc-segs button,.run-activity-switch-inline button,.prism-icon,.reference-slide-knob,main.animate-enter,.rep-run-page){animation:none!important;transition:none!important}}
+html[data-prism-motion=off] #root#root#root .reference-shell :is(.reference-dock-lens,main.animate-enter,.rep-run-page),html[data-prism-motion=reduced] #root#root#root .reference-shell :is(.reference-dock-lens,main.animate-enter,.rep-run-page){animation:none!important;transition:none!important}
