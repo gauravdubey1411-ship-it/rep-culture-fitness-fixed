@@ -288,6 +288,30 @@ try{
    assert.equal(await page.getByText('This screen couldn’t open').count(),0);
    assert.ok(await page.locator('main:visible').evaluateAll(nodes=>nodes.some(el=>el.innerText.trim().length>15&&el.getBoundingClientRect().height>90)),name+' blank');
  }
+ // Regression: verify every actual icon and highlight in both themes at compact widths.
+ await page.emulateMedia({reducedMotion:'reduce'});
+ for(const theme of ['pearl','oled']){
+   await page.getByRole('button',{name:'Edit athlete profile'}).click();
+   await page.getByRole('button',{name:theme==='oled'?'OLED':'Pearl',exact:true}).click();
+   for(const width of [320,360,390,430]){
+     await page.setViewportSize({width,height:844});
+     for(const name of ['Home','Train','Run','Fuel','Progress']){
+       const button=dock.getByRole('button',{name,exact:true});
+       await button.click();await page.waitForTimeout(100);
+       const checks=await dock.evaluate(el=>{
+         const active=el.querySelector('[aria-current="page"]'),lens=el.querySelector('.reference-dock-lens');
+         const rect=active.getBoundingClientRect(),h=lens.getBoundingClientRect();
+         return {delta:Math.abs(rect.left+rect.width/2-h.left-h.width/2),icons:[...el.querySelectorAll('button svg')].map(svg=>({color:getComputedStyle(svg).color,opacity:getComputedStyle(svg).opacity,w:svg.getBoundingClientRect().width})),bubble:parseFloat(getComputedStyle(lens,'::after').width),slot:rect.width,height:el.getBoundingClientRect().height};
+       });
+       assert.ok(checks.delta<2,'Misaligned dock '+theme+' '+width+' '+name);
+       assert.ok(checks.bubble<=checks.slot+1,'Oversized dock lens');
+       assert.equal(checks.icons.length,5);assert.ok(checks.icons.every(i=>i.opacity==='1'&&i.w>=22));
+       assert.ok(Math.abs(checks.height-64)<1,'Dock height changed');
+       assert.ok(checks.icons.every(i=>i.color!=='rgba(0, 0, 0, 0)'),'Invisible dock icon');
+     }
+     await page.screenshot({path:'visual-evidence/Dock-'+theme+'-'+width+'.png'});
+   }
+ }
  await page.screenshot({path:'visual-evidence/AfterTouchNavigation.png'});
  assert.deepEqual(errors,[],'Uncaught errors');
  console.log('Packaged web UI smoke test passed: onboarding completed and all primary routes rendered. Screenshots attached separately.');
