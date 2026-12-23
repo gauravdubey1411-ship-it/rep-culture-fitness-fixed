@@ -103,3 +103,33 @@ html[data-finish] #root#root .reference-shell .rc-photo.rc-photo-walk{background
 html[data-finish] #root#root .rep-modal-backdrop:has(.reference-studio-sheet){align-items:flex-end;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-top:max(8px,env(safe-area-inset-top))}
 html[data-finish] #root#root .reference-studio-sheet{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px)!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 html[data-finish] #root#root .reference-studio-sheet .rc-studio{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+
+/* Reserve separate rows for Close, activity selection and the photo. */
+html[data-finish] #root#root .run-home > header {
+  position: static !important;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+}
+html[data-finish] #root#root .run-home > header > div {
+  position: static;
+  clip-path: none;
+  width: auto;
+  height: auto;
+  overflow: visible;
+}
+html[data-finish] #root#root .run-home > .run-activity-switch {
+  position: static;
+  background: var(--card, #fff) !important;
+  border: 1px solid var(--edge);
+}
+html[data-finish] #root#root .run-home .run-activity-switch button {
+  background: transparent !important;
+  color: var(--ink, #141821) !important;
+}
+html[data-finish] #root#root .run-home .run-activity-switch button[aria-pressed="true"] {
+  background: #a2ffb8 !important;
+  color: #102116 !important;
+}

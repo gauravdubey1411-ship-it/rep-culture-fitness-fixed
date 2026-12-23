@@ -198,7 +198,28 @@ try{
  await download.saveAs('visual-evidence/CardExport.png');
  await page.locator('.rep-modal-backdrop').getByRole('button',{name:'Close modal',exact:true}).click();
  await page.locator('nav').getByRole('button',{name:'Run',exact:true}).click();
- await page.getByRole('button',{name:'Cycle',exact:true}).click();
+ const picker = page.getByRole('group', {name:'Choose activity'});
+ const closeBounds = await page.locator('.run-home > header button').boundingBox();
+ const pickerBounds = await picker.boundingBox();
+ const heroBounds = await page.locator('.run-home .rc-photo').boundingBox();
+ assert.ok(closeBounds.y + closeBounds.height <= pickerBounds.y && pickerBounds.y + pickerBounds.height <= heroBounds.y + 1, 'Close, activity picker and photo must occupy separate rows');
+ const activityPictures = new Set();
+ for (const activity of ['Run','Walk','Cycle']) {
+   const choice = picker.getByRole('button',{name:activity,exact:true});
+   await choice.click();
+   assert.equal(await choice.getAttribute('aria-pressed'),'true');
+   const picture = await page.locator('.rc-photo').evaluate(async element => {
+     const style = getComputedStyle(element);
+     const url = style.backgroundImage.match(/url\(["']?([^"')]+)["']?\)/)[1];
+     const img = new Image();
+     img.src = url;
+     await img.decode();
+     return url + ' ' + style.backgroundPosition;
+   });
+   activityPictures.add(picture);
+ }
+ assert.equal(activityPictures.size,3,'Run, Walk and Cycle must show distinct photographs');
+
  assert.equal(await page.getByRole('button',{name:'Cycle',exact:true}).getAttribute('aria-pressed'),'true');
  await page.getByRole('button',{name:'Treadmill',exact:true}).click();
  await page.getByRole('button',{name:'Start without sliding',exact:true}).click();
