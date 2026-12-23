@@ -95,7 +95,7 @@ export default function RunMap({
               source: "activity",
               layout: { "line-cap": "round", "line-join": "round" },
               paint: {
-                "line-gradient": ["interpolate",["linear"],["line-progress"],0,"#27D98B",1,"#2EC5E8"],
+                "line-color": id==="glow"?"#101218":"#f4f3f6",
                 "line-width": width,
                 "line-blur": blur,
                 "line-opacity": opacity,

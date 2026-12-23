@@ -10,7 +10,7 @@ if 'RepRunJournalStore.append(' not in s:
     anchor='LocationCallback callback = new LocationCallback(){'
     if s.count(anchor)!=1: raise RuntimeError('Watcher source changed')
     s=s.replace(anchor,'final String repToken = RepRunJournalStore.active(BackgroundGeolocationService.this);\n            '+anchor)
-    s=s.replace(hook,hook+'\n                    RepRunJournalStore.append(BackgroundGeolocationService.this, repToken, location);')
+    s=s.replace(hook,hook+'\n                    for (Location repFix : locationResult.getLocations()) RepRunJournalStore.append(BackgroundGeolocationService.this, repToken, repFix);')
     service.write_text(s)
 (lib/'RepRunJournalStore.java').write_text("""package com.equimaps.capacitor_background_geolocation;
 import android.content.Context;
@@ -28,7 +28,7 @@ public final class RepRunJournalStore {
  public static synchronized void end(Context c,String t){if(t.equals(active(c)))c.getSharedPreferences(PREF,0).edit().remove("active").commit();}
  private static SQLiteDatabase db(Context c){SQLiteDatabase d=SQLiteDatabase.openOrCreateDatabase(new java.io.File(c.getNoBackupFilesDir(),PREF+".db"),null);d.execSQL("CREATE TABLE IF NOT EXISTS fixes(token TEXT NOT NULL,t INTEGER NOT NULL,lat REAL,lon REAL,accuracy REAL,alt REAL,PRIMARY KEY(token,t))");return d;}
  public static synchronized void append(Context c,String token,Location p){
-  if(!valid(token)||!token.equals(active(c))||p==null||!p.hasAccuracy()||p.getAccuracy()>35||p.getAccuracy()<0||Math.abs(System.currentTimeMillis()-p.getTime())>15000)return;
+  if(!valid(token)||!token.equals(active(c))||p==null||!p.hasAccuracy()||p.getAccuracy()>35||p.getAccuracy()<0||p.getTime()>System.currentTimeMillis()+3000||p.getTime()<System.currentTimeMillis()-7L*86400000L)return;
   try(SQLiteDatabase d=db(c)){
    ContentValues v=new ContentValues();v.put("token",token);v.put("t",p.getTime());v.put("lat",p.getLatitude());v.put("lon",p.getLongitude());v.put("accuracy",p.getAccuracy());
    if(android.os.Build.VERSION.SDK_INT>=26&&p.hasAltitude()&&p.hasVerticalAccuracy()&&p.getVerticalAccuracyMeters()<=15)v.put("alt",p.getAltitude());

@@ -1,6 +1,7 @@
 import React,{useState,useRef,useLayoutEffect} from 'react'
 import {Capacitor,registerPlugin} from '@capacitor/core'
-import {privateRoute,splitRoute} from './gps-recovery.js'
+import {privateRoute} from './gps-recovery.js'
+import {projectRecordedRoute,drawRouteOverlay} from './route-overlay.js'
 import {Download,Share2,ImagePlus} from 'lucide-react'
 const native=registerPlugin('RepLive')
 function Choices({items,current,change}){
@@ -12,7 +13,7 @@ export default function CardStudio({state,initial,timer,convert,report}){
  const points=route&&run&&item?.points?.length?privateRoute(item.points,radius,finishRadius):[]
  useLayoutEffect(()=>{
  if(!item)return
- const c=canvas.current.getContext('2d'),dark=style!=='Pearl'||!!photo,fg=dark?'#fff':'#111c26',accent=dark?'#90ffca':'#007460'
+ const c=canvas.current.getContext('2d'),dark=style!=='Pearl'||!!photo,fg=dark?'#fff':'#111c26',accent=fg
  c.clearRect(0,0,1080,h)
  if(photo){
  const k=Math.max(1080/photo.width,h/photo.height)
@@ -20,7 +21,7 @@ export default function CardStudio({state,initial,timer,convert,report}){
  c.fillStyle='rgba(3,10,22,'+dim/100+')';c.fillRect(0,0,1080,h)
  }else if(style!=='Cutout'){
  const g=c.createRadialGradient(950,80,10,800,190,h)
- ;(dark?['#24535c','#13232f','#07090f']:['#a8f5de','#e1edf9','#faf8fa']).forEach((v,i)=>g.addColorStop(i/2,v))
+ ;(dark?['#40464e','#23282e','#090b10']:['#d9dde2','#e9edf0','#faf8fa']).forEach((v,i)=>g.addColorStop(i/2,v))
  c.fillStyle=g;c.fillRect(0,0,1080,h)
  }
  function label(text,x,y,s,w=600,color=fg,width=940){
@@ -29,14 +30,11 @@ export default function CardStudio({state,initial,timer,convert,report}){
  label('REP CULTURE',68,112,43,900);label(new Date(item.date).toLocaleDateString(),740,112,33,500,fg,270)
  const y=h-495
  if(points.length>1){
- let a=Infinity,b=Infinity,d=-Infinity,e=-Infinity
- for(const p of points){a=Math.min(a,p.lon);b=Math.min(b,p.lat);d=Math.max(d,p.lon);e=Math.max(e,p.lat)}
- const ratio=(d-a)*Math.cos((b+e)*Math.PI/360)/Math.max(.000001,e-b), box={Small:220,Medium:300,Large:390}[routeSize], rw=box, rh=Math.max(150,Math.min(box*.76,box/Math.max(.18,ratio)))
- const pad=48,x=corner.includes('right')?1080-pad-rw:pad,top=corner.startsWith('Top'),yy=top?154:h-pad-rh-520
- c.save();c.beginPath();c.roundRect(x,yy,rw,rh,28);if(style!=='Cutout'){c.fillStyle=dark?'rgba(8,17,24,.82)':'rgba(255,255,255,.83)';c.fill();c.strokeStyle=dark?'rgba(255,255,255,.38)':'rgba(20,24,33,.18)';c.lineWidth=2;c.stroke()}c.clip()
- const k=Math.min((rw-56)/Math.max(.00001,(d-a)*Math.cos((b+e)*Math.PI/360)),(rh-56)/Math.max(.00001,e-b)),cx=x+rw/2,cy=yy+rh/2,cos=Math.cos((b+e)*Math.PI/360)
- for(const seg of splitRoute(points)){c.beginPath();seg.forEach((q,i)=>c[i?'lineTo':'moveTo'](cx+(q.lon-(a+d)/2)*k*cos,cy-(q.lat-(b+e)/2)*k));c.lineWidth=10;c.lineJoin=c.lineCap='round';c.strokeStyle=accent;c.stroke()}
- c.restore()
+ const box={Small:220,Medium:300,Large:390}[routeSize],pad=48;
+ const x=corner.includes('right')?1080-pad-box:pad;
+ const yy=corner.startsWith('Top')?154:Math.max(154,y-box-30);
+ const geometry=projectRecordedRoute(points,{x,y:yy,width:box,height:box,padding:18});
+ drawRouteOverlay(c,geometry,{color:fg,outline:dark?'rgba(0,0,0,.65)':'rgba(255,255,255,.55)',width:9});
  }
  const unit=state.profile.unit||'kg',reps=(item.exercises||[]).flatMap(x=>x.sets||[]).reduce((n,x)=>n+(Number(x.reps)||0),0)
  label(run?item.mode:item.dayName,66,y,53)
@@ -77,7 +75,7 @@ export default function CardStudio({state,initial,timer,convert,report}){
  {photo&&<label>Shade<input type="range" min="20" max="90" value={dim} onChange={e=>L(+e.target.value)}/><button onClick={()=>P(null)}>Remove</button></label>}
  <label>Show my name<input type="checkbox" checked={name} onChange={e=>N(e.target.checked)}/></label>
  {run&&!!item.points?.length&&<label>Show route map<input type="checkbox" checked={route} onChange={e=>R(e.target.checked)}/></label>}
- {route&&<><small>Route position</small><Choices items={['Top left','Top right','Bottom left','Bottom right']} current={corner} change={C}/><small>Route size</small><Choices items={['Small','Medium','Large']} current={routeSize} change={Z}/><small>Hide near start · {radius===0?'Off':radius+' m'}</small><Choices items={[0,200,500,1000]} current={radius} change={D}/><small>Hide near finish · {finishRadius===0?'Off':finishRadius+' m'}</small><Choices items={[0,200,500,1000]} current={finishRadius} change={H}/><small>{points.length<2?'Route hidden by privacy crop. Set both crops to Off to show short routes.':'The route map appears in the selected corner. Turning crop off may reveal your start and finish.'}</small></>}
+ {route&&<><small>Route position</small><Choices items={['Top left','Top right','Bottom left','Bottom right']} current={corner} change={C}/><small>Route size</small><Choices items={['Small','Medium','Large']} current={routeSize} change={Z}/><small>Hide near start · {radius===0?'Off':radius+' m'}</small><Choices items={[0,200,500,1000]} current={radius} change={D}/><small>Hide near finish · {finishRadius===0?'Off':finishRadius+' m'}</small><Choices items={[0,200,500,1000]} current={finishRadius} change={H}/><small>{points.length<2?'No drawable recorded segment. Check GPS coverage or reduce privacy cropping.':'Recorded GPS trace only · no background or invented streets. Gaps are not connected. Turning crop off may reveal your start and finish.'}</small></>}
  <div className="rc-segs"><button disabled={busy} onClick={()=>exportCard(true)}><Download size={18}/>Save PNG</button><button disabled={busy} aria-pressed="true" onClick={()=>exportCard(false)}><Share2 size={18}/>Share</button></div>
  <small role="status">{msg}</small></>}
  </div>

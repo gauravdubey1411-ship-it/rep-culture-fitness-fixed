@@ -11,7 +11,7 @@ export function assessFix(previous,fix,now=Date.now(),lastSignal=0,sport='Outdoo
  const dt=(fix.t-previous.t)/1000,d=distanceMetres(previous,fix);
  const speedLimit=({Cycling:30,Walking:4,Sprint:15,Sprinting:15,Marathon:10})[sport]??12;
  if(dt<=0||d/dt>speedLimit)return {kind:'reject'};
- if(d<Math.max(4,fix.accuracy*.35))return {kind:'still'};
+ if(d<Math.max(sport==='Walking'&&fix.accuracy<=10?2.5:4,fix.accuracy*.35))return {kind:'still'};
  return {kind:'move',distance:d,point:{...fix,segmentStart:false}};
 }
 export function splitRoute(points){
