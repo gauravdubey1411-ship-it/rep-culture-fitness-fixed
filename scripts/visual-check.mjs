@@ -292,3 +292,4 @@ try{
  assert.deepEqual(errors,[],'Uncaught errors');
  console.log('Packaged web UI smoke test passed: onboarding completed and all primary routes rendered. Screenshots attached separately.');
 }finally{await browser?.close();server.kill()}
+
