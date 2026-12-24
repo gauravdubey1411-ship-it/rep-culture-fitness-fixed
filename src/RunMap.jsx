@@ -81,7 +81,7 @@ export default function RunMap({
           map.addSource("accuracy", { type: "geojson", data: empty() });
           map.addLayer({ id: "accuracy-fill", type: "fill", source: "accuracy", paint: { "fill-color": "#c6ff2e", "fill-opacity": 0.12 } });
           map.addLayer({ id: "accuracy-edge", type: "line", source: "accuracy", paint: { "line-color": "#c6ff2e", "line-opacity": 0.5, "line-width": 1 } });
-          map.addSource("activity", {
+          map.addSource("activity", {lineMetrics:true,
             type: "geojson",
             data: { type: "FeatureCollection", features: [] },
           });
@@ -95,7 +95,7 @@ export default function RunMap({
               source: "activity",
               layout: { "line-cap": "round", "line-join": "round" },
               paint: {
-                "line-color": "#c6ff2e",
+                "line-gradient": ["interpolate",["linear"],["line-progress"],0,"#27D98B",1,"#2EC5E8"],
                 "line-width": width,
                 "line-blur": blur,
                 "line-opacity": opacity,
@@ -158,13 +158,20 @@ export default function RunMap({
       });
     } else if (!summary) v.marker?.setLngLat(coord(p));
     if (summary && points.length > 1) {
+      if(!v.finish)import("./run-map-engine.js").then(({default:{Marker}})=>{
+        if(view.current!==v||v.finish)return;
+        const el=document.createElement("div");
+        el.className="rc-finish-flag";
+        el.setAttribute("aria-label","Finish");
+        v.finish=new Marker({element:el}).setLngLat(coord(points.at(-1))).addTo(map);
+      });
       const bounds = points.reduce(([west, south, east, north], p) => [Math.min(west, p.lon), Math.min(south, p.lat), Math.max(east, p.lon), Math.max(north, p.lat)], [Infinity, Infinity, -Infinity, -Infinity]);
       map.fitBounds(
         [
           [bounds[0], bounds[1]],
           [bounds[2], bounds[3]],
         ],
-        { padding: 40, maxZoom: 17, duration: 0 },
+        { padding: {top:28,bottom:Math.min(92,Math.floor(map.getContainer().clientHeight*.49)),left:40,right:52}, maxZoom: 18, duration: 0 },
       );
     } else if (follow.current) {
       map.jumpTo({ center: coord(p), zoom: v.centered ? map.getZoom() : 16 });

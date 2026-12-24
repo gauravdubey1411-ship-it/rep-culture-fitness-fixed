@@ -1,3 +1,5 @@
+import {tone} from './tone.js';
+import {GlassDial,SlideStart} from './reference-glass.jsx';
 import React, { useEffect, useRef, useState } from "react";
 import { Geolocation } from "@capacitor/geolocation";
 import {
@@ -11,7 +13,7 @@ import {
 import { registerPlugin } from "@capacitor/core";
 import RunMap from "./RunMap.jsx";
 import {
-  Activity,
+  MapPin, Timer, Gauge, Flame, Mountain, ChevronLeft, MoreHorizontal, Activity,
   Bike,
   Footprints,
   Zap,
@@ -48,10 +50,11 @@ const clock = (s) => {
 export default function RunPanel({
   visible,
   weight,
+  weeklyGoal=3, command, chimes,
   name,
   runs = [],
   onSave,
-  onClose,
+  onClose, onPlan, planName, minimize,
   onShare,
   haptics = true,
   audio = false,
@@ -59,7 +62,7 @@ export default function RunPanel({
   notifications = false,
   draftKey,
 }) {
-  const recovered = useRef(readRunDraft(draftKey)).current;
+  const [recovered,setRecovered] = useState(()=>readRunDraft(draftKey));
   const [mode, setMode] = useState(recovered?.mode || initialMode),
     [status, setStatus] = useState(recovered ? "paused" : "idle"),
     [error, setError] = useState(""),
@@ -97,11 +100,19 @@ export default function RunPanel({
     [historyFilter,setHistoryFilter]=useState("All"),
     [liveStats,setLiveStats]=useState(false);
   const r = runtime.current;
+ const tokenRef=useRef(0),consumed=useRef(null);
+ useEffect(()=>{
+  if(!command||consumed.current===command)return;
+  consumed.current=command;
+  if(locked||!tokenRef.current||command.session!==tokenRef.current||r.finishing||r.reconciliation)return;
+  if(command.route==='run_pause'&&r.status==='running')void pause();
+  if(command.route==='run_resume'&&r.status==='paused')void start();
+ },[command]);
   const stopWatch = () => {
     r.epoch++;
     const id = r.id;
     r.id = null;
-    if (id !== null) clearWatch(id).catch(() => {});
+    return id !== null ? clearWatch(id).catch(() => {}) : Promise.resolve();
   };
   const elapsed = () =>
     r.elapsed + (r.status === "running" ? (Date.now() - r.started) / 1000 : 0);
@@ -222,7 +233,7 @@ export default function RunPanel({
       if (mode !== "Treadmill") await permission();
       if (token !== r.epoch) return;
       r.status = "running";
-      r.started = Date.now();
+      r.started = Date.now();tokenRef.current=r.started;tone("start",chimes);
       r.last = null;
       r.lastSignal = 0;
       r.mode = mode;
@@ -235,6 +246,7 @@ export default function RunPanel({
         if(token!==r.epoch){await journal.end({token:journalToken});return;}
       }else persist();
       setStatus("running");
+      setRecovered(null);
       feedback("tap", haptics);
       announceBeta("Activity started", audio);
       if (mode === "Treadmill") return;
@@ -284,7 +296,7 @@ export default function RunPanel({
         setPoints([...r.points]);
         const km = Math.floor(r.metres / 1000);
         if (km > r.lastKm) {
-          r.lastKm = km;
+          r.lastKm = km;tone("pace",chimes);
           feedback("milestone", haptics);
           announceBeta(
             km + " kilometre" + (km === 1 ? "" : "s") + " completed",
@@ -302,6 +314,7 @@ export default function RunPanel({
       setStatus(r.status);
       persist();
       if(r.nativeSegment)void reconcile();
+      setSignal("GPS unavailable — retry");
       setError(
         String(e?.message || "Could not start GPS") +
           " — check that Location is on and precise location is allowed.",
@@ -311,7 +324,7 @@ export default function RunPanel({
   const pause = () => {
     if (r.status !== "running" && r.status !== "starting") return;
     r.elapsed = elapsed();
-    r.status = "paused";
+    r.status = "paused";tokenRef.current=Date.now();
     stopWatch();
     setSeconds(r.elapsed);
     setStatus("paused");
@@ -331,7 +344,9 @@ export default function RunPanel({
       return;
     }
     if (mode !== "Treadmill" && r.metres === 0) {
-      setError("No usable GPS distance recorded. Resume outdoors or discard.");
+      r.finishing=false;
+      setError("");
+      if(window.confirm("No GPS distance was recorded. Discard this run? Cancel keeps it paused so you can resume.")) await discard(false);
       return;
     }
     if (r.status === "saved") return;
@@ -353,8 +368,29 @@ export default function RunPanel({
     clearRunDraft(draftKey);
     setSummary(entry);
     feedback("success", haptics);
-    announceBeta("Activity saved", audio);
+    tone("finish",chimes);announceBeta("Activity saved", audio);
     }finally{r.finishing=false;}
+  };
+  const discard = async (confirmDiscard=true) => {
+    if(r.finishing || r.status==="starting" || r.reconciliation) return;
+    if(confirmDiscard&&!window.confirm("Discard this unfinished activity? Saved run history will be kept."))return;
+    r.finishing=true;
+    setReconciling(true);
+    try{
+      await stopWatch();
+      r.status="paused";
+      r.started=0;
+      if(android&&r.nativeSegment){
+        const token=r.nativeSegment.token;
+        await journal.end({token}).catch(()=>{});
+        await journal.clear({token});
+        r.nativeSegment=null;
+      }
+      clearRunDraft(draftKey);
+      r.status="idle";r.elapsed=0;r.metres=0;r.points=[];r.last=null;r.lastSignal=0;r.lastPersist=0;r.gaps=0;r.lastKm=0;
+      setStatus("idle");setSeconds(0);setMetres(0);setPoints([]);setRecovered(null);setLocked(false);setCompact(false);setLiveStats(false);setSummary(null);setError("");setSignal("Waiting");stopAudio();
+    }catch(e){setStatus("paused");setError("Could not clear native activity recovery. Retry discard; saved history is unchanged.");}
+    finally{r.finishing=false;setReconciling(false);}
   };
   const close = () => {
     if (
@@ -387,10 +423,10 @@ export default function RunPanel({
       "REP RUN · " + mode,
       (status === "paused" ? "Paused · " : "") +
         (metres / 1000).toFixed(2) +
-        " km · " +
-        clock(seconds),
+        " km"+(status==="paused"?" · "+clock(seconds):""),
+      {token:tokenRef.current,locked,paused:status==="paused",elapsed:Math.round(seconds*1000)}
     );
-  }, [notifications, status, mode, Math.floor(seconds / 15)]);
+  }, [notifications, status, locked, mode, Math.floor(seconds / 15)]);
   useEffect(
     () => () => {
       void runLive(false, "", "");
@@ -445,8 +481,32 @@ export default function RunPanel({
     }
   const latest=points.at(-1), prior=points.length>1?points[points.length-2]:null;
   const recentSpeed=status==="running"&&latest&&prior&&!latest.segmentStart&&Date.now()-latest.t<10000&&latest.t>prior.t?distanceMetres(prior,latest)/((latest.t-prior.t)/1000)*3.6:0;
+  const today=new Date(), monday=new Date(today);
+  monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
+  const logged=runs.filter(x=>!String(x.id).startsWith('seed_')&&Number(x.seconds)>0&&Date.parse(x.date)<=today.getTime());
+  const week=logged.filter(x=>Date.parse(x.date)>=monday.getTime());
+  const weekDistance=week.reduce((s,x)=>s+(Number(x.metres)||0),0);
+  const movingSeconds=week.reduce((s,x)=>s+(x.metres>0?Number(x.seconds):0),0);
+  const weeks=new Set(logged.map(x=>{const d=new Date(x.date);return Math.floor((Date.UTC(monday.getFullYear(),monday.getMonth(),monday.getDate())-Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())+6*86400000)/604800000)}));
+  let streak=0;const offset=weeks.has(0)?0:1;while(weeks.has(streak+offset))streak++;
+  const runGoal=Math.max(1,Number(weeklyGoal)||3);
   const visibleRuns=runs.filter(x=>historyFilter==="All"||x.mode===historyFilter);
   const monthRuns=runs.filter(x=>{const d=new Date(x.date),n=new Date();return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()});
+  const [seeAll,setSeeAll]=useState(false);
+  useEffect(()=>{if(visible)window.scrollTo(0,0)},[visible,active,summary]);
+  const ascent=React.useMemo(()=>{
+    let total=0,valid=false;
+    for(const session of week){
+      let last;
+      for(const p of session.points||[]){
+        if(p.segmentStart)last=undefined;
+        if(!Number.isFinite(p.alt))continue;
+        if(last==null)last=p.alt;
+        else {valid=true;if(Math.abs(p.alt-last)>=4){total+=Math.max(0,p.alt-last);last=p.alt}}
+      }
+    }
+    return valid?Math.round(total):'—';
+  },[runs,week.length]);
   const statusBox = (
     <>
       {error && (
@@ -492,27 +552,26 @@ export default function RunPanel({
   if (summary)
     return (
       <section className="run-ui review">
-        <p className="run-tag">REP RUN / {mode}</p>
-        <CheckCircle2 size={54} />
-        <h2>Run Complete!</h2>
-        <p>Great effort, {name || "Athlete"}.</p>
-        {!indoor && map}
-        <div className="run-card completed-metrics">
-          <strong className="distance">
-            {indoor ? clock(seconds) : km.toFixed(2) + " km"}
-          </strong>
-          {history.length > 0 &&
-            metres > Math.max(...history.map((x) => x.metres)) && (
-              <p className="run-tag">Personal record · Longest {mode}</p>
-            )}
-          {stats}
-          <small>
-            {calories != null ? "≈ " + calories + " kcal · " : ""}
-            {Number.isFinite(alt)
-              ? "Elevation gain ≈ " + Math.round(gain) + " m"
-              : ""}
-          </small>
+        <div className="rc-runbar">
+          <button onClick={onClose} aria-label="Back to home"><ChevronLeft/></button>
+          <div><strong>Run Summary</strong><small>{new Date(summary.date).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})} · {mode}</small></div>
+          <button aria-label="Share activity" onClick={()=>onShare(summary)}><MoreHorizontal/></button>
         </div>
+        <h2 className="sr-only">Run Complete!</h2>
+        {!indoor && map}
+        <div className="rc-result">
+          {(indoor?[[Timer,clock(seconds),"Active time"]]:[
+          [MapPin,km.toFixed(2)+" km","Distance"],[Timer,clock(seconds),"Time"],
+          [Timer,pace,"Avg pace /km"],[Gauge,speed.toFixed(1)+" km/h","Avg speed"],
+          [Flame,calories==null?"—":"≈ "+calories+" kcal","Calories"],[Mountain,Number.isFinite(alt)?Math.round(gain)+" m":"—","Elev. gain"]
+          ]).map(([Icon,value,label])=><div key={label}><Icon/><div><strong>{value}</strong><small>{label}</small></div></div>)}
+        </div>
+        {!indoor&&points.length>1&&<RouteReview points={points}/>}
+        <section className="rc-previous"><div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h3>Previous sessions</h3>{history.length>3&&<button onClick={()=>setSeeAll(v=>!v)}>{seeAll?'Less':'See all ›'}</button>}</div>
+        {!history.length&&<small>Your first saved session in this mode.</small>}
+        {history.slice(0,seeAll?history.length:3).map(x=><details key={x.id}><summary><RouteThumbnail points={x.points||[]}/><span>{indoor?clock(x.seconds):(x.metres/1000).toFixed(2)+' km'}<small>{new Date(x.date).toLocaleDateString()} · {indoor?x.mode:clock(x.seconds)+' · '+formatPace(x.metres,x.seconds)+' /km'}</small></span><ChevronRight/></summary><p>{x.mode} · {new Date(x.date).toLocaleTimeString()}</p></details>)}</section>
+        {history.length>0&&metres>Math.max(...history.map(x=>x.metres))&&<p>Personal record · Longest {mode}</p>}
+        {splits.length>=2&&<section className="pro-panel"><strong>Fastest kilometre · {splits.indexOf(Math.min(...splits))+1}</strong><p>{formatPace(1000,Math.min(...splits))} / km · Last vs first {Math.round(splits.at(-1)-splits[0])} s</p></section>}
         {!!splits.length && (
           <div className="run-card">
             <h3>Kilometre splits</h3>
@@ -536,7 +595,11 @@ export default function RunPanel({
     );
   return (
     <section className={"run-ui approved-run " + (active ? "tracking" : "run-home")}>
-      <header>
+      {active?<div className="rc-runbar">
+        <button disabled={locked||reconciling} onClick={minimize} aria-label="Minimize activity"><ChevronLeft/></button>
+        <div><strong>{mode==='Outdoor run'?'Run':mode}</strong><small><i style={{color:status==='running'?'#12bc65':'#e8ad37'}}>●</i> {status==='running'?'Recording':status==='paused'?'Paused':'Locating'}</small></div>
+        <button disabled={locked} aria-label="More activity stats" onClick={()=>setLiveStats(v=>!v)}><MoreHorizontal/></button>
+      </div>:<header>
         <div>
           <p className="run-tag">● {active ? status==="running"?"Recording":status==="paused"?"Paused":"Locating" : "REP RUN"}</p>
           <h2>{active ? mode : "Run. Track. Improve."}</h2>
@@ -544,15 +607,45 @@ export default function RunPanel({
         <button disabled={locked || reconciling} onClick={close}>
           Close
         </button>
-      </header>
+      </header>}
+
+      {!active && (
+        <div className="run-activity-switch" role="group" aria-label="Choose activity">
+          {[
+            ["Outdoor run", "Run", Activity],
+            ["Walking", "Walk", Footprints],
+            ["Cycling", "Cycle", Bike],
+          ].map(([value, label, Icon]) => (
+            <button key={value} type="button" aria-pressed={mode === value} onClick={() => {
+              r.epoch++;
+              setMode(value);
+              setError("");
+              setSignal("Waiting");
+            }}>
+              <Icon size={18} />{label}
+            </button>
+          ))}
+        </div>
+      )}
+      {!active&&<section className="rc-preflight">
+ 
+        <div className={"rc-photo rc-photo-"+(mode==="Walking"?"walk":mode==="Cycling"?"cycle":"run")}>
+
+         <div className="rc-ready"><div>Ready to {mode==='Walking'?'walk':mode==='Cycling'?'ride':mode==='Sprint'?'sprint':'run'},<h2>{String(name||'Athlete').split(' ')[0]}</h2><small>{week.length} / {runGoal} weekly activities</small></div>
+          <GlassDial label="WEEKLY ACTIVITY" display={Math.round(week.length*100/runGoal)+'%'} max={runGoal} value={week.length}/></div>
+        </div>
+        <button className="rc-plan" onClick={onPlan}><i/> Training plan · {planName}<ChevronRight size={15}/></button>
+        <div className="rc-streak"><div><small>WEEKLY STREAK</small><br/><b>{streak}</b> {streak===1?'week':'weeks'} in a row</div><Activity/></div>
+        <div className="rc-trio"><div><Footprints/><b>{(weekDistance/1000).toFixed(2)}</b>km this week</div><div><Mountain/><b>{ascent}</b>gain · m</div><div><Zap/><b>{weekDistance?formatPace(weekDistance,movingSeconds):'—'}</b>avg pace /km</div></div>
+        <SlideStart onStart={start} disabled={locked||reconciling} label="SLIDE TO START"/>
+      </section>}
       {!indoor && (
         <button className="gps" onClick={locate}>
           {signal === "Waiting" ? "Enable GPS" : signal}
           {r.gaps ? " · " + r.gaps + " gaps" : ""}
         </button>
       )}
-      {statusBox}
-      {!active && <div className="run-hero-art" aria-hidden="true"><SceneImage scene="sprint" allowFallback={true}/><div><strong>REP RUN</strong><small>Track. Improve. Outrun.</small></div></div>}
+      {!active&&statusBox}
       {map}
       <div className="run-sheet">
         <button
@@ -576,19 +669,12 @@ export default function RunPanel({
         >
           <i />
         </button>
-        {active && <><div className="distance">{indoor?clock(seconds):<>{km.toFixed(2)} <small>km</small></>}</div>{stats}<button className="run-pill live-stats-toggle" onClick={()=>setLiveStats(v=>!v)}>{liveStats?"Hide live stats":"Live stats"} <ChevronRight size={16}/></button>{liveStats&&<div className="live-detail"><div className="run-stats"><div><strong>{recentSpeed>0?formatPace(1000,3600/recentSpeed):"—"}</strong><small>Current pace /km</small></div><div><strong>{pace}</strong><small>Average pace /km</small></div><div><strong>{recentSpeed>0?recentSpeed.toFixed(1):"—"}</strong><small>Current km/h</small></div></div><h3>Kilometre splits</h3>{splits.length?splits.map((t,i)=><div className="split" key={i}>{i+1} km <span>{formatPace(1000,t)}</span></div>):<small>Complete one kilometre to see your first split.</small>}</div>}</>}
+        {active && <><div className="rc-live-clock">{clock(seconds)}</div>{!indoor&&<div className="rc-live-grid">{[[km.toFixed(2)+' km','Distance'],[recentSpeed>0?formatPace(1000,3600/recentSpeed):'—','Current pace /km'],[pace,'Avg pace /km'],[speed?speed.toFixed(1):'—','Avg km/h']].map(([n,l])=><div key={l}><strong>{n}</strong><small>{l}</small></div>)}</div>}<button className="run-pill live-stats-toggle" onClick={()=>setLiveStats(v=>!v)}>{liveStats?"Hide live stats":"Live stats"} <ChevronRight size={16}/></button>{liveStats&&<div className="live-detail"><div className="run-stats"><div><strong>{recentSpeed>0?formatPace(1000,3600/recentSpeed):"—"}</strong><small>Current pace /km</small></div><div><strong>{pace}</strong><small>Average pace /km</small></div><div><strong>{recentSpeed>0?recentSpeed.toFixed(1):"—"}</strong><small>Current km/h</small></div></div><h3>Kilometre splits</h3>{splits.length?splits.map((t,i)=><div className="split" key={i}>{i+1} km <span>{formatPace(1000,t)}</span></div>):<small>Complete one kilometre to see your first split.</small>}</div>}</>}
         {!active && !compact && (
           <>
             <div className="sports">
-              {[
-                "Outdoor run",
-                "Walking",
-                "Sprint",
-                "Marathon",
-                "Treadmill",
-                "Cycling",
-              ].map((x, i) => {
-                const Icon = [Activity, Footprints, Zap, Flag, Monitor, Bike][i];
+              {["Sprint", "Marathon", "Treadmill"].map((x) => {
+                const Icon = x === "Sprint" ? Zap : x === "Marathon" ? Flag : Monitor;
                 return (
                   <button
                     key={x}
@@ -601,7 +687,7 @@ export default function RunPanel({
                     }}
                   >
                     <Icon />
-                    {["Run", "Walk", "Sprint", "Marathon", "Treadmill", "Cycle"][i]}
+                    {x}
                   </button>
                 );
               })}
@@ -668,22 +754,26 @@ export default function RunPanel({
                   : "Waiting for distance"}
               </small>
             )}
-            {calories != null && <small>≈ {calories} kcal</small>}
+            {liveStats && calories != null && <small>≈ {calories} kcal</small>}
           </div>
         )}
+        {active&&statusBox}
+        {reconciling&&<p className="reference-run-notice" role="status">Checking recovered GPS data…</p>}
         {recovered && status === "paused" && (
-          <p>Saved activity recovered. Resume when ready.</p>
+          <p className="reference-run-notice">Unfinished activity recovered. Resume it or discard it below.</p>
         )}
+        {active&&!indoor&&metres===0&&status==="paused"&&<p className="reference-run-notice">No distance recorded. Resume with precise location outdoors or discard this attempt.</p>}
         <div className="run-actions">
           {active && (
             <button
               aria-label={locked ? "Unlock" : "Lock"}
-              onClick={() => setLocked(!locked)}
+              onClick={() => {setLocked(!locked);feedback("tap",haptics)}}
             >
               {locked ? <Unlock /> : <Lock />}
             </button>
           )}
-          <button
+          {!active?null:(
+<button
             className="run-start"
             disabled={locked || reconciling || status === "starting"}
             onClick={status === "running" ? pause : start}
@@ -699,6 +789,7 @@ export default function RunPanel({
                     ? "Start"
                     : "Start " + (mode === "Outdoor run" ? "Run" : mode)}
           </button>
+          )}
           {active && (
             <button
               disabled={locked || reconciling || status === "starting"}
@@ -709,6 +800,7 @@ export default function RunPanel({
             </button>
           )}
         </div>
+        {active&&!locked&&status==="paused"&&<button type="button" className="reference-discard-run" disabled={reconciling} onClick={discard}>Discard unfinished activity</button>}
         {!indoor && (
           <small>
             {android ? "Background GPS requires location access. " : ""}Routes saved
@@ -727,7 +819,7 @@ export default function RunPanel({
           {visibleRuns.map((x) => (
             <details key={x.id} className="run-card">
               <summary className="history-row"><RouteThumbnail points={x.points}/><div><strong>{x.mode==="Treadmill"?clock(x.seconds):(x.metres/1000).toFixed(2)+" km"}</strong><small>{x.mode} · {new Date(x.date).toLocaleDateString()} · {formatPace(x.metres,x.seconds)} /km</small></div><ChevronRight size={18}/></summary>
-              {x.points?.length > 0 && <HistoryMap points={x.points} />}
+              {x.points?.length > 0 && <><HistoryMap points={x.points} />{x.points.length>1&&<RouteReview points={x.points}/>}</>}
             </details>
           ))}
           <div className="run-card"><h3>This month</h3><div className="run-stats"><div><strong>{monthRuns.length}</strong><small>Activities</small></div><div><strong>{(monthRuns.reduce((n,x)=>n+(Number(x.metres)||0),0)/1000).toFixed(1)}</strong><small>Distance km</small></div><div><strong>{clock(monthRuns.reduce((n,x)=>n+(Number(x.seconds)||0),0))}</strong><small>Active time</small></div></div></div>
@@ -752,4 +844,52 @@ function RouteThumbnail({points}){
  const [x0,y0,x1,y1]=points.reduce(([a,b,c,d],p)=>[Math.min(a,p.lon),Math.min(b,p.lat),Math.max(c,p.lon),Math.max(d,p.lat)],[Infinity,Infinity,-Infinity,-Infinity]);
  const span=Math.max(x1-x0,y1-y0,0.00001);
  return <svg className="history-trace" viewBox="0 0 44 44" aria-label="Recorded route outline">{splitRoute(points).filter(s=>s.length>1).map((s,i)=><polyline key={i} points={s.map(p=>[5+34*(p.lon-x0)/span,39-34*(p.lat-y0)/span].join(",")).join(" ")} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>)}</svg>;
+}
+
+function RouteReview({points}){
+ const [expanded,setExpanded]=useState(false);
+ return <details className="hd-review" onToggle={e=>setExpanded(e.currentTarget.open)}>
+   <summary>Replay route</summary>
+   {expanded&&<RoutePlayback points={points}/>}
+ </details>
+}
+function RoutePlayback({points}){
+ const id=React.useId().replace(/:/g,'');
+ const [index,seek]=useState(0),[playing,play]=useState(false);
+ const route=React.useMemo(()=>{
+   const latScale=Math.cos(points[0].lat*Math.PI/180);
+   let length=0,minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+   const coords=points.map((p,i)=>{
+     const x=p.lon*latScale,y=-p.lat;
+     minX=Math.min(x,minX);minY=Math.min(y,minY);maxX=Math.max(x,maxX);maxY=Math.max(y,maxY);
+     if(i&&!p.segmentStart)length+=distanceMetres(points[i-1],p);
+     return {x,y,length,segmentStart:p.segmentStart,elapsed:p.elapsed};
+   });
+   const scale=Math.min(292/Math.max(1e-8,maxX-minX),144/Math.max(1e-8,maxY-minY));
+   const path=coords.map((p,i)=>{
+     p.x=160+(p.x-(minX+maxX)/2)*scale;p.y=85+(p.y-(minY+maxY)/2)*scale;
+     return ((!i||p.segmentStart)?'M':'L')+p.x.toFixed(2)+' '+p.y.toFixed(2);
+   }).join(' ');
+   return {coords,path};
+ },[points]);
+ const end=points.length-1,p=route.coords[Math.min(index,end)];
+ useEffect(()=>{
+   if(!playing)return;
+   let start=performance.now(),startIndex=index;
+   const t=setInterval(()=>{
+     const next=Math.min(end,startIndex+Math.floor((performance.now()-start)*end/12000));
+     seek(next);if(next>=end)play(false);
+   },60);
+   return ()=>clearInterval(t);
+ },[playing,end]);
+ return <div className="hd-track">
+   <svg viewBox="0 0 320 170" role="img" aria-label="Recorded GPS trace">
+     <defs><linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" x2="320" y1="0" y2="170"><stop stopColor="#0aaf75"/><stop offset="1" stopColor="#1db5e5"/></linearGradient></defs>
+     <path d={route.path} fill="none" stroke={'url(#'+id+')'} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
+     <circle cx={p.x} cy={p.y} r="12" fill="#0db6ee42"/><circle cx={p.x} cy={p.y} r="6" stroke="white" strokeWidth="2.5" fill="#089adc"/>
+   </svg>
+   <div><button type="button" onClick={()=>{if(index===end)seek(0);play(!playing)}}>{playing?'Pause replay':'Play route'}</button>
+   <output>{(p.length/1000).toFixed(2)} km · {Number.isFinite(p.elapsed)?clock(p.elapsed):'Point '+(index+1)}</output></div>
+   <input type="range" aria-label="Route position" value={index} min={0} max={end} onChange={e=>{play(false);seek(Number(e.target.value))}}/>
+ </div>
 }

@@ -12,6 +12,7 @@
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "^5.2.0",
     "@capacitor-community/background-geolocation": "1.2.22",
     "@capacitor/android": "^6.2.0",
     "@capacitor/app": "6.0.3",
@@ -19,6 +20,7 @@
     "@capacitor/camera": "^6.1.0",
     "@capacitor/core": "^6.2.0",
     "@capacitor/geolocation": "^6.1.0",
+    "@capacitor/local-notifications": "^6.0.0",
     "@capacitor/haptics": "^6.0.0",
     "@supabase/supabase-js": "2.120.1",
     "lucide-react": "^0.460.0",

@@ -1,3 +1,12 @@
+import BottomNav from './src/BottomNav.jsx';
+import {useWorkoutClock} from './src/useWorkoutClock.js';
+import {App as SystemApp} from '@capacitor/app';
+import {Capacitor as DevicePlatform} from '@capacitor/core';
+import {Sun as SunMode,Moon as MoonMode} from 'lucide-react';
+import {LibraryPanel,Briefing} from './src/library.jsx';
+import CardStudio from './src/card.jsx';
+import {tone} from './src/tone.js';
+import {FocusedSet,WaterSurface,FuelDashboard,DailyHero,ReadinessCheck,ReadinessTrend,PeriodReview} from './src/reference-glass.jsx';
 import {Birthday,Baseline,Goals} from './src/Baseline.jsx';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {Capacitor} from '@capacitor/core';
@@ -9,7 +18,7 @@ import {AthleteHero,AthleteProfileHero,PerformanceRing,SceneImage} from './src/r
 import RepSteps,{selectStepAccount} from './src/rep-steps.jsx';
 import {clearLive,useLiveSurfaces,LivePreferences} from './src/rep-live.jsx';
 import {useRepAccount,AccountPanel} from './src/rep-account.jsx';
-import {feedback,announceBeta,stopAudio} from './src/rep-feedback.js';
+import {feedback,announceBeta,stopAudio,testHaptics} from './src/rep-feedback.js';
 import {splitRoute,privateRoute} from './src/gps-recovery.js';
 import {IntelligenceHero,IntelligenceTopics} from './src/rep-intelligence.jsx';
 import {LightStream, PrecisionHeading, ActivityOverview, RestDial, WorkoutArtwork, DashboardMetrics, WeightTrend, RecentMilestones} from './src/precision.jsx';
@@ -17,7 +26,7 @@ import {CinematicOnboardingArt, MotionSurface, BUILD_LABEL} from './src/cinemati
 import {progressionAdvice,recoveryAdvice} from './src/local-coach.js';
 import {remainingSeconds,validSet,workoutStreak,validateDraft,validateBackup} from './src/reliability.js';
 import { Menu, Scan, Footprints } from 'lucide-react';
-import { ChromeMark, PrismSplash, SideMenu, BodyLab, TrainingCalendar, Hydration, applyPrism, DEFAULT_PRISM, SplitEditor } from './src/prism.jsx';
+import { MotionGate, ChromeMark, PrismSplash, SideMenu, BodyLab, TrainingCalendar, Hydration, applyPrism, DEFAULT_PRISM, SplitEditor } from './src/prism.jsx';
 import {
   Home,
   Dumbbell,
@@ -812,7 +821,7 @@ function getDefaultState() {
     split: buildSplitFromPreset('hybrid6'),
     activeSessionDraft: null,
     sampleSeeded: false,
-    prism: {...DEFAULT_PRISM}, hydration: {}, bodyLogs: [], calendarPlan: {},
+    prism: {...DEFAULT_PRISM}, hydration: {}, bodyLogs: [], calendarPlan: {}, readinessEntries: {},
     history: [], meals: [], runs: [],
     chat: [{id:'welcome',role:'ai',title:'Your local coach',body:'Ask about training, exercise substitutions or nutrition. Coaching uses local rules and your logged information.'}]
 
@@ -845,7 +854,8 @@ function loadState(storageKey=STORAGE_KEY) {
 // REUSABLE UI COMPONENTS
 // ============================================================================
 
-function BottomSheet({ open, title, subtitle, onClose, children }) {
+function BottomSheet(props){return <MotionGate open={props.open}><SheetContent {...props}/></MotionGate>}
+function SheetContent({ open, title, subtitle, onClose, children, variant='' }) {
   if (!open) return null;
   return (
     <div
@@ -853,7 +863,7 @@ function BottomSheet({ open, title, subtitle, onClose, children }) {
       onClick={onClose}
     >
       <div
-        className="glass-panel-strong animate-sheet w-full max-w-[460px] max-h-[86dvh] overflow-y-auto no-scrollbar rounded-[28px] p-5 pb-7"
+        className={"glass-panel-strong animate-sheet w-full max-w-[460px] max-h-[86dvh] overflow-y-auto no-scrollbar rounded-[28px] p-5 pb-7 "+(variant==="calendar"?"reference-calendar-sheet":variant==="studio"?"reference-studio-sheet":"")}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25" />
@@ -1220,38 +1230,87 @@ function VolumeLineChart({ history, unit }) {
 // ============================================================================
 
 export default function App() {
+  React.useLayoutEffect(()=>{try{document.documentElement.dataset.finish=localStorage.getItem('rep.finish')==='oled'?'oled':'pearl'}catch{document.documentElement.dataset.finish='pearl'}},[]);
   const account=useRepAccount();
   const uid=account.session?.user?.id;
   useEffect(()=>{if(account.ready){void selectStepAccount(account.registered?uid:'');if(!account.registered||!uid)void clearLive()}},[account.ready,account.registered,uid]);
   if(!account.ready||!uid||!account.registered)return <div className="rc-shell rep-auth-shell"><LightStream/><main className="rep-auth-content approved-auth"><div className="rep-auth-mark"><ChromeMark/></div><p className="prism-kicker">REP CULTURE / ATHLETE ACCESS</p><div className="approved-auth-art" aria-hidden="true"><SceneImage scene="identity" allowFallback={true}/></div><h1>More than<br/><span>a workout.</span></h1><p className="rep-auth-intro">Your training. Your progress. Your identity.</p>{!account.ready?<p role="status">Restoring your secure session…</p>:uid?<section className="glass-panel rounded-3xl p-5 space-y-3"><h2>Complete account registration</h2><p>Connect to the internet to register your athlete account before unlocking training.</p><button className="btn-accent w-full rounded-xl p-3" onClick={account.retry}>Retry connection</button><button className="glass-soft w-full rounded-xl p-3" onClick={account.signOut}>Use another account</button>{account.message&&<p role="status">{account.message}</p>}</section>:<AccountPanel account={account}/>}</main></div>;
   return <AthleteApp key={uid} account={account} storageKey={STORAGE_KEY+':'+uid}/>;
 }
+// Leave the dock and workout state mounted if an individual screen fails.
+class ScreenRecovery extends React.Component {
+  state={failed:false,route:this.props.route};
+  static getDerivedStateFromError(){return {failed:true}}
+  static getDerivedStateFromProps(props,state){
+    return props.route!==state.route?{failed:false,route:props.route}:null;
+  }
+  render(){
+    if(!this.state.failed)return this.props.children;
+    return <section hidden={this.props.hidden} role="alert" className="glass-panel p-5 space-y-3">
+      <h2>This screen couldn’t open</h2>
+      <p>Try again or choose another tab below.</p>
+      <button className="glass-soft rounded-full px-5 py-3" onClick={()=>this.setState({failed:false})}>Try again</button>
+    </section>;
+  }
+}
+
 function AthleteApp({account,storageKey}) {
   const [state, setState] = useState(() => loadState(storageKey));
   const haptics=state.feedback?.haptics!==false,audioBeta=state.feedback?.audioBeta===true;
   const restAlerted=useRef(0);
   useEffect(()=>{if(!audioBeta)stopAudio()},[audioBeta]);
-  const [tab, setTab] = useState('home');
+  const [finishUI,chooseFinish]=useState(()=>{try{return localStorage.getItem('rep.finish')==='oled'?'oled':'pearl'}catch{return 'pearl'}});const [tab, switchPage] = useState('home');
+  const setTab=React.useCallback(id=>switchPage(id),[]);
+  const activeRoute=useRef(tab);
+  React.useLayoutEffect(()=>{
+    activeRoute.current=tab;
+    // A WebView can return a Promise from scrollTo. Never return it as React cleanup.
+    try {
+      const scrolling=window.scrollTo({top:0,left:0,behavior:'instant'});
+      scrolling?.catch?.(()=>{});
+    } catch {
+      if(document.scrollingElement)document.scrollingElement.scrollTop=0;
+    }
+  },[tab]);
+  const applyFinish=v=>{chooseFinish(v);document.documentElement.dataset.finish=v;feedback('selection',haptics);try{localStorage.setItem('rep.finish',v)}catch{showToast('Theme applied for this session')}};
+  useEffect(()=>{
+    if(!DevicePlatform.isNativePlatform())return;
+    let live=true;
+    const sub=SystemApp.addListener('backButton',async()=>{
+      if(!live)return;
+      const modals=document.querySelectorAll('.rep-modal-backdrop,.prism-menu-overlay');
+      if(modals.length){modals[modals.length-1].click();return}
+      if(activeRoute.current!=='home'){setTab('home');return}
+      const root=document.getElementById('root');
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.prismMotion!=='full';
+      const exit=!reduced&&root?.animate?.([{opacity:1,transform:'scale(1)'},{opacity:.05,transform:'scale(.93)'}],{duration:185,easing:'ease-in',fill:'forwards'});
+      if(exit)await exit.finished.catch(()=>{});
+      try{await SystemApp.minimizeApp()}finally{exit?.cancel?.()}
+    });
+    return ()=>{live=false;sub.then(v=>v.remove()).catch(()=>{})}
+  },[setTab]);
+  const [pendingSplit,setPendingSplit]=useState(null);
+  const [checkOpen,setCheckOpen]=useState(false);
   const [menuOpen,setMenuOpen]=useState(false),[splash,setSplash]=useState(true),[calendarOpen,setCalendarOpen]=useState(false),[splitEditorOpen,setSplitEditorOpen]=useState(false);
   useEffect(()=>{const t=setTimeout(()=>setSplash(false),1350);return()=>clearTimeout(t)},[]);
   useEffect(()=>applyPrism({...DEFAULT_PRISM,...state.prism}),[state.prism]);
   useEffect(()=>{const close=e=>{if(e.key==='Escape'){setMenuOpen(false);setCalendarOpen(false);setSplitEditorOpen(false)}};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close)},[]);
   const [aiSubTab, setAiSubTab] = useState('coach');
-  const [recommendDays, setRecommendDays] = useState(String(state.profile.trainingDaysPerWeek||4));
+  const [recommendDays, setRecommendDays] = useState(String(state.split.days.length||state.profile.trainingDaysPerWeek||4));
   const [recommendGoal, setRecommendGoal] = useState(state.profile.goal||'Muscle gain');
   const [recommendPriority, setRecommendPriority] = useState(state.profile.priority||'Balanced');
   const [recommendExperience, setRecommendExperience] = useState(state.profile.experienceLevel||'Intermediate');
   const [recommendFlexibility, setRecommendFlexibility] = useState('Flexible');
   const [recommendSessionLength, setRecommendSessionLength] = useState(String(state.profile.sessionMinutes||60));
-  const [recommendPreferredSplit, setRecommendPreferredSplit] = useState(state.profile.preferredSplit||'Auto');
+  const [recommendPreferredSplit, setRecommendPreferredSplit] = useState(({ppl6:'Push / Pull / Legs',ul4:'Upper / Lower',arnold3:'Arnold-style',fb3:'Full Body'})[state.split.id]||'Auto');
   const [recommendation, setRecommendation] = useState(null);
   const [toast, setToast] = useState('');
 
   // Workout runtime state
   const recovered=useRef(validateDraft(state.activeSessionDraft,EXERCISE_MAP)&&state.activeSessionDraft.unit===state.profile.unit?state.activeSessionDraft:null).current;
   const [sessionActive, setSessionActive] = useState(!!recovered);
-  const [sessionStartMs, setSessionStartMs] = useState(recovered?.startMs||null);
-  const [elapsedSec, setElapsedSec] = useState(recovered?Math.max(0,Math.floor((Date.now()-recovered.startMs)/1000)):0);
+  const [sessionStartMs, setSessionStartMs] = useState(recovered?.startedAt||recovered?.startMs||null);
+  const elapsedSec=useWorkoutClock(sessionActive?sessionStartMs:null);
   const [timeCrunchMode, setTimeCrunchMode] = useState(recovered?.mode||'full');
   const [sessionRows, setSessionRows] = useState(recovered?.rows||[]);
   const [storageError,setStorageError]=useState(false);
@@ -1264,7 +1323,7 @@ function AthleteApp({account,storageKey}) {
   const stopRest=()=>{setRestDeadline(0);setRestRemaining(0)};
   const adjustRest=n=>{const sec=Math.min(1800,Math.max(5,(restRunning?remainingSeconds(restDeadline):restRemaining)+n));setRestRemaining(sec);if(restRunning)setRestDeadline(Date.now()+sec*1000)};
   const toggleRest=()=>{if(restRunning){setRestRemaining(remainingSeconds(restDeadline));setRestDeadline(0)}else if(restRemaining>0)setRestDeadline(Date.now()+restRemaining*1000)};
-  const snapshot=()=>({...state,activeSessionDraft:sessionActive?{startMs:sessionStartMs,unit:state.profile.unit,mode:timeCrunchMode,rows:sessionRows,restDeadline,restPaused:restRunning?0:restRemaining,restTotal}:null});
+  const snapshot=()=>({...state,activeSessionDraft:sessionActive?{startedAt:sessionStartMs,startMs:sessionStartMs,unit:state.profile.unit,mode:timeCrunchMode,rows:sessionRows,restDeadline,restPaused:restRunning?0:restRemaining,restTotal}:null});
 
 
   // Modals / drawers
@@ -1283,16 +1342,8 @@ function AthleteApp({account,storageKey}) {
   const [showShareModal, setShowShareModal] = useState(false);
   const [showRun,setShowRun]=useState(false),[runInitialMode,setRunInitialMode]=useState('Outdoor run');
   const startBodyweight=()=>{if(sessionActive){showToast('Finish the current workout first');return}if(!window.confirm('Switch to the zero-equipment routine? Your current plan will be replaced, but workout history is retained.'))return;setState(p=>({...p,equipment:[...new Set([...p.equipment,'Bodyweight'])],split:adaptEquipment(buildSplitFromPreset('bodyweight3'),[...new Set([...p.equipment,'Bodyweight'])]),activeDayIndex:0}));setTab('workout');showToast('Bodyweight plan applied')};
-  const [sharePhoto,setSharePhoto]=useState(null);
-  const [shareDim,setShareDim]=useState(45);
-  const [shareFormat,setShareFormat]=useState('portrait');
   const [shareEdition,setShareEdition]=useState('lift');
-  const [shareRoute,setShareRoute]=useState(false);
-  const [shareStartRadius,setShareStartRadius]=useState(500),[shareFinishRadius,setShareFinishRadius]=useState(500);
-  const [shareName,setShareName]=useState(true);
-  const [shareTransparent,setShareTransparent]=useState(false);
-  const [shareError,setShareError]=useState('');
-  const pickSharePhoto=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const data=await resizePhoto(file);const img=new Image();img.src=data;await img.decode();setSharePhoto(img);setShareTransparent(false);setShareError('')}catch{setShareError('Unable to open this photo. Try another image.')}};
+  const [runCommand,command]=useState(null);
   const [resetConfirm, setResetConfirm] = useState(false);
 
   // AI chat input
@@ -1302,7 +1353,6 @@ function AthleteApp({account,storageKey}) {
   const chatEndRef = useRef(null);
   const fileImportRef = useRef(null);
   const photoInputRef = useRef(null);
-  const shareCanvasRef = useRef(null);
 
   // Progress selections
   const [selectedExId, setSelectedExId] = useState('incline_db_press');
@@ -1310,7 +1360,7 @@ function AthleteApp({account,storageKey}) {
 
   // Profile edit state
   const [profileForm, setProfileForm] = useState(state.profile);
-  useEffect(()=>{setRecommendDays(String(state.profile.trainingDaysPerWeek||4));setRecommendGoal(state.profile.goal||'Muscle gain');setRecommendPriority(state.profile.priority||'Balanced');setRecommendExperience(state.profile.experienceLevel||'Intermediate');setRecommendSessionLength(String(state.profile.sessionMinutes||60));setRecommendPreferredSplit(state.profile.preferredSplit||'Auto');setRecommendation(null)},[state.profile,state.equipment]);
+  useEffect(()=>{setRecommendDays(String(state.split.days.length||state.profile.trainingDaysPerWeek||4));setRecommendGoal(state.profile.goal||'Muscle gain');setRecommendPriority(state.profile.priority||'Balanced');setRecommendExperience(state.profile.experienceLevel||'Intermediate');setRecommendSessionLength(String(state.profile.sessionMinutes||60));setRecommendPreferredSplit(({ppl6:'Push / Pull / Legs',ul4:'Upper / Lower',arnold3:'Arnold-style',fb3:'Full Body'})[state.split.id]||'Auto');setRecommendation(null)},[state.profile,state.equipment,state.split]);
 
   // Sync theme attributes to <html>
   useEffect(() => {
@@ -1318,9 +1368,9 @@ function AthleteApp({account,storageKey}) {
     document.documentElement.setAttribute('data-blur', 'standard');
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', '#050506');
+      metaTheme.setAttribute('content', finishUI==='oled'?'#000000':'#F6F7FA');
     }
-  }, [state.theme, state.blurLevel]);
+  }, [state.theme, state.blurLevel,finishUI]);
 
   // Persist offline state
   useEffect(() => {
@@ -1378,23 +1428,35 @@ function AthleteApp({account,storageKey}) {
     }
   }, [state.activeDayIndex, state.split, state.profile.unit, timeCrunchMode,sessionActive]);
 
-  // Session stopwatch
-  useEffect(() => {
-    if (!sessionActive || !sessionStartMs) return;
-    const t = setInterval(() => {
-      setElapsedSec(Math.max(0, Math.floor((Date.now() - sessionStartMs) / 1000)));
-    }, 1000);
-    return () => clearInterval(t);
-  }, [sessionActive, sessionStartMs]);
+  // Repair stale/future persisted stopwatch timestamps once, without blocking
+  // Android WebView startup with a native confirm dialog. Keep the logged sets.
+  const reviewedStart=useRef(null);
+  useEffect(()=>{
+    if(!sessionActive||!sessionStartMs||reviewedStart.current===sessionStartMs)return;
+    if(sessionStartMs<=Date.now() && elapsedSec<14400)return;
+    reviewedStart.current=sessionStartMs;
+    setSessionStartMs(Date.now());
+    stopRest();
+  },[sessionStartMs,sessionActive,elapsedSec]);
 
   // Rest timer countdown using real elapsed time, not interval counts.
   useEffect(()=>{
     if(!restDeadline)return;
-    const tick=()=>{let n=remainingSeconds(restDeadline);setRestRemaining(n);if(n===0){setRestDeadline(0);if(restAlerted.current!==restDeadline){restAlerted.current=restDeadline;playTimerChime();feedback('milestone',haptics);announceBeta('Rest complete. Ready for the next set.',audioBeta)}}};
+    const tick=()=>{let n=remainingSeconds(restDeadline);setRestRemaining(n);if(n===0){setRestDeadline(0);if(restAlerted.current!==restDeadline){restAlerted.current=restDeadline;playTimerChime();feedback('milestone',haptics);tone('rest',state.feedback?.chimes);announceBeta('Rest complete. Ready for the next set.',audioBeta)}}};
     tick();const t=setInterval(tick,250);document.addEventListener('visibilitychange',tick);
     return()=>{clearInterval(t);document.removeEventListener('visibilitychange',tick)};
-  },[restDeadline,haptics,audioBeta]);
+  },[restDeadline,haptics,audioBeta,state.feedback?.chimes]);
+  const [bodyStart,setBodyStart]=useState('load');
   const [localDay,setLocalDay]=useState(todayISO);
+  const recordWater=(ml,delta)=>{
+    const day=todayISO(),at=new Date().toISOString();
+    setState(p=>{
+      const before=Number(p.hydration?.[day])||0;
+      const total=Math.max(0,before+delta);
+      if(total===before)return p;
+      return {...p,hydration:{...p.hydration,[day]:total},waterEntries:{...p.waterEntries,[day]:[{at,ml:total-before},...(p.waterEntries?.[day]||[])]}};
+    });
+  };
   useEffect(()=>{const sync=()=>setLocalDay(todayISO());const t=setInterval(sync,30000);document.addEventListener('visibilitychange',sync);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',sync)}},[]);
   // Scroll chat to end
   useEffect(() => {
@@ -1439,6 +1501,7 @@ function AthleteApp({account,storageKey}) {
   );
 
   const formatTimer = (sec) => {
+    if(sec>=3600)return [Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(v=>String(v).padStart(2,'0')).join(':');
     const m = Math.floor(sec / 60);
     const s = sec % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
@@ -1451,11 +1514,11 @@ function AthleteApp({account,storageKey}) {
       finishing.current=false;
       setSessionActive(true);
       setSessionStartMs(Date.now());
-      setElapsedSec(0);
+      
       if (sessionRows.length === 0) {
         setSessionRows(buildRowsForDay(activeDay, timeCrunchMode));
       }
-      showToast(`${activeDay.name} started`);feedback('tap',haptics);announceBeta('Workout started',audioBeta);
+      showToast(`${activeDay.name} started`);feedback('tap',haptics);tone('start',state.feedback?.chimes);announceBeta('Workout started',audioBeta);
     }
     setTab('workout');
   };
@@ -1478,7 +1541,7 @@ function AthleteApp({account,storageKey}) {
     const row=sessionRows.find(r=>r.rowId===rowId),s=row?.sets.find(x=>x.id===setId);
     if(!s)return;
     const ex=EXERCISE_MAP[row.exerciseId];
-    if(!s.done&&!validSet(s,unweightedExercise(ex))){showToast('Enter a valid weight and whole number of reps before completing the set');return;}
+    if(!s.done&&!validSet(s,unweightedExercise(ex))){showToast('Enter a valid weight and whole number of reps before completing the set');feedback('warning',haptics);return;}
     setSessionRows(rows=>rows.map(r=>r.rowId===rowId?{...r,sets:r.sets.map(x=>x.id===setId?{...x,done:!x.done}:x)}:r));
     if(!s.done){
       feedback('success',haptics);
@@ -1579,6 +1642,15 @@ function AthleteApp({account,storageKey}) {
     showToast(`Added ${meta.name}`);
   };
 
+  const discardWorkout=()=>{
+    if(!window.confirm('Discard this workout and its unsaved sets?'))return;
+    setSessionActive(false);
+    setSessionStartMs(null);
+    setSessionRows(buildRowsForDay(activeDay,'full'));
+    setState(prev=>({...prev,activeSessionDraft:null}));
+    stopRest();
+    setTimeCrunchMode('full');
+  };
   const handleFinishWorkout = () => {
     if(finishing.current)return;
     if(sessionRows.some(row=>row.sets.some(s=>s.done&&!validSet(s,unweightedExercise(EXERCISE_MAP[row.exerciseId]))))){showToast('Correct invalid completed sets before finishing');return;}
@@ -1637,10 +1709,10 @@ function AthleteApp({account,storageKey}) {
 
     setSessionActive(false);
     setSessionStartMs(null);
-    setElapsedSec(0);
+    
     stopRest();
     setTimeCrunchMode('full');
-    setFinishSummary({ ...entry, xpEarned });void account.report('workout');feedback(prs>0?'milestone':'success',haptics);announceBeta('Workout complete',audioBeta);
+    setFinishSummary({ ...entry, xpEarned });void account.report('workout');feedback(prs>0?'milestone':'success',haptics);tone('finish',state.feedback?.chimes);announceBeta('Workout complete',audioBeta);
   };
 
   // Coach send
@@ -1663,7 +1735,7 @@ function AthleteApp({account,storageKey}) {
         ...prev.meals
       ]
     }));
-    showToast(`Logged ${preset.name} (+10 XP)`);
+    feedback('success',haptics);showToast(`Logged ${preset.name} (+10 XP)`);
   };
 
   const handleEstimateMeal = () => {
@@ -1725,158 +1797,6 @@ function AthleteApp({account,storageKey}) {
   const handleMealPhotoPick=async e=>{const file=e.target.files?.[0];e.target.value='';if(file)await loadMealPhoto(file,file.name)};
   const takeMealPhoto=async()=>{if(photoLock.current)return;if(!Capacitor.isNativePlatform()){cameraInputRef.current?.click();return}try{const p=await NativeCamera.getPhoto({quality:80,width:1280,height:1280,resultType:CameraResultType.DataUrl,source:CameraSource.Camera,saveToGallery:false,correctOrientation:true});if(p.dataUrl){const b=await (await fetch(p.dataUrl)).blob();await loadMealPhoto(b,'Camera photo')}}catch(err){setPhotoError('Camera cancelled or unavailable. You can choose a photo instead.')}};
   const clearPhoto=()=>{setMealPhotoUrl('');setMealPhotoName('');setPhotoError('');setMealDraft({name:'',calories:'',protein:'',carbs:'',fat:'',note:''})};
-  // Share Card Canvas rendering
-  const drawShareCard = () => {
-    const canvas = shareCanvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const W = 720;
-    const H = shareFormat==='square'?720:shareFormat==='story'?1280:900;
-    canvas.width = 1080;
-    canvas.height = Math.round(H*1.5);
-    ctx.scale(1.5,1.5);
-    ctx.clearRect(0,0,W,H);
-    if(sharePhoto&&!shareTransparent){const k=Math.max(W/sharePhoto.width,H/sharePhoto.height);ctx.drawImage(sharePhoto,(W-sharePhoto.width*k)/2,(H-sharePhoto.height*k)/2,sharePhoto.width*k,sharePhoto.height*k);ctx.fillStyle='rgba(0,0,0,'+shareDim/100+')';ctx.fillRect(0,0,W,H);}else if(!shareTransparent){ctx.fillStyle='#050506';ctx.fillRect(0,0,W,H);}
-    ctx.save();
-    if(H<900){ctx.translate((W-W*H/900)/2,0);ctx.scale(H/900,H/900);}else ctx.translate(0,(H-900)/2);
-    if(!sharePhoto&&!shareTransparent){
-
-    // Background obsidian gradient
-    const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#171d09');
-    bg.addColorStop(0.5, '#050506');
-    bg.addColorStop(1, '#050506');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-
-    // Subtle light orbs
-    const g1 = ctx.createRadialGradient(140, 120, 10, 140, 120, 320);
-    g1.addColorStop(0, 'rgba(198,255,46,0.20)');
-    g1.addColorStop(1, 'rgba(198,255,46,0)');
-    ctx.fillStyle = g1;
-    ctx.fillRect(0, 0, W, H);
-
-    const g2 = ctx.createRadialGradient(580, 740, 10, 580, 740, 340);
-    g2.addColorStop(0, 'rgba(245,242,235,0.14)');
-    g2.addColorStop(1, 'rgba(245,242,235,0)');
-    ctx.fillStyle = g2;
-    ctx.fillRect(0, 0, W, H);
-
-    }
-    // Glass card border
-    const drawRoundRect = (x, y, w, h, r) => {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.lineTo(x + w - r, y);
-      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-      ctx.lineTo(x + w, y + h - r);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-      ctx.lineTo(x + r, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-      ctx.lineTo(x, y + r);
-      ctx.quadraticCurveTo(x, y, x + r, y);
-      ctx.closePath();
-    };
-
-    drawRoundRect(56, 66, W - 112, 768, 44);
-    ctx.fillStyle = shareTransparent?'rgba(0,0,0,0)':'rgba(255,255,255,0.06)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(245,242,235,0.22)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Header
-    ctx.fillStyle = '#c8cdd6';
-    ctx.font = '600 22px -apple-system, BlinkMacSystemFont, sans-serif';
-    const run=shareEdition==='run'&&Array.isArray(state.runs)?state.runs[0]:null;
-    ctx.fillText('REP CULTURE · '+(shareEdition==='run'?'RUN':shareEdition==='athletics'?'ATHLETICS':'LIFT'), 102, 146);
-
-    ctx.fillStyle = '#f5f2eb';
-    ctx.font = '700 54px -apple-system, BlinkMacSystemFont, sans-serif';
-    const latest = state.history[0];
-    ctx.fillText(shareEdition==='run'?(run?.mode||'No run recorded'):(latest?.dayName||'No workout recorded'), 102, 232,516);
-
-    ctx.fillStyle = 'rgba(200,205,214,0.75)';
-    ctx.font = '500 24px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillText(`${shareName?state.profile.name+'  ·  ':''}${shareEdition==='run'?(run?formatDateShort(run.date):''):(latest?formatDateShort(latest.date):'')}`, 102, 276);
-
-    // 2x2 stat grid
-    const pace=run?.metres>0?Math.round(run.seconds/(run.metres/1000)):null;
-    const stats = shareEdition==='run'?[{label:'DISTANCE',value:run&&run.mode!=='Treadmill'?(run.metres/1000).toFixed(2)+' km':'—'},{label:'DURATION',value:run?formatTimer(run.seconds):'—'},{label:'PACE / KM',value:pace===null?'—':formatTimer(pace)},{label:'ACTIVITY',value:run?'COMPLETE':'—'}]:[{label:'SETS',value:latest?String(latest.totalSets):'—'},{label:'DURATION',value:latest?latest.durationMin+' min':'—'}, {label:shareEdition==='athletics'?'REPETITIONS':'VOLUME',value:latest?(shareEdition==='athletics'?String(latest.exercises.reduce((n,e)=>n+e.sets.reduce((m,t)=>m+(t.done?t.reps:0),0),0)):Math.round(kgToDisplay(latest.volumeKg,state.profile.unit))+' '+state.profile.unit):'—'},{label:'PRs',value:latest?String(latest.prs):'—'}];
-    stats.forEach((st, idx) => {
-      const col = idx % 2;
-      const row = Math.floor(idx / 2);
-      const sx = 102 + col * 268;
-      const sy = 342 + row * 158;
-      drawRoundRect(sx, sy, 248, 134, 24);
-      ctx.fillStyle = 'rgba(255,255,255,0.065)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.fillStyle = 'rgba(200,205,214,0.68)';
-      ctx.font = '600 18px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.fillText(st.label, sx + 26, sy + 48);
-
-      ctx.fillStyle = '#f5f2eb';
-      ctx.font = '700 38px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.fillText(st.value, sx + 26, sy + 100,196);
-    });
-
-    if(run&&shareRoute&&Array.isArray(run.points)){const pts=privateRoute(run.points,shareStartRadius,shareFinishRadius);if(pts.length>1){const [loX,loY,hiX,hiY]=pts.reduce(([a,b,c,d],p)=>[Math.min(a,p.lon),Math.min(b,p.lat),Math.max(c,p.lon),Math.max(d,p.lat)],[Infinity,Infinity,-Infinity,-Infinity]),w=Math.max(.00001,hiX-loX),h=Math.max(.00001,hiY-loY);ctx.beginPath();splitRoute(pts).forEach(seg=>seg.forEach((p,i)=>{const x=120+480*(p.lon-loX)/w,y=760-80*(p.lat-loY)/h;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}));ctx.strokeStyle='#c6ff2e';ctx.lineWidth=4;ctx.stroke();}}
-    if(!run){
-    // XP progress bar
-    ctx.fillStyle = 'rgba(200,205,214,0.7)';
-    ctx.font = '600 20px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillText(`XP PROGRESS · ${xpInLevel} / 250`, 102, 704);
-
-    drawRoundRect(102, 722, 516, 16, 8);
-    ctx.fillStyle = 'rgba(255,255,255,0.1)';
-    ctx.fill();
-
-    drawRoundRect(102, 722, Math.max(24, (xpInLevel / 250) * 516), 16, 8);
-    ctx.fillStyle = '#f5f2eb';
-    ctx.fill();
-
-    }
-    ctx.fillStyle = 'rgba(200,205,214,0.55)';
-    ctx.font = '500 18px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillText('More than a workout.', 102, 788);
-    ctx.restore();
-  };
-
-  useEffect(() => {
-    if (showShareModal) {
-      const t=setTimeout(drawShareCard,60);return()=>clearTimeout(t);
-    }
-  }, [showShareModal, state.streak, state.xp, state.history.length, state.profile.unit,sharePhoto,shareDim,shareFormat,shareName,shareTransparent,shareEdition,shareRoute,shareStartRadius,shareFinishRadius,state.runs]);
-
-  const downloadShareCard = async () => {
-    void account.report('studio');
-    const canvas = shareCanvasRef.current;
-    if (!canvas) return;
-    canvas.toBlob(async (blob) => {
-      if (!blob) return;
-      const file = new File([blob], 'rep-culture-card.png', { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ title: 'REP CULTURE', files: [file] });
-          return;
-        } catch {
-          // Fallback to download
-        }
-      }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'rep-culture-card.png';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Share card saved as PNG');
-    }, 'image/png');
-  };
-
   // Backup export / import
   const exportBackupJSON = () => {
     const blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' });
@@ -1901,7 +1821,7 @@ function AthleteApp({account,storageKey}) {
         if(!confirm('Replace local records with this backup?'))return;
         const draft=validateDraft(parsed.activeSessionDraft,EXERCISE_MAP)&&parsed.activeSessionDraft.unit===parsed.profile.unit?parsed.activeSessionDraft:null;
         setState({...getDefaultState(),...parsed,storageReadError:false,activeSessionDraft:draft});
-        finishing.current=false;setSessionActive(!!draft);setSessionStartMs(draft?.startMs||null);setTimeCrunchMode(draft?.mode||'full');setSessionRows(draft?.rows||[]);setRestDeadline(draft?.restDeadline||0);setRestRemaining(draft?.restDeadline?remainingSeconds(draft.restDeadline):draft?.restPaused||0);setRestTotal(draft?.restTotal||90);
+        finishing.current=false;setSessionActive(!!draft);setSessionStartMs(draft?.startedAt||draft?.startMs||null);setTimeCrunchMode(draft?.mode||'full');setSessionRows(draft?.rows||[]);setRestDeadline(draft?.restDeadline||0);setRestRemaining(draft?.restDeadline?remainingSeconds(draft.restDeadline):draft?.restPaused||0);setRestTotal(draft?.restTotal||90);
         showToast('Backup restored');
       } catch {
         showToast('Invalid JSON backup file');
@@ -1979,9 +1899,9 @@ function AthleteApp({account,storageKey}) {
   const completedSetCount=sessionRows.reduce((n,r)=>n+r.sets.filter(s=>s.done).length,0);
   const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-(weekStart.getDay()+6)%7);
   const weekCount=state.history.filter(h=>Date.parse(h.date)>=weekStart.getTime()).length;
-  useLiveSurfaces({uid:account.session.user.id,widgets:!!liveOptions.widgets&&state.onboardingCompleted,notifications:!!liveOptions.notifications,session:sessionActive?sessionStartMs:0,deadline:restDeadline,title:'REP LIFT · '+activeDay.name,detail:(EXERCISE_MAP[currentRow?.exerciseId]?.name||'Workout')+' · '+completedSetCount+' sets logged',training:activeDay.name,trainingDetail:activeDay.items.length+' exercises · Next session',nutrition:Math.round(macroTotals.calories)+' / '+state.profile.calorieTarget+' kcal',nutritionDetail:Math.round(macroTotals.protein)+' g protein · Last saved',week:weekCount+' sessions',onRoute:action=>{if(!state.onboardingCompleted)return;const route=action.route;if(['workout','rest_add','rest_skip'].includes(route)){setTab('workout');if(sessionActive&&action.session===sessionStartMs&&action.deadline===restDeadline&&restDeadline>Date.now()){if(route==='rest_add')adjustRest(15);if(route==='rest_skip')stopRest()}}else if(['run','walk','sprint'].includes(route)){setTab('run');if(!showRun){setRunInitialMode(route==='walk'?'Walking':route==='sprint'?'Sprint':'Outdoor run');setShowRun(true);setTab('run')}}else if(route==='nutrition'){setTab('home');setShowMealModal(true)}else if(route==='progress')setTab('progress')}});
+  useLiveSurfaces({uid:account.session.user.id,widgets:!!liveOptions.widgets&&state.onboardingCompleted,notifications:!!liveOptions.notifications,session:sessionActive?sessionStartMs:0,deadline:restDeadline,title:'REP LIFT · '+activeDay.name,detail:(EXERCISE_MAP[currentRow?.exerciseId]?.name||'Workout')+' · '+completedSetCount+' sets logged',training:activeDay.name,trainingDetail:activeDay.items.length+' exercises · Next session',nutrition:Math.round(macroTotals.calories)+' / '+state.profile.calorieTarget+' kcal',nutritionDetail:Math.round(macroTotals.protein)+' g protein · Last saved',week:weekCount+' sessions',onRoute:action=>{if(!state.onboardingCompleted)return;const route=action.route;if(['workout','rest_add','rest_skip'].includes(route)){setTab('workout');if(sessionActive&&action.session===sessionStartMs&&action.deadline===restDeadline&&restDeadline>Date.now()){if(route==='rest_add')adjustRest(15);if(route==='rest_skip')stopRest()}}else if(['run_pause','run_resume'].includes(route)){setShowRun(true);setTab('run');command(action)}else if(['run','walk','sprint'].includes(route)){setTab('run');if(!showRun){setRunInitialMode(route==='walk'?'Walking':route==='sprint'?'Sprint':'Outdoor run');setShowRun(true);setTab('run')}}else if(route==='nutrition'){setTab('fuel');setShowMealModal(true)}else if(route==='progress')setTab('progress')}});
   if(state.storageReadError)return <div className="rc-shell p-5"><section className="glass-panel p-5 rounded-2xl max-w-lg mx-auto"><h1 className="text-xl font-bold">Local data could not be read</h1><p className="text-sm mt-3">Your stored record has not been overwritten. Save a copy before resetting.</p><button className="btn-accent prism-wide" onClick={()=>{try{const raw=localStorage.getItem(storageKey);if(raw===null){showToast('No readable record');return}const u=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='rep-culture-recovery.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch{showToast('Storage access failed')}}}>Export recovery copy</button><button className="glass-soft prism-wide" onClick={()=>location.reload()}>Retry reading data</button><button className="glass-soft prism-wide" onClick={()=>{if(confirm('Erase the unreadable local record? This cannot be undone.'))setState(getDefaultState())}}>Reset local data</button><Toast message={toast}/></section></div>;
-  if (splash && state.prism?.motion!=='off' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) return <PrismSplash onSkip={()=>setSplash(false)}/>;
+  if (splash && (state.prism?.motion||'full')==='full' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) return <PrismSplash onSkip={()=>setSplash(false)}/>;
   if (!state.onboardingCompleted) {
     return (
       <OnboardingFlow
@@ -1999,24 +1919,28 @@ function AthleteApp({account,storageKey}) {
   // ============================================================================
 
   return (
-    <div className="rc-shell cinematic-shell flex justify-center" data-build={BUILD_LABEL}><LightStream/><MotionSurface/>
+    <div className="rc-shell cinematic-shell reference-shell flex justify-center" data-page={tab} data-build={BUILD_LABEL}><LightStream/><MotionSurface/>
       <Toast message={toast} />
       {storageError&&<div className="rc-storage-warning" role="alert">Unable to save locally. Keep the app open and export a backup before closing.</div>}
 
       <div className="w-full max-w-[460px] min-h-[100dvh] relative px-5 pt-4 pb-36">
         {/* Top Bar */}
-        <header className="prism-header"><button className="prism-icon glass-soft" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={22}/></button><div className="prism-brand"><ChromeMark/><div><h1>REP CULTURE</h1><small>More than a workout.</small></div></div><button className="prism-icon glass-soft" aria-label="Edit athlete profile" onClick={()=>setTab('profile')}>{String(state.profile.name||'A').trim().slice(0,1).toUpperCase()}</button></header>
-        <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('home');setShowMealModal(true)}else if(id==='creator')setShowShareModal(true);else if(id==='run'){setShowRun(true);setTab('run')}else if(id==='athletics')startBodyweight();else setTab(id)}}/>
+        <header className="prism-header"><button className="prism-icon glass-soft" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={22}/></button><div className="prism-brand"><ChromeMark/><div><h1>REP CULTURE</h1><small>More than a workout.</small></div></div><button className="prism-icon glass-soft" role="switch" aria-label="OLED dark theme" aria-checked={finishUI==='oled'} onClick={()=>applyFinish(finishUI==='oled'?'pearl':'oled')}>{finishUI==='oled'?<SunMode size={18}/>:<MoonMode size={18}/>}</button><button className="prism-icon glass-soft" aria-label="Edit athlete profile"  onClick={()=>setTab('profile')}>{String(state.profile.name||'A').trim().slice(0,1).toUpperCase()}</button></header>
+        <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==="body")setBodyStart("load");if(id==='ai'){setAiSubTab('coach');setTab('ai')}else if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('fuel')}else if(id==='creator')setShowShareModal(true);else if(id==='run'){setShowRun(true);setTab('run')}else if(id==='athletics')startBodyweight();else setTab(id)}}/>
 
-        <BottomSheet open={calendarOpen} title="Training calendar" onClose={()=>setCalendarOpen(false)}><TrainingCalendar history={state.history} split={state.split} activeIndex={state.activeDayIndex} plan={state.calendarPlan||{}} onPlan={(d,entry)=>setState(p=>{let next={...p.calendarPlan};if(entry)next[d]=entry;else delete next[d];return {...p,calendarPlan:next}})} onSelectDay={id=>{if(sessionActive){showToast('Finish your active workout first');return}let idx=state.split.days.findIndex(d=>d.id===id);if(idx<0){showToast('That split day no longer exists');return}setState(p=>({...p,activeDayIndex:idx}));setCalendarOpen(false);setTab('workout')}}/></BottomSheet>
-        <BottomSheet open={splitEditorOpen} title="Custom split editor" onClose={()=>setSplitEditorOpen(false)}>{splitEditorOpen&&<SplitEditor split={state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
+        <BottomSheet open={checkOpen} title="Daily readiness" onClose={()=>setCheckOpen(false)}><ReadinessCheck key={localDay} entry={state.readinessEntries?.[localDay]} onTick={()=>feedback('selection',haptics)} onSave={entry=>{setState(p=>({...p,readinessEntries:{...p.readinessEntries,[localDay]:entry}}));setCheckOpen(false);feedback('success',haptics);showToast('Readiness check-in saved')}}/></BottomSheet>
+        <BottomSheet variant="calendar" open={calendarOpen} title="Training calendar" onClose={()=>setCalendarOpen(false)}><TrainingCalendar onTick={()=>feedback("selection",haptics)} history={state.history} split={state.split} activeIndex={state.activeDayIndex} plan={state.calendarPlan||{}} onPlan={(d,entry)=>setState(p=>{let next={...p.calendarPlan};if(entry)next[d]=entry;else delete next[d];return {...p,calendarPlan:next}})} onSelectDay={id=>{if(sessionActive){showToast('Finish your active workout first');return}let idx=state.split.days.findIndex(d=>d.id===id);if(idx<0){showToast('That split day no longer exists');return}setState(p=>({...p,activeDayIndex:idx}));setCalendarOpen(false);setTab('workout')}}/></BottomSheet>
+        <BottomSheet open={splitEditorOpen} title="Edit Split" onClose={()=>{setPendingSplit(null);setSplitEditorOpen(false)}}>{splitEditorOpen&&<SplitEditor split={pendingSplit||state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setPendingSplit(null);setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
 
-        <main className="rep-run-page" style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<RunPanel visible={tab==="run"} weight={state.profile.bodyWeightKg} name={state.profile.name} draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShareRoute(false);setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>{setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}));void account.report('run')}} onClose={()=>{setShowRun(false);setTab("home")}}/>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
+        <ScreenRecovery route="run" hidden={tab!=='run'}>
+        <main className="rep-run-page"  style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<RunPanel command={runCommand} chimes={!!state.feedback?.chimes} onPlan={()=>{setAiSubTab('split');setTab('ai');window.scrollTo(0,0)}} planName={state.split.name} minimize={()=>{setShowRun(true);setTab("home");window.scrollTo(0,0)}} weeklyGoal={state.profile.trainingDaysPerWeek} visible={tab==="run"} weight={state.profile.bodyWeightKg} name={state.profile.name} draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={entry=>{setState(p=>({...p,runs:[entry,...(Array.isArray(p.runs)?p.runs:[])]}));void account.report('run')}} onClose={()=>{setShowRun(false);setTab("home")}}/>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
+        </ScreenRecovery>
+        <ScreenRecovery route={tab}>
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
           <main className="space-y-4 animate-enter approved-dashboard">
-            <div className="approved-greeting"><h2>Good {new Date().getHours()<12?"morning":new Date().getHours()<17?"afternoon":"evening"}, {String(state.profile.name||"Athlete").trim().split(/\s+/)[0]}</h2><small>Ready to move?</small></div>
+            <DailyHero name={state.profile.name} entry={state.readinessEntries?.[localDay]} weekCount={weekCount} weekGoal={Number(state.profile.trainingDaysPerWeek)||4} streak={currentStreak} onCheck={()=>setCheckOpen(true)} onProgress={()=>setTab('progress')}/>
             <section className="glass-panel rounded-[28px] p-5 prism-mission cinematic-mission"><WorkoutArtwork/><p className="precision-ready"><span/> {sessionActive?"IN SESSION":"NEXT SESSION"}</p>
               <div className="flex items-center justify-between text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                 <span className="uppercase tracking-[0.12em]">Up Next · {state.split.name}</span>
@@ -2080,7 +2004,7 @@ function AthleteApp({account,storageKey}) {
               </div>
             </section>
             <section className="approved-quick-grid" aria-label="Quick actions"><button onClick={()=>setTab('workout')}><span>↗</span>Workout</button><button onClick={()=>{setShowRun(true);setTab('run')}}><Footprints/>Run</button><button onClick={()=>setShowMealModal(true)}><span>＋</span>Nutrition</button><button onClick={()=>setTab('progress')}><span>▥</span>Progress</button></section>
-            <AthleteHero profile={state.profile} weekCount={weekCount} streak={currentStreak} onProgress={()=>setTab('progress')}/>
+
             <section className="glass-panel rounded-3xl p-3 grid grid-cols-2 gap-2"><button className="glass-soft rounded-xl p-3 text-left" onClick={()=>{setRunInitialMode('Outdoor run');setShowRun(true);setTab('run')}}><strong>REP RUN</strong><p className="text-xs text-white/60">Track a run or walk</p></button><button className="glass-soft rounded-xl p-3 text-left" onClick={startBodyweight}><strong>REP ATHLETICS</strong><p className="text-xs text-white/60">Zero-equipment plan</p></button></section>
             <RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>
             
@@ -2156,7 +2080,7 @@ function AthleteApp({account,storageKey}) {
               </div>
             </section>
 
-            <Hydration value={state.hydration?.[todayISO()]||0} onChange={ml=>setState(p=>({...p,hydration:{...p.hydration,[todayISO()]:ml}}))}/>
+            <WaterSurface goal={state.waterGoal||2000} value={state.hydration?.[todayISO()]||0} onChange={recordWater} onTick={()=>feedback("success",haptics)}/>
             {/* Weekly Fractional Volume Snapshot */}
             <section className="glass-panel rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-3">
@@ -2197,11 +2121,12 @@ function AthleteApp({account,storageKey}) {
           </main>
         )}
 
+        {tab==='fuel'&&<FuelDashboard goal={state.waterGoal||2000} onGoal={v=>setState(p=>({...p,waterGoal:v}))} totals={macroTotals} profile={state.profile} meals={todayMeals} hydration={state.hydration||{}} date={localDay} onWater={recordWater} waterEntries={state.waterEntries||{}} onTick={()=>feedback('success',haptics)} onLog={()=>setShowMealModal(true)} onQuick={quickAddMealPreset} quick={eligibleMeals(state.profile.diet,state.profile.budget).slice(0,6)}/>}
         {/* ===================== TAB 2: WORKOUT ===================== */}
         {tab === 'workout' && (
           <main className="space-y-3.5 animate-enter precision-workout"><PrecisionHeading kicker="02 / TRAINING" first="Train with" accent="intent." subtitle="Every set counts."/>
-            {/* Day selector pills */}
-            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            <LibraryPanel db={EXERCISE_DB} storageKey={storageKey} history={state.history} ids={activeDay.items.map(i=>i.exerciseId)}/>
+            <div className="rc-days flex gap-2 overflow-x-auto no-scrollbar pb-1 pr-4">
               {state.split.days.map((d, idx) => {
                 const active = idx === state.activeDayIndex;
                 return (
@@ -2262,6 +2187,7 @@ function AthleteApp({account,storageKey}) {
                   </button>
                 )}
 
+                {sessionActive&&<button type="button" className="glass-soft px-3 rounded-xl text-xs" onClick={discardWorkout}>Discard workout</button>}
                 <button
                   onClick={() => setShowCrunchModal(true)}
                   className={`glass-soft h-10 px-3 rounded-xl text-xs font-medium flex items-center gap-1.5 ${
@@ -2283,6 +2209,7 @@ function AthleteApp({account,storageKey}) {
             </section>
 
             <div className="precision-run-summary"><div><small>ELAPSED</small><strong>{formatTimer(elapsedSec)}</strong></div><div><small>EXERCISES</small><strong>{sessionRows.length}</strong></div><div><small>SETS COMPLETE</small><strong>{sessionRows.reduce((n,r)=>n+r.sets.filter(s=>s.done).length,0)} / {sessionRows.reduce((n,r)=>n+r.sets.length,0)}</strong></div></div>
+            {sessionActive&&currentRow&&<FocusedSet history={state.history} convertWeight={kgToDisplay} adjustRest={adjustRest} row={currentRow} exercise={EXERCISE_MAP[currentRow.exerciseId]} unit={state.profile.unit} elapsed={formatTimer(elapsedSec)} onChange={updateSetField} onComplete={toggleSetDone} onTick={()=>feedback("selection",haptics)} restRemaining={restRemaining} restTotal={restTotal} onSkipRest={stopRest}/>}
             {/* Exercise logging cards */}
             {sessionRows.map((row) => {
               const ex = EXERCISE_MAP[row.exerciseId];
@@ -2341,7 +2268,7 @@ function AthleteApp({account,storageKey}) {
                         <button
                           onClick={() => removeSetFromRow(row.rowId, s.id)}
                           className="text-[11px] font-semibold tabular-nums text-center opacity-75 hover:opacity-100"
-                          title="Tap to remove set"
+                          aria-label={"Remove set "+(idx+1)} title="Tap to remove set"
                         >
                           {idx + 1}
                         </button>
@@ -2424,7 +2351,7 @@ function AthleteApp({account,storageKey}) {
         {/* ===================== TAB 3: REP AI ===================== */}
         {tab === 'ai' && (
           <main className="space-y-3.5 animate-enter">
-            <IntelligenceHero state={state} db={EXERCISE_MAP}/>
+            {aiSubTab==="coach"&&<><IntelligenceHero state={state} db={EXERCISE_MAP}/><Briefing state={state} day={activeDay} db={EXERCISE_MAP} totals={macroTotals} navigate={setTab}/></>}
             {/* Segmented switch */}
             <div className="glass-panel rounded-full p-1 grid grid-cols-2 gap-1">
               <button
@@ -2497,7 +2424,9 @@ function AthleteApp({account,storageKey}) {
               </section>
             ) : (
               <section className="space-y-3.5">
-                {/* Adaptive split recommender */}
+                <TemplatePicker key={state.split.id} current={state.split} storageKey={storageKey} equipment={state.equipment} onEdit={draft=>{if(sessionActive){showToast('Finish your workout before editing');return}setPendingSplit(draft);setSplitEditorOpen(true)}} onApply={split=>{if(sessionActive){showToast('Finish your workout first');return}setState(p=>({...p,split,activeDayIndex:0}));showToast('Applied '+split.name)}}/>
+ <details className="glass-panel rounded-3xl p-4"><summary>Recommend a split</summary>
+ {/* Adaptive split recommender */}
                 <div className="glass-panel rounded-[24px] p-4 space-y-3">
                   <div className="flex items-center gap-2">
                     <div className="h-9 w-9 rounded-xl btn-accent flex items-center justify-center"><Sparkles className="w-4 h-4" /></div>
@@ -2523,9 +2452,7 @@ function AthleteApp({account,storageKey}) {
                       </select>
                     </label>
                     <label className="text-[10px] space-y-1" style={{ color: 'var(--text-secondary)' }}>Experience
-                      <select value={recommendExperience} onChange={(e) => setRecommendExperience(e.target.value)} className="input w-full h-10 rounded-xl px-2 text-xs">
-                        {['Beginner','Intermediate','Advanced'].map((v) => <option key={v}>{v}</option>)}
-                      </select>
+                      <div className="rc-choices">{['Beginner','Intermediate','Advanced'].map(v=><button key={v} type="button" aria-pressed={recommendExperience===v} onClick={()=>setRecommendExperience(v)}>{v}</button>)}</div>
                     </label>
                     <label className="text-[10px] space-y-1" style={{ color: 'var(--text-secondary)' }}>Schedule flexibility
                       <select value={recommendFlexibility} onChange={(e) => setRecommendFlexibility(e.target.value)} className="input w-full h-10 rounded-xl px-2 text-xs">
@@ -2538,9 +2465,7 @@ function AthleteApp({account,storageKey}) {
                       </select>
                     </label>
                     <label className="text-[10px] space-y-1" style={{ color: 'var(--text-secondary)' }}>Preferred split
-                      <select value={recommendPreferredSplit} onChange={(e) => setRecommendPreferredSplit(e.target.value)} className="input w-full h-10 rounded-xl px-2 text-xs">
-                        {['Auto','Push / Pull / Legs','Upper / Lower','Arnold-style','Full Body'].map((v) => <option key={v}>{v}</option>)}
-                      </select>
+                      <div className="rc-choices">{['Auto','Push / Pull / Legs','Upper / Lower','Arnold-style','Full Body'].map(v=><button key={v} type="button" aria-pressed={recommendPreferredSplit===v} onClick={()=>setRecommendPreferredSplit(v)}>{v}</button>)}</div>
                     </label>
                   </div>
                   <button onClick={() => setRecommendation(recommendTrainingSplit(recommendDays, recommendGoal, recommendPriority, recommendExperience, recommendFlexibility, recommendSessionLength, recommendPreferredSplit,state.equipment))} className="btn-accent w-full h-10 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
@@ -2555,46 +2480,7 @@ function AthleteApp({account,storageKey}) {
                   </div>}
                 </div>
 
-                {/* Split Presets */}
-                <div className="glass-panel rounded-[24px] p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-semibold">Split Templates</h3><button className="glass-soft px-3 py-2 rounded-xl text-xs" onClick={()=>setSplitEditorOpen(true)}>Customize</button>
-                    <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                      Active: {state.split.name}
-                    </span>
-                  </div>
-                  <div className="space-y-2">
-                    {canonicalPresets.map(id=>SPLIT_PRESETS[id]).map((preset) => {
-                      const active = state.split.id === preset.id;
-                      return (
-                        <button
-                          key={preset.id}
-                          onClick={() => {
-                            if(sessionActive){showToast('Finish the current workout first');return;}
-                            if(preset.id==='custom'){setSplitEditorOpen(true);return;}
-                            setState((prev) => ({
-                              ...prev,
-                              activeDayIndex: 0,
-                              split: adaptEquipment(buildSplitFromPreset(preset.id),prev.equipment)
-                            }));
-                            showToast(`Applied ${preset.name}`);
-                          }}
-                          className={`w-full rounded-2xl p-3 text-left flex items-center justify-between transition ${
-                            active ? 'btn-accent' : 'glass-soft'
-                          }`}
-                        >
-                          <div>
-                            <div className="text-xs font-semibold">{preset.name}</div>
-                            <div className="text-[10px] opacity-75 mt-0.5">{preset.subtitle}</div>
-                          </div>
-                          <span className="text-[11px] font-semibold tabular-nums">{preset.daysPerWeek}d/wk</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Fractional Volume Cap Engine */}
+                </details>{/* Fractional Volume Cap Engine */}
                 <div className="glass-panel rounded-[24px] p-4">
                   <div className="flex items-center justify-between mb-2">
                     <div>
@@ -2666,11 +2552,12 @@ function AthleteApp({account,storageKey}) {
           </main>
         )}
 
-        {tab==='body'&&<main className="animate-enter"><BodyLab profile={state.profile} logs={state.bodyLogs||[]} onSave={log=>setState(p=>({...p,bodyLogs:[log,...(p.bodyLogs||[])]}))}/></main>}
+        {tab==='body'&&<main className="animate-enter"><BodyLab initialMode={bodyStart} profile={state.profile} history={state.history} db={EXERCISE_MAP} onTick={()=>feedback('selection',haptics)} logs={state.bodyLogs||[]} onSave={log=>setState(p=>({...p,bodyLogs:p.bodyLogs?.some(l=>l.id===log.id)?p.bodyLogs.map(l=>l.id===log.id?log:l):[log,...(p.bodyLogs||[])]}))}/></main>}
         {/* ===================== TAB 4: PROGRESS ===================== */}
         {tab === 'progress' && (
-          <main className="space-y-4 animate-enter"><PrecisionHeading kicker="05 / PERFORMANCE" first="Progress" accent="." subtitle="Compounding over time."/><ActivityOverview history={state.history}/>
-            <WeightTrend logs={state.bodyLogs||[]} profile={state.profile} onLog={()=>setTab("body")}/>
+          <main className="space-y-4 animate-enter pearl-progress"><PeriodReview coach={()=>{setAiSubTab("coach");setTab("ai");window.scrollTo(0,0)}} check={()=>setCheckOpen(true)} date={localDay} history={state.history} meals={state.meals} entries={state.readinessEntries} hydration={state.hydration}/>
+            
+            <WeightTrend logs={state.bodyLogs||[]} profile={state.profile} onLog={()=>{setBodyStart("measurements");setTab("body")}}/>
             <RecentMilestones history={state.history} db={EXERCISE_MAP} unit={state.profile.unit}/>
             {/* KPI cards */}
             <section className="grid grid-cols-2 gap-2.5">
@@ -2826,17 +2713,17 @@ function AthleteApp({account,storageKey}) {
         {/* ===================== TAB 5: PROFILE ===================== */}
         {tab === 'profile' && (
           <main className="space-y-4 animate-enter">
-            <AthleteProfileHero profile={state.profile} history={state.history} runs={state.runs||[]}/>
-            <AccountPanel account={account}/>
+            <AthleteProfileHero profile={state.profile} history={state.history} runs={state.runs||[]} onBody={()=>{setBodyStart("measurements");setTab("body")}}/>
+            <section className="glass-panel p-4"><h3>Appearance</h3><div className="rep-range">{['pearl','oled'].map(v=><button key={v} aria-pressed={finishUI===v} onClick={()=>{document.documentElement.dataset.finish=v;chooseFinish(v);try{localStorage.setItem('rep.finish',v)}catch{showToast('Theme applied for this session')}}}>{v==='pearl'?'Pearl':'OLED'}</button>)}</div></section><AccountPanel account={account}/>
             <LivePreferences settings={liveOptions} onChange={liveOptions=>setState(p=>({...p,liveOptions}))}/>
-            <section className="glass-panel rounded-2xl p-4 space-y-3"><h3 className="font-semibold">Training feedback</h3><label className="rep-setting-row"><span>Haptic feedback<small>Set completion, session milestones and timer alerts</small></span><input type="checkbox" checked={haptics} onChange={e=>{const enabled=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,haptics:enabled}}));feedback('tap',enabled)}}/></label><label className="rep-setting-row"><span>Audio coaching · BETA<small>Optional local English voice prompts on supported devices. Off by default.</small></span><input type="checkbox" checked={audioBeta} onChange={e=>{const enabled=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,audioBeta:enabled}}));if(enabled&&!announceBeta('REP audio coaching enabled',true))showToast('Local voice unavailable on this device. Audio may not play.')}}/></label></section>
+            <section className="glass-panel rounded-2xl p-4 space-y-3"><h3 className="font-semibold">Training feedback</h3><label className="rep-setting-row"><span>Haptic feedback<small>Set completion, session milestones and timer alerts</small></span><input type="checkbox" checked={haptics} onChange={e=>{const enabled=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,haptics:enabled}}));feedback('tap',enabled)}}/></label><button type="button" className="glass-soft prism-wide" disabled={!haptics} onClick={async()=>{const result=await testHaptics(haptics);showToast(result.message)}}>Test haptic feedback</button><label className="rep-setting-row"><span>Workout sounds<small>Offline start, kilometre, rest and finish tones</small></span><input type="checkbox" checked={!!state.feedback?.chimes} onChange={e=>{const chimes=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,chimes}}));tone('start',chimes)}}/></label><label className="rep-setting-row"><span>Audio coaching · BETA<small>Optional local English voice prompts on supported devices. Off by default.</small></span><input type="checkbox" checked={audioBeta} onChange={e=>{const enabled=e.target.checked;setState(p=>({...p,feedback:{...p.feedback,audioBeta:enabled}}));if(enabled&&!announceBeta('REP audio coaching enabled',true))showToast('Local voice unavailable on this device. Audio may not play.')}}/></label></section>
             <section className="glass-panel p-4"><p className="rc-build-label">{BUILD_LABEL}</p><h3 className="text-base font-semibold">Motion & accessibility</h3><p className="text-sm mt-2 text-[var(--text-secondary)]">One signature design. Adjust motion and rendering for your device.</p><div className="grid grid-cols-2 gap-3 mt-3">{[['motion','Motion',['full','reduced','off']],['performance','Performance',['full','balanced','lite']]].map(([key,label,opts])=><label key={key} className="prism-field">{label}<select value={state.prism?.[key]||DEFAULT_PRISM[key]} onChange={e=>setState(v=>({...v,prism:{...DEFAULT_PRISM,...v.prism,[key]:e.target.value}}))}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}</div></section>
             {/* Athlete Settings */}
             <section className="glass-panel rounded-[24px] p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Edit3 className="w-4 h-4" />
-                  <h3 className="text-sm font-semibold">Athlete Profile</h3>
+                  <h3 id="edit-athlete" className="text-sm font-semibold">Athlete Profile</h3>
                 </div>
                 <div className="flex gap-1">
                   {['kg', 'lb'].map((u) => (
@@ -3089,37 +2976,8 @@ function AthleteApp({account,storageKey}) {
           </div>
         )}
 
-        {/* ===================== LIQUID GLASS 5-TAB DOCK ===================== */}
-        <nav
-          className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[436px]"
-          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-        >
-          <div className="glass-dock rounded-[26px] p-1.5 grid grid-cols-5 gap-1 prism-dock" style={{"--dock-index":Math.max(0,["home","workout","run","ai","progress"].indexOf(tab))}}>{tab!=="profile"&&<span className="prism-dock-lens" aria-hidden="true"/>}
-            {[
-              { id: 'home', label: 'Today', Icon: Home },
-              { id: 'workout', label: 'Train', Icon: Dumbbell },
-              { id: 'run', label: 'Run', Icon: Footprints },
-              { id: 'ai', label: 'REP AI', Icon: Sparkles },
-              { id: 'progress', label: 'Progress', Icon: TrendingUp }
-            ].map(({ id, label, Icon }) => {
-              const active = tab === id;
-              return (
-                <button
-                  key={id}
-                  onClick={() => {setTab(id);if(id==='run')setShowRun(true);window.scrollTo({top:0,behavior:'auto'})}}
-                  className={`h-12 rounded-[20px] flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${
-                    active ? 'prism-selected' : ''
-                  }`}
-                  aria-current={active?'page':undefined}
-                  style={!active ? { color: 'var(--text-secondary)' } : undefined}
-                >
-                  <Icon className="w-[18px] h-[18px]" />
-                  <span className="text-[10px] font-semibold tracking-tight">{label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
+        </ScreenRecovery>
+        <BottomNav {...{tab,setTab,setShowRun,feedback,haptics}}/>
       </div>
 
       {/* ===================== MODALS / SHEETS ===================== */}
@@ -3333,7 +3191,7 @@ function AthleteApp({account,storageKey}) {
           </div>
 
           <div className="grid grid-cols-2 gap-2"><button disabled={photoBusy} className="glass-soft rc-mode" onClick={takeMealPhoto}><Camera className="w-4 h-4"/> Take photo</button><button disabled={photoBusy} className="glass-soft rc-mode" onClick={()=>photoInputRef.current?.click()}>Choose photo</button><input ref={photoInputRef} type="file" accept="image/*" onChange={handleMealPhotoPick} className="hidden"/><input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleMealPhotoPick} className="hidden"/></div>
-          {mealPhotoUrl&&<div className="space-y-2"><img src={mealPhotoUrl} alt="Selected meal" className="w-full max-h-64 object-contain rounded-2xl"/><p className="text-xs">Photo is a private visual reference. The local coach cannot recognize ingredients from an image. Describe the meal and tap Estimate, then adjust the values.</p><button className="glass-soft prism-wide" disabled={photoBusy} onClick={clearPhoto}>Remove photo</button></div>}
+          {mealPhotoUrl&&<div className="space-y-2"><img src={mealPhotoUrl} alt="Selected meal" className="w-full max-h-72 object-contain rounded-3xl"/><button type="button" className="glass-soft px-4 py-3" onClick={takeMealPhoto} disabled={photoBusy}>Retake</button><p className="text-xs">Photo is a private visual reference. The local coach cannot recognize ingredients from an image. Describe the meal and tap Estimate, then adjust the values.</p><button className="glass-soft prism-wide" disabled={photoBusy} onClick={clearPhoto}>Remove photo</button></div>}
           {photoError&&<p role="alert" className="rc-ai-error">{photoError}</p>}
           {mealDraft.note && (
             <div className="glass-soft rounded-xl p-2.5 text-[11px] flex items-start gap-1.5" style={{ color: 'var(--text-secondary)' }}>
@@ -3389,6 +3247,7 @@ function AthleteApp({account,storageKey}) {
             </label>
           </div>
 
+          <MealBreakdown meal={mealDraft} remaining={Number(state.profile.calorieTarget)>0?Number(state.profile.calorieTarget)-macroTotals.calories:NaN}/>
           <button
             onClick={handleSaveCustomMeal} disabled={photoBusy}
             className="btn-accent w-full h-11 rounded-2xl text-xs font-semibold"
@@ -3444,36 +3303,43 @@ function AthleteApp({account,storageKey}) {
         )}
       </BottomSheet>
 
-      {/* Shareable Social Card Studio Sheet */}
-      <BottomSheet
-        open={showShareModal}
-        title="Shareable Card Studio"
-        subtitle="Personalize your completed workout card offline."
-        onClose={() => setShowShareModal(false)}
-      >
-        <div className="space-y-3">
-          <canvas
-            ref={shareCanvasRef}
-            className="w-full rounded-2xl border border-white/15"
-            style={{ aspectRatio: shareFormat==='story'?'9 / 16':shareFormat==='square'?'1 / 1':'4 / 5' }}
-          />
-          <label className="block text-sm">Card edition <select value={shareEdition} onChange={e=>{setShareEdition(e.target.value);setShareRoute(false)}}><option value="lift">LIFT</option><option value="run">RUN</option><option value="athletics">ATHLETICS</option></select></label>
-          {shareEdition==='run'&&<><label className="block text-sm"><input type="checkbox" checked={shareRoute} onChange={e=>setShareRoute(e.target.checked)}/> Share cropped route trace (may reveal location)</label>{shareRoute&&<><label className="block text-sm">Hide near start <select value={shareStartRadius} onChange={e=>setShareStartRadius(Number(e.target.value))}>{[200,500,1000].map(n=><option key={n} value={n}>{n} m</option>)}</select></label><label className="block text-sm">Hide near finish <select value={shareFinishRadius} onChange={e=>setShareFinishRadius(Number(e.target.value))}>{[200,500,1000].map(n=><option key={n} value={n}>{n} m</option>)}</select></label><small>Short routes may be hidden completely. Route shape may still identify an area.</small></>}</>}
-          <label className="block text-sm">Photo background<input className="block w-full mt-2" type="file" accept="image/*" onChange={pickSharePhoto}/></label>
-          {shareError&&<p role="alert">{shareError}</p>}
-          {sharePhoto&&<><button className="glass-soft rounded-xl p-2" onClick={()=>setSharePhoto(null)}>Remove photo</button><label className="block text-sm">Darkness <input type="range" min="0" max="85" value={shareDim} onChange={e=>setShareDim(Number(e.target.value))}/></label></>}
-          <label className="block text-sm">Format <select value={shareFormat} onChange={e=>setShareFormat(e.target.value)}><option value="portrait">Portrait (4:5)</option><option value="story">Story (9:16)</option><option value="square">Square</option></select></label>
-          <label className="block text-sm"><input type="checkbox" checked={shareName} onChange={e=>setShareName(e.target.checked)}/> Show name</label>
-          <label className="block text-sm"><input type="checkbox" checked={shareTransparent} onChange={e=>setShareTransparent(e.target.checked)}/> Transparent background</label>
-          <button
-            onClick={downloadShareCard}
-            className="btn-accent w-full h-11 rounded-2xl text-xs font-semibold flex items-center justify-center gap-2"
-          >
-            <Download className="w-4 h-4" />
-            <span>Save / Share PNG Card</span>
-          </button>
-        </div>
+      <BottomSheet variant="studio" title="Social Card" open={showShareModal} onClose={()=>{setShowShareModal(false);setShareEdition('lift')}}>
+      {showShareModal&&<CardStudio state={state} initial={shareEdition} timer={formatTimer} convert={kgToDisplay} report={()=>void account.report('studio')}/>}
       </BottomSheet>
     </div>
   );
+}
+
+function MealBreakdown({meal,remaining}){
+ const data=[['Protein','protein',4,'#ade4ae'],['Carbs','carbs',4,'#f7dc77'],['Fat','fat',9,'#8ccce4']];
+ const grams=data.map(([,k])=>Math.max(0,Number(meal[k])||0)),energy=data.map(([,k,c],i)=>grams[i]*c);
+ const total=energy.reduce((a,b)=>a+b,0),pct=energy.map(v=>total?v*100/total:0);
+ const left=Math.round(remaining-(Number(meal.calories)||0));
+ return <div className="meal-review">
+ <div style={{background:total?'conic-gradient(#ade4ae 0 '+pct[0]+'%,#f7dc77 0 '+(pct[0]+pct[1])+'%,#8ccce4 0)':'var(--quiet)'}}><strong>{meal.calories||'—'}<small>kcal</small></strong></div>
+ <section>{data.map(([label,key,c,color],i)=><p key={key}><i style={{background:color}}/>{label}<b>{meal[key]===''?'—':grams[i]+' g'}</b><small>{total?Math.round(pct[i])+'%':'—'}</small></p>)}
+ {Number.isFinite(remaining)&&<small>{Math.abs(left)} kcal {left<0?'above goal':'left today'} after logging</small>}</section></div>
+}
+
+function TemplatePicker({current,equipment,storageKey,onApply,onEdit}){
+ const ids=[...new Set(['ppl6','arnold3','ul4','custom',...canonicalPresets,'hybrid6',current.id])];
+ const cache=storageKey+':template-order';
+ const [order,reorder]=useState(()=>{try{const saved=JSON.parse(localStorage.getItem(cache));if(Array.isArray(saved))return [...new Set([...saved.filter(id=>ids.includes(id)),...ids])]}catch{}return ids});
+ const [selected,select]=useState(current.id),[pool,toggle]=useState(false),[search,query]=useState(''),[all,more]=useState(false),[moving,drag]=useState(null);
+ const chosen=selected==='custom'||selected===current.id?current:adaptEquipment(buildSplitFromPreset(selected),equipment);
+ const available=EXERCISE_DB.filter(ex=>exerciseAvailable(ex,equipment)&&[ex.name,ex.primary,ex.equipment].join(' ').toLowerCase().includes(search.toLowerCase()));
+ const move=(id,to)=>{if(to<0||to>=order.length)return;const next=order.filter(x=>x!==id);next.splice(to,0,id);reorder(next);try{localStorage.setItem(cache,JSON.stringify(next))}catch{}};
+ return <section className="rc-picker"><h2>Split Editor</h2><div className="rep-range">{['Training Structure','Exercise Pool'].map((title,i)=><button key={title} aria-pressed={pool===!!i} onClick={()=>toggle(!!i)}>{title}</button>)}</div>
+ {pool?<><input type="search" placeholder="Search exercise, muscle or equipment" aria-label="Search exercises" value={search} onChange={e=>query(e.target.value)}/><p>{available.length} exercises for your equipment</p>{available.map(ex=><details key={ex.id}><summary>{ex.name}</summary><p>{ex.primary} · {ex.equipment}</p><p>{ex.cue}</p></details>)}</>:<>
+ <h3>Choose or build your split</h3><p>Current plan · {current.name}</p>
+ {(all?order:order.filter((id,i)=>i<4||id===selected||id===current.id)).map((id,index)=>{
+ const p=id===current.id?{...SPLIT_PRESETS[id],name:current.name,daysPerWeek:current.days.length}:SPLIT_PRESETS[id],art=({ppl6:0,arnold3:1,ul4:2,custom:3})[id]??index%4;
+ return <div key={id} data-order={id} className={'rc-template '+(moving===id?'moving':'')} style={{'--art':art}}>
+ <button className="rc-grip" aria-label={'Reorder '+p.name} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);drag(id)}} onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;const over=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-order]')?.dataset.order;if(over&&over!==id)move(id,order.indexOf(over))}} onPointerUp={()=>drag(null)} onPointerCancel={()=>drag(null)} onKeyDown={e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();move(id,index+(e.key==='ArrowDown'?1:-1))}}}>⠿</button>
+ <button data-template={id} aria-pressed={selected===id} onClick={()=>select(id)}><div><b>{({ppl6:'PPL',arnold3:'Arnold',ul4:'Upper – Lower',custom:'Custom Split'})[id]||p.name}</b><small>{id==='custom'?'Customize your current routine':p.subtitle}</small>{id!=='custom'&&<small>{p.daysPerWeek} days / week</small>}</div><span>{selected===id?'✓':'○'}</span></button>
+ </div>})}
+ <p>Drag the handle to reorder · Tap to select</p><button className="rc-more" onClick={()=>more(!all)}>{all?'Show fewer':'All '+order.length+' templates'}</button>
+ </>}
+ <button className="reference-primary" onClick={()=>onEdit(chosen)}>Edit Split</button>
+ {!pool&&selected!=='custom'&&selected!==current.id&&<button className="rc-more" onClick={()=>onApply(chosen)}>Apply {chosen.name}</button>}</section>
 }

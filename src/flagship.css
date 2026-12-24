@@ -1,0 +1,135 @@
+
+html[data-finish] #root#root .reference-shell,html[data-finish] #root#root .reference-shell :is(button,input,select,textarea,h1,h2,h3,strong,b,small,span,p,output){
+ font-family:"Manrope Variable",system-ui,sans-serif!important;font-variant-numeric:tabular-nums
+}
+html[data-finish] #root#root .reference-shell .rc-photo,
+html[data-finish] #root#root .reference-shell .rc-cover{
+ background-size:max(200%,clamp(460px,64dvh,720px)) auto!important;background-position:left 20%!important
+}
+html[data-finish] #root#root .reference-shell .rc-cover{background-size:max(200%,660px) auto!important;background-position:right 32%!important}
+html[data-finish] #root#root .reference-shell .rc-photo:before{background:linear-gradient(90deg,#050c1566,transparent 65%)}
+html[data-finish] #root#root .reference-shell .rc-template button[data-template]:before{
+ inset:0;mask-image:none;background-size:auto 400%;background-position:83% calc(var(--art)*100% / 3);background-repeat:no-repeat
+}
+html[data-finish] #root#root .reference-shell .rc-template button[data-template]:after{background:linear-gradient(90deg,#10161bfa,#10161bb5 43%,transparent 75%,#10161b65)}
+html[data-finish] #root#root .reference-shell .rc-template button[data-template]>div{max-width:62%;overflow-wrap:anywhere}
+.reference-daily-hero,.cinematic-athlete{container-type:size}
+html[data-finish] #root#root .reference-shell .reference-daily-hero{height:clamp(390px,48dvh,510px);container-type:normal}
+.hd-sprint,.hd-lift{position:absolute;inset:0;overflow:hidden}
+.hd-sprint:before,.hd-lift:before{content:'';position:absolute;inset:0;background-image:url('./training-hd.png');background-size:auto 200%;background-position:92% top;background-repeat:no-repeat}
+.hd-lift:before{background-position:87% bottom;background-size:max(100%,200cqh) auto}
+html[data-finish] #root#root .reference-shell .reference-daily-overlay{background:linear-gradient(0deg,#090e16 0%,#090e16b5 54%,transparent 90%)!important}
+html[data-finish] #root#root .reference-shell .reference-fuel header.hd-fuel{
+ background:linear-gradient(90deg,#f8f5ef 4%,#f8f5efde 35%,transparent 72%),url('./fuel-hd.png') center / cover!important;
+ min-height:154px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;justify-content:center;border-radius:28px;padding:18px;box-shadow:var(--pearl-shadow)
+}
+html[data-finish] #root#root .reference-shell .reference-fuel header.hd-fuel :is(small,p,h2){color:#171d27!important;max-width:62%;line-height:1.18}
+html[data-finish] #root#root .reference-shell .reference-fuel header.hd-fuel h2{font-size:clamp(23px,6.6vw,35px)!important;margin:7px 0}
+.hd-column button{display:flex;flex-direction:column;justify-content:end;width:100%;height:138px;align-items:stretch;padding:2px 0;color:var(--ink)}
+html[data-finish] #root#root .pearl-report .hd-column button[aria-pressed=true]{color:var(--ink)!important;background:var(--quiet)!important;border-radius:12px}
+html[data-finish] #root#root .hd-column button[aria-pressed=true] i{background:var(--ink)!important}
+.hd-insight,.hd-rest,.hd-track>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
+.hd-insight,.hd-copy,.hd-rest button,.hd-cue,.hd-review,.hd-track button{padding:11px 15px;border-radius:18px;background:var(--quiet);color:var(--ink)}
+.hd-insight,.hd-chart-hint{display:flex;margin-top:14px}
+.hd-cue,.hd-copy{width:100%;font-size:14px;line-height:1.6}
+.hd-cue summary,.hd-review summary{cursor:pointer;font-weight:700}
+.hd-review{background:var(--card);padding:16px;text-align:left}
+.hd-track svg{width:100%;border-radius:18px;margin:12px 0;background:radial-gradient(var(--edge) 1px,transparent 1px) 0 0 / 14px 14px,var(--quiet)}
+.hd-track input[type=range]{width:100%;accent-color:#07b482;min-height:42px}
+@media(prefers-reduced-motion:no-preference){
+ html[data-prism-motion=full] .hd-column i{transform-origin:bottom;animation:hd-rise .42s cubic-bezier(.2,.78,.3,1)}
+ html[data-prism-motion=full] .hd-insight,html[data-prism-motion=full] .hd-track{animation:rc-arrive .23s ease-out}
+ html[data-prism-motion=full] .reference-dial-progress{transition:stroke-dashoffset .48s ease-out}
+}
+@keyframes hd-rise{from{transform:scaleY(.05);opacity:.2}}
+
+html[data-finish] #root#root#root .reference-shell .rep-profile-hero.rc-athlete{
+ background:#101416!important;color:#fff!important;box-shadow:0 12px 34px #1112!important
+}
+html[data-finish] #root#root#root .rep-profile-hero.rc-athlete .rc-metrics{
+ background:linear-gradient(120deg,#ffffff20,#ffffff0c)!important;border:1px solid #ffffff36!important;gap:8px;flex-wrap:wrap
+}
+html[data-finish] #root#root#root .pearl-report .hd-column button[aria-pressed=false]{
+ background:transparent!important;color:var(--sub)!important;border:0!important;box-shadow:none!important
+}
+html[data-finish] #root#root#root .pearl-report .rep-histogram{background:repeating-linear-gradient(to top,transparent 0 29px,var(--edge) 29px 30px);gap:3px}
+html[data-finish] #root#root#root .pearl-report .hd-column button{width:100%;min-width:0;padding:2px 0!important;border-radius:12px;font-variant-numeric:tabular-nums}
+html[data-finish] #root#root#root .pearl-report .hd-column button[aria-pressed=true]{background:var(--quiet)!important;border:1px solid var(--edge)!important}
+html[data-finish] #root#root#root .hd-column small{font-size:clamp(9px,2.5vw,12px)!important;white-space:nowrap}
+html[data-finish] #root#root#root .hd-track input[type=range]{background:transparent!important;box-shadow:none!important;padding:0 6px!important}
+@media(prefers-reduced-motion:reduce){html[data-finish] #root#root#root .reference-floating-dock .reference-dock-lens{transition:none!important}}
+html[data-finish] #root#root#root .reference-shell .reference-floating-nav{view-transition-name:none;position:fixed!important;pointer-events:auto;touch-action:manipulation}
+html[data-finish] #root#root#root .reference-shell .reference-floating-dock{clip-path:none!important;isolation:isolate;overflow:hidden}
+html[data-finish] #root#root#root .reference-shell .reference-dock-lens{pointer-events:none;transition:transform .24s cubic-bezier(.23,.85,.25,1)!important}
+html[data-finish] #root#root#root .reference-shell .reference-dock-item{transform:none!important;touch-action:manipulation}
+@media(prefers-reduced-motion:reduce){html[data-finish] #root#root#root .reference-shell .reference-dock-lens{transition:none!important}}
+html[data-finish] #root#root#root .prism-header{display:flex!important;align-items:center;gap:6px!important}
+html[data-finish] #root#root#root .prism-brand{min-width:0;flex:1;justify-content:center;gap:5px!important}
+html[data-finish] #root#root#root .prism-brand h1{font-size:clamp(13px,4vw,18px)!important;white-space:nowrap}
+@media(max-width:390px){html[data-finish] #root#root#root .prism-brand>:first-child{display:none!important}html[data-finish] #root#root#root .prism-brand small{font-size:10px!important}}
+#root .rc-studio{display:flex;flex-direction:column;gap:12px;min-width:0;--wash:#71869f16;--edge:#8297a328;--chip:white;--ink:#142532}
+html[data-finish=oled] #root .rc-studio{--wash:#ffffff12;--chip:#30463f;--ink:white}
+#root .rc-studio>*{min-width:0;max-width:100%}
+#root .rc-studio :is(select,input[type=search]){width:100%;font-size:14px;padding:12px;background:var(--wash);color:inherit;border:1px solid var(--edge);border-radius:16px}
+#root .rc-studio :is(button,label){display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:14px;font-weight:650;border-radius:18px}
+#root .rc-studio label{justify-content:space-between;padding:0 14px;border-bottom:1px solid var(--edge)}
+#root .rc-studio input{accent-color:#07966b;min-width:0}
+#root .rc-studio input[type=checkbox]{width:24px;height:24px}
+#root .rc-studio small{display:block;font-size:12px;opacity:.8;font-weight:500}
+#root .rc-studio>small{text-align:center}
+#root .rc-segs{display:flex;background:var(--wash);border-radius:24px;padding:4px;gap:3px}
+#root .rc-segs button{flex:1;font-size:13px}
+html[data-finish] #root#root .rc-segs button[aria-pressed=true]{background:var(--chip)!important;color:var(--ink)!important;box-shadow:0 2px 8px #10162015;border:1px solid #38c59677}
+#root .rc-proof{display:grid;place-items:center;border-radius:24px;background:linear-gradient(145deg,#a8bac8,#455568);padding:14px}
+#root .rc-proof canvas{max-height:36dvh;max-width:100%;border-radius:14px;box-shadow:0 10px 20px #10233430}
+#root .rc-proof-transparent{background-color:#dce3e9;background-image:linear-gradient(45deg,#ffffff80 25%,transparent 25%),linear-gradient(-45deg,#ffffff80 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ffffff80 75%),linear-gradient(-45deg,transparent 75%,#ffffff80 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
+html[data-finish] #root#root .reference-shell .rc-photo.rc-photo-run{background-image:url('./athletes.png')!important;background-size:200% 100%!important;background-position:left center!important}
+html[data-finish] #root#root .reference-shell .rc-photo.rc-photo-cycle{background-image:url('./athletes.png')!important;background-size:200% 100%!important;background-position:right center!important}
+html[data-finish] #root#root .reference-shell .rc-photo.rc-photo-walk{background-image:url('./walk-hero.png')!important;background-size:cover!important;background-position:center 42%!important}
+#root .run-activity-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 18px;padding:5px;border:1px solid var(--edge);border-radius:24px;background:var(--wash)}
+#root .run-activity-switch{position:relative;z-index:20;width:100%;box-sizing:border-box;margin:12px 0 14px;scroll-margin-top:calc(env(safe-area-inset-top) + 104px)}
+#root .rc-studio .rc-segs button[aria-pressed=true]{background:#f8fbff!important;color:#141821!important;border:1px solid #27d98b!important;box-shadow:0 3px 14px #27d98b38!important}
+#root .run-activity-switch button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1px solid transparent;border-radius:20px;background:transparent;color:var(--ink);font:inherit;font-weight:650}
+#root .run-activity-switch button[aria-pressed=true]{background:var(--chip);border-color:#38c59677;color:var(--ink);box-shadow:0 2px 8px #10162015}
+#root .run-activity-switch button:disabled{opacity:1}
+#root .rc-entry{display:flex;justify-content:space-between;border-bottom:1px solid var(--edge);padding-bottom:10px}
+#root .rc-entry button:first-child{text-align:left;flex:1;justify-content:flex-start}
+#root .rc-entry button:last-child{width:44px}
+#root .rc-entry i{width:56px;height:60px;flex:none;background-size:201% 201%;border-radius:16px}
+#root .rc-form{touch-action:pan-y}
+#root .rc-form canvas{display:block;width:100%!important;height:auto!important;max-width:100%;aspect-ratio:720/676;border-radius:20px}
+
+/* Keep the complete Social Card editor reachable on short Android screens. */
+html[data-finish] #root#root .rep-modal-backdrop:has(.reference-studio-sheet){align-items:flex-end;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-top:max(8px,env(safe-area-inset-top))}
+html[data-finish] #root#root .reference-studio-sheet{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px)!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+html[data-finish] #root#root .reference-studio-sheet .rc-studio{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+
+/* Reserve separate rows for Close, activity selection and the photo. */
+html[data-finish] #root#root .run-home > header {
+  position: static !important;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+}
+html[data-finish] #root#root .run-home > header > div {
+  position: static;
+  clip-path: none;
+  width: auto;
+  height: auto;
+  overflow: visible;
+}
+html[data-finish] #root#root .run-home > .run-activity-switch {
+  position: static;
+  background: var(--card, #fff) !important;
+  border: 1px solid var(--edge);
+}
+html[data-finish] #root#root .run-home .run-activity-switch button {
+  background: transparent !important;
+  color: var(--ink, #141821) !important;
+}
+html[data-finish] #root#root .run-home .run-activity-switch button[aria-pressed="true"] {
+  background: #a2ffb8 !important;
+  color: #102116 !important;
+}

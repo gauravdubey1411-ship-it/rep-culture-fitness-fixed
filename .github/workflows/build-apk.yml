@@ -2,7 +2,7 @@ name: Build REP CULTURE APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, release/athlete-v6-stability, feature/rep-run-maplibre]
+    branches: [main, release/athlete-v6-stability, feature/rep-run-maplibre, design/reference-liquid-glass]
 permissions:
   contents: read
 concurrency:
@@ -91,7 +91,7 @@ jobs:
 
   sign:
     needs: build
-    if: github.ref == 'refs/heads/release/athlete-v6-stability' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/rep-run-maplibre'
+    if: github.ref == 'refs/heads/release/athlete-v6-stability' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/rep-run-maplibre' || github.ref == 'refs/heads/design/reference-liquid-glass'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -123,3 +123,68 @@ jobs:
             release/*.apk
             release/*.apk.sha256
           if-no-files-found: error
+
+  install-check:
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-release-${{ github.run_number }}
+          path: release
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and launch signed APK on Android 16
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            (cd release && sha256sum -c "REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk.sha256")
+            adb install "release/REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk"
+            adb shell pm path com.repculture.app
+            adb logcat -c
+            adb shell am start -W -n com.repculture.app/.MainActivity
+            sleep 8
+            adb shell pidof com.repculture.app
+            adb install -r "release/REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk"
+            adb shell am start -W -n com.repculture.app/.MainActivity
+            sleep 8
+            adb shell pidof com.repculture.app
+            adb logcat -d -b crash > /tmp/rep-crash.log
+            cat /tmp/rep-crash.log
+            if grep -q 'Process: com.repculture.app' /tmp/rep-crash.log; then exit 1; fi
+
+  publish-preview:
+    needs: install-check
+    if: github.ref == 'refs/heads/design/reference-liquid-glass' && github.event_name == 'push' && github.event.head_commit.message == 'Publish approved public redesign preview after checks'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-release-${{ github.run_number }}
+          path: release
+      - name: Publish signed preview without replacing stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum -c "REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk.sha256"
+          tag="v5.1.0-liquid-glass-preview-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" \
+            "REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk" \
+            "REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk.sha256" \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "REP CULTURE Liquid Glass — Public Preview ${GITHUB_RUN_NUMBER}" \
+            --notes "Public preview of the reference-led redesign. Automated Android build, packaged UI smoke checks and permanent APK signature verification passed. Exact visual matching, true 3D anatomy, image-based meal recognition, physical-device haptics, GPS and background recording validation remain incomplete or unverified. Readiness uses self-reported inputs. This preview is not the stable release and does not update the production download manifest. It uses the existing app ID and signing identity; installation may upgrade the installed app and returning to an older APK may require uninstalling, with possible local data loss."
