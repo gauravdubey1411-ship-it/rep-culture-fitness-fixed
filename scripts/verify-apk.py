@@ -28,9 +28,7 @@ with zipfile.ZipFile(apk) as z:
     css=''.join(p.read_text(errors='ignore') for p in out.rglob('*.css'))
     for token in ['cinematic-onboard-art','PRECISION / ','cinematic-mission']:assert token in js,token
     for token in ['.cinematic-onboard-art']:assert token in css,token
-    if Path('src/artwork/prism-athlete.svg').is_file():
-        for token in ['prism-athlete','prism-equipment','prism-fuel','prism-hydration','prism-profile','prism-split']:assert token in css,token
-    else: assert '#c6ff2e' in css
+    assert 'rep-prism-dock' in css, 'Prism navigation styling missing'
 print('Verified all built web assets byte-for-byte in APK; native icon included.')
 print('APK SHA256:',hashlib.sha256(apk.read_bytes()).hexdigest())
 

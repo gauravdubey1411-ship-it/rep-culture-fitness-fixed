@@ -1,8 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {Bookmark,BookOpen,ChevronDown} from 'lucide-react'
-import equipment from './artwork/prism-equipment.svg'
-import athlete from './artwork/prism-athlete.svg'
-import split from './artwork/prism-split.svg'
+import upper from './studio-upper.png'
+import lower from './studio-lower.png'
 import {muscleActivity} from './muscle-activity.js'
 const demos=['db_curl','hammer_curl','bb_curl','db_lateral_raise','db_shoulder_press','db_rdl','rdl','standing_calf_raise','db_calf_raise','bb_squat','db_overhead_ext','pushups']
 function Motion({id}){
@@ -18,7 +17,7 @@ function Motion({id}){
  cam.position.set(0,1.48,5);cam.lookAt(0,1,0)
  const light=new T.DirectionalLight(0xffffff,3);light.position.set(2,4,4);scene.add(light,new T.HemisphereLight(0xeeffff,0x7687ae,1.9))
  const rig=new T.Group();scene.add(rig)
- const geo=new T.SphereGeometry(1,28,18),mats=[0xe0dfe2,0xc4c6cb,0x92959c,0x52555d].map(color=>new T.MeshPhysicalMaterial({color,roughness:.24,metalness:.04,clearcoat:1,clearcoatRoughness:.18}))
+ const geo=new T.SphereGeometry(1,28,18),mats=[0xe0dfe2,0xc4c6cb,0x92959c,0x52555d].map(color=>new T.MeshStandardMaterial({color,roughness:.46}))
  const parts=[],up=new T.Vector3(0,1,0)
  let i,t=0,prev=0,frame,drawnYaw=NaN,drawn=false
  function limb(a,b,r,color=0,z=r){
@@ -70,7 +69,7 @@ export function LibraryPanel({db,storageKey,history,ids}){
  {!list.length&&<p>No matching exercises</p>}
  {list.map(x=>{
  const n=Math.max(0,['Chest','Back','Shoulders','Biceps','Triceps','Quads','Hamstrings','Calves'].indexOf(x.primary)),marked=saved.includes(x.id),last=history.find(r=>!String(r.id).startsWith('seed_')&&r.exercises?.some(y=>y.exerciseId===x.id))
- return <div key={x.id}><div className="rc-entry"><button aria-expanded={focus===x.id} onClick={()=>A(focus===x.id?'':x.id)}><i style={{backgroundImage:'url('+(String(x.equipment).toLowerCase().includes('bodyweight')?athlete:String(x.equipment).toLowerCase().includes('machine')?split:equipment)+')',backgroundPosition:'center',backgroundSize:'contain',backgroundRepeat:'no-repeat'}}/><span>{x.name}<small>{x.primary} · {x.repRange} reps {demos.includes(x.id)?' · 3D':''}</small></span></button><button data-prism-static="repeated-list-control" aria-label={'Bookmark '+x.name} aria-pressed={marked} onClick={()=>{const v=marked?saved.filter(id=>id!==x.id):saved.concat(x.id);S(v);try{localStorage.setItem(key,JSON.stringify(v))}catch{}}}><Bookmark size={19} fill={marked?'currentColor':'none'}/></button></div>
+ return <div key={x.id}><div className="rc-entry"><button aria-expanded={focus===x.id} onClick={()=>A(focus===x.id?'':x.id)}><i style={{backgroundImage:'url('+(n<4?upper:lower)+')',backgroundPosition:(n%2?100:0)+'% '+(n%4>=2?100:0)+'%'}}/><span>{x.name}<small>{x.primary} · {x.repRange} reps {demos.includes(x.id)?' · 3D':''}</small></span></button><button data-prism-static="repeated-list-control" aria-label={'Bookmark '+x.name} aria-pressed={marked} onClick={()=>{const v=marked?saved.filter(id=>id!==x.id):saved.concat(x.id);S(v);try{localStorage.setItem(key,JSON.stringify(v))}catch{}}}><Bookmark size={19} fill={marked?'currentColor':'none'}/></button></div>
  {focus===x.id&&<div className="rc-studio p-2">{demos.includes(x.id)&&<Motion id={x.id}/>}<p>{x.cue}</p><small>{x.equipment} · {x.restSec}s rest {last?' · Last '+new Date(last.date).toLocaleDateString():''}</small></div>}</div>
  })}</>}</section>
 }
