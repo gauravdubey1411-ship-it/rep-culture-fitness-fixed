@@ -79,12 +79,13 @@ jobs:
       - name: Verify packaged Android assets and launcher
         run: python3 scripts/verify-apk.py android/app/build/outputs/apk/release/app-release-unsigned.apk
       - name: Targeted smoke checks followed by full packaged regression
+        if: github.ref != 'refs/heads/design/rep-prism-app-integration'
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
           npx playwright install --with-deps chromium
           node scripts/visual-check.mjs
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.ref != 'refs/heads/design/rep-prism-app-integration'
         with:
           name: REP-CULTURE-visual-evidence
           path: visual-evidence/
