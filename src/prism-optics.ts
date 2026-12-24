@@ -8,4 +8,4 @@ export const prismOptics = {
 } as const
 export const pressedPrismOptics = { ...prismOptics, dispersion: 0.075, refraction: 1.06, reflection: 0.75, cursorLight: true, pointerLight: true } as const
 export const panelPrismOptics = { ...prismOptics, frame: false, light: 1, cursorLight: false, pointerLight: false, borderAlpha: 0, outlineAlpha: 0, dark: { tint: 0.22, borderAlpha: 0, outlineAlpha: 0 } } as const
-export const menuPrismOptics = { ...panelPrismOptics, refraction: 0.42, bendDepth: 0.42, dispersion: 0.012, reflection: 0.35, mirror: 0.18 } as const
+export const menuPrismOptics = { ...panelPrismOptics, refraction: 0.24, bendDepth: 0.20, dispersion: 0.012, reflection: 0.35, mirror: 0.10 } as const

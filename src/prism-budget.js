@@ -17,7 +17,7 @@ function rebalance(){
  let pixels=0;const dpr=Math.min(devicePixelRatio||1,2)
  const eligible=[]
  if(!document.hidden&&!drawer)for(const [el,e] of entries){
-  if(!el.isConnected||!e.visible||(overlay&&!overlay.contains(el))||el.closest('.prism-menu,.rep-prism-dock'))continue
+  if(!el.isConnected||!e.visible||(overlay&&!overlay.contains(el))||el.closest('.prism-menu,.rep-prism-dock,.rc-preflight,.reference-dial,.rep-nutrition-ring,.reference-hero-dial'))continue
   const header=el.classList.contains('prism-header')
   if(!header&&el.closest('.prism-header'))continue
   const r=el.getBoundingClientRect()
