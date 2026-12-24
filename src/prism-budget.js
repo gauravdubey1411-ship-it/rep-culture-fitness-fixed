@@ -1,40 +1,50 @@
-// Shared optical rendering budget: reserve the live renderer for visible foreground surfaces.
-// Every eligible host remains interactive and keeps its accessible material fallback.
+// Bound renderer work on mobile. Keep a stable foreground selection while scrolling.
+// Dedicated drawer and tab-bar are managed separately; no nested canvases inside either.
 const entries=new Map()
-let observer=null, resizeObserver=null, frame=0, touch=null
-const MAX_VISIBLE=12
-const MAX_PIXEL_AREA=1200000
+let observer=null,resizeObserver=null,frame=0,settle=0,touch=null
+const MAX_VISIBLE=3
+const MAX_PIXEL_AREA=800000
 function schedule(){if(!frame)frame=requestAnimationFrame(rebalance)}
+function scroll(){clearTimeout(settle);settle=setTimeout(schedule,120)}
 function rebalance(){
  frame=0
  const overlays=[...document.querySelectorAll('.rep-modal-backdrop,.prism-menu-overlay')].filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden')
  const overlay=overlays.at(-1)
- const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.prismMotion==='reduced';
- const limit=reduced?4:MAX_VISIBLE;
+ const drawer=overlay?.classList.contains('prism-menu-overlay')
+ const root=document.documentElement
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches||root.dataset.prismMotion!=='full'||root.dataset.prismPerformance==='lite'
+ const limit=reduced?1:MAX_VISIBLE
  let pixels=0;const dpr=Math.min(devicePixelRatio||1,2)
  const eligible=[]
- for(const [el,e] of entries){
-  if(!el.isConnected||!e.visible||(overlay&&!overlay.contains(el)))continue
+ if(!document.hidden&&!drawer)for(const [el,e] of entries){
+  if(!el.isConnected||!e.visible||(overlay&&!overlay.contains(el))||el.closest('.prism-menu,.rep-prism-dock'))continue
+  const header=el.classList.contains('prism-header')
+  if(!header&&el.closest('.prism-header'))continue
   const r=el.getBoundingClientRect()
-  // A long scroll container must never allocate a full-height optical texture.
-  if(r.height>Math.min(innerHeight*1.1,720)||r.width>innerWidth*1.05||r.width*r.height*dpr*dpr>MAX_PIXEL_AREA)continue;
+  const cost=(r.width+48)*(r.height+48)*dpr*dpr
+  if(!r.width||!r.height||r.height>Math.min(innerHeight*.70,440)||r.width>innerWidth*1.05||cost>MAX_PIXEL_AREA)continue
   const area=Math.max(0,Math.min(r.right,innerWidth)-Math.max(r.left,0))*Math.max(0,Math.min(r.bottom,innerHeight)-Math.max(r.top,0))
   if(!area)continue
   const selected=el.getAttribute('aria-pressed')==='true'||el.getAttribute('aria-checked')==='true'
-  const score=(touch&&el.contains(touch)?1000:0)+(el===document.activeElement?100:0)+(selected?60:0)+(e.interactive?10:20)+Math.min(25,area/4000)+(e.active?5:0)
-  eligible.push({el,e,score,cost:(r.width+80)*(r.height+80)*dpr*dpr})
+  const score=(header?2000:0)+(touch&&el.contains(touch)?90:0)+(el===document.activeElement?45:0)+(selected?15:0)+(e.interactive?8:24)+Math.min(25,area/4000)+(e.active?75:0)
+  eligible.push({el,e,score,cost})
  }
  eligible.sort((a,b)=>b.score-a.score)
- const active=new Set();for(const x of eligible){if(active.size>=limit)break;if(pixels+x.cost>MAX_PIXEL_AREA&&active.size)continue;active.add(x.el);pixels+=x.cost}
+ const active=new Set()
+ for(const x of eligible){
+  if(active.size>=limit)break
+  if(pixels+x.cost>MAX_PIXEL_AREA)continue
+  if([...active].some(el=>el.contains(x.el)||x.el.contains(el)))continue
+  active.add(x.el);pixels+=x.cost
+ }
  for(const [el,e] of entries){const next=active.has(el);if(next!==e.active){e.active=next;e.set(next)}}
 }
 function interact(e){if(e.target instanceof Element){touch=e.target;schedule()}}
-function focus(e){if(e.target instanceof Element){touch=e.target;schedule()}}
 export function registerOpticalHost(el,interactive,set){
- if(!observer&&'IntersectionObserver' in window)observer=new IntersectionObserver(changes=>{for(const change of changes){const e=entries.get(change.target);if(e)e.visible=change.isIntersecting}schedule()},{threshold:0,rootMargin:'0px'})
- if(!resizeObserver&&'ResizeObserver' in window)resizeObserver=new ResizeObserver(schedule);
- if(!entries.size){window.addEventListener('pointerdown',interact,{capture:true,passive:true});window.addEventListener('focusin',focus);window.addEventListener('resize',schedule,{passive:true});window.addEventListener('scroll',schedule,{capture:true,passive:true})}
+ if(!observer&&'IntersectionObserver' in window)observer=new IntersectionObserver(changes=>{for(const change of changes){const e=entries.get(change.target);if(e)e.visible=change.isIntersecting}scroll()},{threshold:0,rootMargin:'0px'})
+ if(!resizeObserver&&'ResizeObserver' in window)resizeObserver=new ResizeObserver(scroll)
+ if(!entries.size){window.addEventListener('pointerdown',interact,{capture:true,passive:true});window.addEventListener('focusin',interact);window.addEventListener('resize',scroll,{passive:true});window.addEventListener('scroll',scroll,{capture:true,passive:true});document.addEventListener('visibilitychange',schedule)}
  entries.set(el,{visible:!observer,active:false,interactive,set})
  observer?.observe(el);resizeObserver?.observe(el);schedule()
- return()=>{observer?.unobserve(el);resizeObserver?.unobserve(el);entries.delete(el);if(touch&&el.contains(touch))touch=null;if(!entries.size){observer?.disconnect();observer=null;resizeObserver?.disconnect();resizeObserver=null;window.removeEventListener('pointerdown',interact,true);window.removeEventListener('focusin',focus);window.removeEventListener('resize',schedule);window.removeEventListener('scroll',schedule,true);if(frame)cancelAnimationFrame(frame);frame=0}else schedule()}
+ return()=>{observer?.unobserve(el);resizeObserver?.unobserve(el);entries.delete(el);if(touch&&el.contains(touch))touch=null;if(!entries.size){observer?.disconnect();observer=null;resizeObserver?.disconnect();resizeObserver=null;window.removeEventListener('pointerdown',interact,true);window.removeEventListener('focusin',interact);window.removeEventListener('resize',scroll);window.removeEventListener('scroll',scroll,true);document.removeEventListener('visibilitychange',schedule);clearTimeout(settle);if(frame)cancelAnimationFrame(frame);frame=0}else schedule()}
 }

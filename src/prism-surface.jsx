@@ -12,7 +12,7 @@ function OpticalHost({as:Tag,className='',children,ref:outerRef,interactive,...p
   return registerOpticalHost(el,interactive,setVisible)
  },[interactive]);
  return <Tag {...props} ref={assign} className={className} data-rep-prism={interactive?'control':'panel'} data-glass-host="">
-  {visible&&<GlassLayer surface="liquid" material="clear" tint={interactive?.22:.25} blur={0} swell={interactive&&buttons.test(className)} pull={false} optics={interactive?prismOptics:panelPrismOptics}/>}
+  {visible&&<GlassLayer surface="liquid" material="clear" tint={interactive?.10:.13} blur={0} swell={false} pull={false} optics={interactive?prismOptics:panelPrismOptics}/>}
   {children}
  </Tag>
 }
