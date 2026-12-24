@@ -58,7 +58,7 @@ export function SplitEditor({split,exercises,onSave}){const [draft,D]=useState((
 function buildFigure(T,group){
  const shape=new T.SphereGeometry(1,40,28);
  function part(name,x,y,z,w,h,d,tilt=0){
-  const mesh=new T.Mesh(shape,new T.MeshStandardMaterial({roughness:.62}));
+  const mesh=new T.Mesh(shape,new T.MeshPhysicalMaterial({roughness:.30,metalness:.04,clearcoat:1,clearcoatRoughness:.18}));
   mesh.name=name; mesh.position.set(x,y,z); mesh.scale.set(w,h,d); mesh.rotation.z=tilt;
   group.add(mesh);
  }

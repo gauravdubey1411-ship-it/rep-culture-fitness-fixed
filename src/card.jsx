@@ -21,8 +21,10 @@ export default function CardStudio({state,initial,timer,convert,report}){
  c.fillStyle='rgba(3,10,22,'+dim/100+')';c.fillRect(0,0,1080,h)
  }else if(style!=='Cutout'){
  const g=c.createRadialGradient(950,80,10,800,190,h)
- ;(dark?['#40464e','#23282e','#090b10']:['#d9dde2','#e9edf0','#faf8fa']).forEach((v,i)=>g.addColorStop(i/2,v))
+ ;(dark?['#38383e','#222225','#09090b']:['#e1dedb','#f4f3f6','#faf9f7']).forEach((v,i)=>g.addColorStop(i/2,v))
  c.fillStyle=g;c.fillRect(0,0,1080,h)
+ // Shared neutral glass artwork, drawn into the actual exported PNG.
+ c.save();c.translate(810,h*.33);c.rotate(-.4);for(let i=0;i<3;i++){const rx=185+i*76,ry=98+i*47;const rim=c.createLinearGradient(-rx,-ry,rx,ry);rim.addColorStop(0,'rgba(255,255,255,.72)');rim.addColorStop(.5,'rgba(155,155,166,.12)');rim.addColorStop(1,'rgba(255,255,255,.55)');c.strokeStyle=rim;c.lineWidth=15-i*3;c.beginPath();c.ellipse(0,0,rx,ry,0,0,Math.PI*2);c.stroke()}c.restore()
  }
  function label(text,x,y,s,w=600,color=fg,width=940){
  c.font=w+' '+s+'px sans-serif';c.fillStyle=color;c.fillText(String(text),x,y,width)
