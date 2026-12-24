@@ -1,8 +1,8 @@
 import {muscleActivity,muscleColor} from './muscle-activity.js';
 import React,{useState,useId} from 'react';
 import {LightStream} from './precision.jsx';
-import {GlassLayer} from '@/components/liquid-glass/glass-layer';
-import {menuPrismOptics} from './prism-optics';
+import {GlassButton} from '@/components/liquid-glass/glass-button';
+import {prismOptics} from './prism-optics';
 import {X,ChevronRight,CalendarDays,Droplets,Plus,Minus,Scan,User,Home,Dumbbell,Sparkles,TrendingUp,Sliders,Timer,Utensils,Calculator,Share2,Palette,Footprints,Route,Zap} from 'lucide-react';
 export const DEFAULT_PRISM={language:'glass',accent:'#d5d2d1',density:'balanced',motion:'full',flashlight:false,performance:'balanced'};
 export function applyPrism(p){const e=document.documentElement;const motion=['full','reduced','off'].includes(p?.motion)?p.motion:'full',performance=['full','balanced','lite'].includes(p?.performance)?p.performance:'balanced';for(const [k,v] of Object.entries({...DEFAULT_PRISM,motion,performance}))e.dataset['prism'+k[0].toUpperCase()+k.slice(1)]=String(v);e.style.setProperty('--prism-accent','#d5d2d1');e.style.setProperty('--prism-ink','#050506')}
@@ -22,7 +22,29 @@ export function MotionGate({open,children}){
  return <div style={{display:'contents'}} aria-hidden={!open||undefined} {...(!open?{inert:''}:{})} className={open?'rc-enter':'rc-exit'}>{open?children:prior.current}</div>
 }
 export function SideMenu(props){return <MotionGate open={props.open}><MenuPanel {...props}/></MotionGate>}
-function MenuPanel({open,onClose,onNavigate,tab}){if(!open)return null;return <div className="prism-menu-overlay" onClick={onClose}><div className="rep-menu-optical-backdrop" aria-hidden="true"/><aside className="prism-menu glass-panel-strong rep-prism-menu" data-prism-static="" data-rep-prism="menu" data-glass-host="" role="dialog" aria-modal="true" aria-label="Navigation" onClick={e=>e.stopPropagation()}><GlassLayer surface="liquid" material="clear" backdrop=".rep-menu-optical-backdrop" except=".rep-prism-menu-scroll" tint={.18} blur={0} live={false} swell={false} pull={false} optics={menuPrismOptics}/><div className="rep-prism-menu-scroll" data-glass-skip=""><div className="prism-menu-title"><ChromeMark/><strong>REP CULTURE</strong><button className="prism-icon" aria-label="Close menu" onClick={onClose}><X/></button></div>{Object.entries({CORE:['home','workout','run','fuel','progress','ai'],TOOLS:['split','calendar','crunch','plates','athletics','creator'],PROFILE:['body','profile']}).map(([section,ids])=><React.Fragment key={section}><p className="prism-kicker">{section}</p>{ids.map(key=>routes.find(r=>r[0]===key)).map(([id,l,Icon],i)=><button key={id} aria-current={tab===id?'page':undefined} style={{'--order':i}} onClick={()=>onNavigate(id)}><Icon size={20}/><span>{l}</span><ChevronRight size={16}/></button>)}</React.Fragment>)}</div></aside></div>}
+function MenuPanel({open,onClose,onNavigate,tab}){
+ const panel=React.useRef(null),previous=React.useRef(null);
+ React.useEffect(()=>{
+  if(!open)return;
+  previous.current=document.activeElement;
+  const body=document.body,old=body.style.overflow;
+  body.style.overflow='hidden';
+  panel.current?.querySelector('button')?.focus({preventScroll:true});
+  const key=e=>{if(e.key==='Escape'){e.preventDefault();onClose();return}if(e.key!=='Tab')return;const nodes=[...panel.current?.querySelectorAll('button:not([disabled])')||[]];if(!nodes.length)return;const first=nodes[0],last=nodes.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}};
+  document.addEventListener('keydown',key);
+  return()=>{body.style.overflow=old;document.removeEventListener('keydown',key);previous.current?.focus?.({preventScroll:true})};
+ },[open]);
+ if(!open)return null;
+ const groups={CORE:['home','workout','run','fuel','progress','ai'],TOOLS:['split','calendar','crunch','plates','athletics','creator'],PROFILE:['body','profile']};
+ return <div className="prism-menu-overlay rep-drawer-overlay" onClick={onClose}>
+  <aside ref={panel} className="rep-stable-drawer" data-prism-static="" role="dialog" aria-modal="true" aria-label="Navigation" onClick={e=>e.stopPropagation()}>
+   <div className="rep-drawer-heading"><ChromeMark/><strong>REP CULTURE</strong><GlassButton surface="liquid" material="clear" tint={.20} blur={0} optics={prismOptics} size="md" className="rep-drawer-close" aria-label="Close menu" onClick={onClose}><X/></GlassButton></div>
+   <div className="rep-drawer-list">
+    {Object.entries(groups).map(([section,ids])=><section className="rep-drawer-section" key={section}><p className="rep-drawer-kicker">{section}</p>{ids.map(key=>routes.find(r=>r[0]===key)).map(([id,label,Icon])=><button type="button" key={id} aria-current={tab===id?'page':undefined} onClick={()=>onNavigate(id)} className="rep-drawer-row"><Icon size={20}/><span>{label}</span><ChevronRight size={15}/></button>)}</section>)}
+   </div>
+  </aside>
+ </div>
+}
 export function Hydration({value,onChange}){return <section className="glass-panel rounded-[24px] p-4 prism-water"><div className="prism-water-ring" style={{'--pct':Math.min(100,value/2000*100)+'%'}}><Droplets size={25}/></div><div className="grow"><p className="prism-kicker">HYDRATION</p><h3>{value} ml</h3><small>Logged today · 2 L reference</small></div><button className="prism-icon glass-soft" aria-label="Remove 250 ml" onClick={()=>onChange(Math.max(0,value-250))}><Minus/></button><button className="prism-icon glass-soft" aria-label="Add 250 ml" onClick={()=>onChange(value+250)}><Plus/></button></section>}
 function key(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function TrainingCalendar({history,split,activeIndex,plan,onPlan,onSelectDay,onTick}){

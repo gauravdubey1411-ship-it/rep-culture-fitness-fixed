@@ -17,3 +17,6 @@ Build 254 screenshot regression correction: isolated neutral background under th
 
 
 Production control migration: official clear liquid surface enum, bounded optical host policy, explicit official header buttons, progress period / theme / activity segments and feedback switches. Data layouts and vector gauges are not automatically optical captures; local plain fallback is explicitly not claimed as genuine glass. Activity and feedback handlers preserved. The navigation label layout follows the upstream component; selected-only labels, device tilt, all remaining specialized components and full visual equivalence still require work. No physical-device validation claimed.
+
+
+Screenshot follow-up: removed full-height menu canvas entirely after the owner showed persistent duplicate header capture. Sidebar is a readable neutral translucent layout with a genuine optical close control (not a claim of fully refractive sidebar). Separate fixed header and scrollable list, focus trap and Escape close. Activity selector uses documented GlassLens on bounded four-column markup instead of intrinsic-width GlassTabs; tabs remain real controls. Bottom dock hides inactive labels visually, preserves accessible names and the original lens geometry. Header returned to normal document flow. Visual device acceptance remains unverified.

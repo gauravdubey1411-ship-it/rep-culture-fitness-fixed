@@ -21,16 +21,8 @@ html[data-finish] #root#root#root .reference-shell [data-rep-prism]:not([data-gl
 
 /* A single glass layer for the drawer, with an independently scrolling content plane. */
 html[data-finish] #root#root#root .reference-shell .prism-menu-overlay{z-index:220!important;background:rgba(18,17,19,.20)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-html[data-finish] #root#root#root .reference-shell .rep-prism-menu{overflow:hidden!important;padding:0!important;isolation:isolate;border-radius:0 30px 30px 0!important;background:var(--rep-material)!important;color:var(--ink)!important;border:1px solid var(--rep-edge)!important}
-html[data-finish] #root#root#root .reference-shell .rep-prism-menu[data-glass-ready]{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
-.rep-prism-menu-scroll{position:relative;z-index:1;height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:calc(16px + env(safe-area-inset-top,0px)) 18px calc(24px + env(safe-area-inset-bottom,0px));scrollbar-width:thin}
-.rep-prism-menu-scroll>button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 10px;text-align:left;border-radius:14px;color:inherit;background:transparent;transition:background .16s ease}
-.rep-prism-menu-scroll>button span{flex:1;font-size:14px}
-.rep-prism-menu-scroll>button:active{background:var(--rep-quiet)}
 html[data-finish=pearl]{--rep-material:rgba(250,248,248,.32);--rep-edge:rgba(48,43,44,.15);--rep-quiet:rgba(35,30,31,.08);--rep-text:#222124;--rep-muted:#5d585e;--rep-base:#f4f3f6;--lg-surface:linear-gradient(145deg,#fffdfcdd,#f4f3f6c9);--lg-edge:#40383a21;--lg-ink:#222124;--lg-shadow:inset 0 1px 1px #fff9,0 4px 12px #2420220b;--pearl-canvas:#f4f3f6}
 html[data-finish=oled]{--rep-material:rgba(29,29,31,.40);--rep-edge:rgba(255,255,255,.20);--rep-quiet:rgba(255,255,255,.10);--rep-text:#f4f3f6;--rep-muted:#bfbcc2;--rep-base:#000;--lg-surface:linear-gradient(145deg,#38383bbb,#1d1d1fbb);--lg-edge:#ffffff30;--lg-ink:#f4f3f6;--lg-shadow:inset 0 1px 1px #ffffff28,0 4px 12px #0004}
-html[data-finish] #root#root#root .reference-shell [data-rep-prism]:not([data-glass-ready]):not(.rep-prism-menu){background:var(--rep-material)!important;border-color:var(--rep-edge)!important;box-shadow:var(--lg-shadow)!important;color:var(--rep-text)!important}
-html[data-finish] #root#root#root .reference-shell [data-rep-prism][data-glass-ready]:not(.rep-prism-menu){color:var(--rep-text)!important}
 html[data-finish] #root#root#root .reference-shell .prism-header .prism-icon{color:var(--rep-text)!important;border-color:var(--rep-edge)!important;background:var(--rep-quiet)!important;box-shadow:none!important}
 html[data-finish] #root#root#root .reference-shell .rep-prism-dock{z-index:40!important}
 html[data-finish] #root#root#root:has(.rep-modal-backdrop,.prism-menu-overlay) .rep-prism-dock{display:none!important}
@@ -45,7 +37,6 @@ html[data-finish] #root#root#root .reference-shell .rc-preflight .run-activity-s
 html[data-finish] #root#root#root .reference-shell .rc-photo[data-activity-art="walk"]{background-image:url('./walk-hero.png')!important;background-size:cover!important;background-position:center!important}
 html[data-finish] #root#root#root .reference-shell :is(.reference-focus,.reference-pearl,.rep-profile-hero,.reference-checkin) :is(input,select){color:var(--rep-text)!important;accent-color:#88838a}
 html[data-finish] #root#root#root .reference-shell :is(.reference-dial-progress){stroke:currentColor!important}
-@media(prefers-reduced-motion:reduce){.rep-prism-menu-scroll>button{transition:none}}
 
 
 /* Native DOM foreground stays sharp; no full-width text capture inside the navigation.
@@ -54,14 +45,6 @@ html[data-finish] #root#root#root .reference-shell .rep-prism-dock{width:min(440
 html[data-finish] #root#root#root .reference-shell main{padding-bottom:calc(136px + env(safe-area-inset-bottom,0px))!important}
 html[data-finish] #root#root#root .reference-shell .rep-expanding-nav [role=tab]{min-width:0;font-size:10px;white-space:nowrap}
 html[data-finish] #root#root#root .reference-shell .reference-hero-dial{border-radius:50%!important;overflow:hidden;background:transparent!important;box-shadow:none!important}
-html[data-finish] #root#root#root .reference-shell .rep-prism-menu-scroll>button{border:1px solid var(--rep-edge);margin:3px 0;min-height:46px}
-html[data-finish] #root#root#root .reference-shell .rep-prism-menu-scroll>button[aria-current=page]{background:var(--rep-quiet)}
-html[data-finish] #root#root#root .reference-shell .rep-prism-menu{border-radius:24px!important;top:8px!important;bottom:8px!important;left:8px!important;width:min(340px,calc(100vw - 48px))!important}
-html[data-finish=oled] #root#root#root .reference-shell .rep-prism-menu-overlay{background:#0008!important}
-html[data-finish=pearl] #root#root#root .reference-shell .rep-prism-menu-overlay{background:#f4f3f655!important}
-html[data-finish] #root#root#root .reference-shell .rep-prism-menu-scroll{background:transparent}
-html[data-finish=oled] #root#root#root .reference-shell .rep-prism-menu-scroll{background:#08080a80}
-html[data-finish=pearl] #root#root#root .reference-shell .rep-prism-menu-scroll{background:#f4f3f680}
 /* Original full-resolution photographs, with neutral grading for the surrounding UI. */
 html[data-finish] #root#root#root .reference-shell .hd-sprint:before,html[data-finish] #root#root#root .reference-shell .hd-lift:before{filter:saturate(.70)}
 html[data-finish] #root#root#root .reference-shell .rc-athlete .rc-cover{filter:saturate(.70)}
@@ -71,11 +54,6 @@ html[data-finish] #root#root#root .reference-shell .reference-water-copy{color:v
 
 /* Build 254: isolate optical backdrop from live textual data, maintain crisp native foreground. */
 html[data-finish] #root#root#root .reference-shell .prism-menu-overlay{isolation:isolate}
-html[data-finish] #root#root#root .reference-shell .rep-menu-optical-backdrop{position:absolute;left:8px;top:8px;bottom:8px;width:min(340px,calc(100vw - 48px));border-radius:24px;background:var(--rep-base);pointer-events:none}
-html[data-finish] #root#root#root .reference-shell .rep-prism-menu{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;z-index:1;max-height:calc(100% - 16px)!important;height:auto!important;display:flex!important;flex-direction:column}
-html[data-finish] #root#root#root .reference-shell .rep-prism-menu-scroll{height:auto;min-height:0;flex:1;max-height:100%;overflow-y:auto;overflow-x:hidden;padding:16px 18px calc(28px + env(safe-area-inset-bottom,0px));background:transparent!important;position:relative;z-index:2}
-html[data-finish] #root#root#root .reference-shell .rep-prism-menu-scroll>button{flex-shrink:0;min-height:46px;color:var(--rep-text)!important}
-html[data-finish] #root#root#root .reference-shell .rep-prism-menu-scroll>button :is(span,svg){color:inherit!important}
 html[data-finish] #root#root#root .reference-shell .rep-dock-underlay{position:fixed;left:0;right:0;bottom:0;height:calc(86px + env(safe-area-inset-bottom,0px));background:var(--rep-base);z-index:39;pointer-events:none}
 html[data-finish] #root#root#root:has(.rep-modal-backdrop,.prism-menu-overlay) .rep-dock-underlay{display:none!important}
 html[data-finish] #root#root#root .reference-shell .rep-prism-dock{bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;z-index:40!important}
@@ -105,12 +83,37 @@ html[data-finish] #root#root#root .reference-shell .prism-header .prism-brand{mi
 html[data-finish] #root#root#root .reference-shell .rep-optical-segments{width:100%;max-width:100%;margin:8px 0;--rep-rest-fill:rgba(115,115,120,.10);background:var(--rep-material);border:1px solid var(--rep-edge);color:var(--rep-text)}
 html[data-finish] #root#root#root .reference-shell .rep-rest-lens{background:var(--rep-rest-fill,rgba(120,120,125,.12))!important;border:1px solid var(--rep-edge);box-shadow:none!important}
 html[data-finish] #root#root#root .reference-shell .rep-optical-segments :is(label,button,span,svg){color:var(--rep-text)!important}
-html[data-finish] #root#root#root .reference-shell .rc-preflight .rep-run-segments{--rep-rest-fill:rgba(255,255,255,.12);--rep-edge:rgba(255,255,255,.35);background:#ffffff09;color:#fff;min-width:0}
-html[data-finish] #root#root#root .reference-shell .rc-preflight .rep-run-segments :is(label,button,span,svg){color:#f4f3f6!important}
 .rep-native-switch-row{padding:10px 0;border-bottom:1px solid var(--rep-edge)}
 .rep-native-switch-row:last-child{border-bottom:0}
 html[data-finish] #root#root#root .reference-shell .rep-expanding-nav [data-glass-highlight]{background:rgba(128,128,134,.12)!important;border:1px solid var(--rep-edge);box-shadow:none!important}
 html[data-finish] #root#root#root .reference-shell .rep-prism-dock :is([role=tab],[role=tab] span){line-height:1.15}
-html[data-finish] #root#root#root .reference-shell .rep-menu-optical-backdrop{background:var(--rep-base);border:1px solid var(--rep-edge)}
-html[data-finish] #root#root#root .reference-shell .rep-prism-menu-scroll>button{margin:4px 0}
 html[data-finish] #root#root#root .reference-shell .reference-dial{aspect-ratio:1}
+
+/* REP PRISM: bounded optical controls. A sidebar is a layout, not a captured full-screen lens. */
+html[data-finish=pearl]{--rep-drawer-surface:rgba(249,248,250,.97);--rep-drawer-hover:rgba(26,26,32,.055)}
+html[data-finish=oled]{--rep-drawer-surface:rgba(12,13,15,.97);--rep-drawer-hover:rgba(255,255,255,.065)}
+html[data-finish] #root#root#root .reference-shell .rep-drawer-overlay{position:fixed!important;inset:0!important;z-index:220!important;display:flex;align-items:stretch;justify-content:flex-start;padding:10px;box-sizing:border-box;background:rgba(0,0,0,.24)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:hidden}
+html[data-finish] #root#root#root .reference-shell .rep-stable-drawer{box-sizing:border-box;position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);width:min(340px,calc(100vw - 40px));height:100%;max-height:100%;min-height:0;border:1px solid var(--rep-edge);border-radius:24px;background:var(--rep-drawer-surface);color:var(--rep-text);box-shadow:0 12px 35px #0002;overflow:hidden;isolation:isolate}
+html[data-finish] #root#root#root .reference-shell .rep-drawer-heading{display:flex;align-items:center;gap:9px;padding:14px 14px 12px;border-bottom:1px solid var(--rep-edge)}
+html[data-finish] #root#root#root .reference-shell .rep-drawer-heading strong{font-size:15px;letter-spacing:.075em;white-space:nowrap;flex:1;min-width:0;color:var(--rep-text)!important}
+html[data-finish] #root#root#root .reference-shell .rep-drawer-heading .chrome-mark{width:30px;height:30px;filter:none}
+html[data-finish] #root#root#root .reference-shell .rep-drawer-close{width:40px;min-width:40px;padding:0!important;color:var(--rep-text)!important;flex:none}
+html[data-finish] #root#root#root .reference-shell .rep-drawer-list{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:8px 12px calc(20px + env(safe-area-inset-bottom,0px));scrollbar-width:thin}
+.rep-drawer-section{padding:0;margin:0 0 10px}
+html[data-finish] #root#root#root .reference-shell .rep-drawer-kicker{font-size:10px;letter-spacing:.12em;font-weight:600;color:var(--rep-muted)!important;padding:8px 8px 5px;margin:0}
+html[data-finish] #root#root#root .reference-shell .rep-drawer-row{box-sizing:border-box;width:100%;min-height:44px;display:grid;grid-template-columns:22px minmax(0,1fr) 15px;align-items:center;gap:12px;padding:6px 10px;text-align:left;border:1px solid transparent;border-radius:12px;background:transparent!important;box-shadow:none!important;color:var(--rep-text)!important}
+html[data-finish] #root#root#root .reference-shell .rep-drawer-row span{font-size:14px;color:inherit!important}
+html[data-finish] #root#root#root .reference-shell .rep-drawer-row[aria-current=page]{background:var(--rep-drawer-hover)!important;border-color:var(--rep-edge)}
+html[data-finish] #root#root#root .reference-shell .rep-drawer-row:active{background:var(--rep-drawer-hover)!important;transform:scale(.985)}
+html[data-finish] #root#root#root .reference-shell .prism-header{position:relative!important;top:auto!important;margin-bottom:16px!important}
+html[data-finish] #root#root#root .reference-shell .rep-prism-dock [role=tablist]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-finish] #root#root#root .reference-shell .rep-expanding-nav [role=tab]:not([aria-selected=true])>span:last-child{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+html[data-finish] #root#root#root .reference-shell .rep-expanding-nav [role=tab][aria-selected=true]>span:last-child{font-size:10px;line-height:12px}
+html[data-finish] #root#root#root .reference-shell .rep-activity-lens{position:relative;isolation:isolate;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;min-width:0;box-sizing:border-box;gap:3px;padding:4px;overflow:hidden;border-radius:999px;background:#ffffff08;border:1px solid #ffffff40;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-finish] #root#root#root .reference-shell .rep-activity-lens>button{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;width:100%;height:40px;padding:0 2px!important;border:0!important;border-radius:999px;background:transparent!important;box-shadow:none!important;color:#f4f3f6!important;white-space:nowrap;font-size:12px!important;transform:none!important;touch-action:pan-y}
+html[data-finish] #root#root#root .reference-shell .rep-activity-lens>button>svg{width:14px!important;height:14px!important;flex:none;z-index:2}
+html[data-finish] #root#root#root .reference-shell .rep-activity-name{position:relative;z-index:2;font-size:inherit!important;color:#f4f3f6!important}
+.rep-activity-highlight{position:absolute;inset:0;z-index:0;background:#ffffff19;border:1px solid #ffffff60;border-radius:999px;pointer-events:none}
+.rep-activity-lens[data-glass-moving] .rep-activity-highlight{opacity:0}
+@media(max-width:360px){html[data-finish] #root#root#root .reference-shell .rep-activity-lens>button{gap:2px;font-size:11px!important}html[data-finish] #root#root#root .reference-shell .rep-activity-lens>button>svg{width:12px!important;height:12px!important}}
+@media(prefers-reduced-motion:no-preference){.rep-stable-drawer{animation:rep-drawer-in .18s ease-out}@keyframes rep-drawer-in{from{transform:translateX(-12px);opacity:.6}to{transform:none;opacity:1}}}
