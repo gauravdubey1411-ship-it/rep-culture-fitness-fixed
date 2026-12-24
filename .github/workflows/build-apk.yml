@@ -146,15 +146,14 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            cd release
-            sha256sum -c "REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk.sha256"
-            adb install "REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk"
+            (cd release && sha256sum -c "REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk.sha256")
+            adb install "release/REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk"
             adb shell pm path com.repculture.app
             adb logcat -c
             adb shell am start -W -n com.repculture.app/.MainActivity
             sleep 8
             adb shell pidof com.repculture.app
-            adb install -r "REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk"
+            adb install -r "release/REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk"
             adb shell am start -W -n com.repculture.app/.MainActivity
             sleep 8
             adb shell pidof com.repculture.app
