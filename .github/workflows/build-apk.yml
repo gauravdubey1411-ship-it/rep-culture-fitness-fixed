@@ -124,8 +124,46 @@ jobs:
             release/*.apk.sha256
           if-no-files-found: error
 
-  publish-preview:
+  install-check:
     needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-release-${{ github.run_number }}
+          path: release
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and launch signed APK on Android 16
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            cd release
+            sha256sum -c "REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk.sha256"
+            adb install "REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk"
+            adb shell pm path com.repculture.app
+            adb logcat -c
+            adb shell am start -W -n com.repculture.app/.MainActivity
+            sleep 8
+            adb shell pidof com.repculture.app
+            adb install -r "REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk"
+            adb shell am start -W -n com.repculture.app/.MainActivity
+            sleep 8
+            adb shell pidof com.repculture.app
+            adb logcat -d -b crash > /tmp/rep-crash.log
+            cat /tmp/rep-crash.log
+            if grep -q 'Process: com.repculture.app' /tmp/rep-crash.log; then exit 1; fi
+
+  publish-preview:
+    needs: install-check
     if: github.ref == 'refs/heads/design/reference-liquid-glass' && github.event_name == 'push' && github.event.head_commit.message == 'Publish approved public redesign preview after checks'
     runs-on: ubuntu-24.04
     permissions:
