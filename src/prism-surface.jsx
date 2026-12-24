@@ -20,7 +20,7 @@ export function PrismSurface({as:Tag,className='',children,...props}){
  const c=typeof className==='string'?className:'';
  const interactive=Tag==='button'||Tag==='summary';
  // Explicit selection controls without a named material also get optical feedback.
- const eligible=!excluded.test(c)&&(interactive?(buttons.test(c)||props['aria-pressed']!==undefined||props.role==='switch'||Tag==='summary'):panels.test(c));
+ const eligible=props['data-prism-static']===undefined&&!excluded.test(c)&&(interactive?(buttons.test(c)||props['aria-pressed']!==undefined||props.role==='switch'||Tag==='summary'):panels.test(c));
  if(!eligible||props.dangerouslySetInnerHTML)return <Tag {...props} className={className}>{children}</Tag>;
  return <OpticalHost as={Tag} className={className} interactive={interactive} {...props}>{children}</OpticalHost>
 }

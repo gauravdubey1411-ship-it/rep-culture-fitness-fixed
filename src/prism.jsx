@@ -107,7 +107,7 @@ function MuscleFigure({view,activity,mode,now,muscle,select,selectView,children}
     canvas.removeEventListener('webglcontextlost',fail);
     group.children[0]?.geometry.dispose();
     group.children.forEach(m=>m.material.dispose());
-    renderer.dispose();canvas.remove();
+    renderer.dispose();renderer.forceContextLoss();canvas.remove();
    };
    buildFigure(T,group);
    canvas.style.cssText='display:block;width:100%;height:100%;touch-action:pan-y';

@@ -51,7 +51,22 @@ try{
  assert.ok(dockBox&&dockBox.width>=350&&dockBox.width<=356&&dockBox.height>=60&&dockBox.height<=66,'Compact floating capsule dimensions');
  for(const name of ['Home','Train','Run','Fuel','Progress'])assert.equal(await dock.getByRole('tab',{name,exact:true}).count(),1,'Missing dock destination '+name);
  await page.screenshot({path:'visual-evidence/03a-floating-dock.png',fullPage:false});
- console.log('Targeted smoke passed: auth gate, onboarding, five accessible navigation destinations and dock dimensions. Starting full feature regression.');
+ console.log('Targeted smoke passed: auth, onboarding and five destinations. Testing exercise library before full regression.');
+ await dock.getByRole('tab',{name:'Train',exact:true}).click();
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ const library=page.getByRole('button',{name:'Exercise library',exact:true});
+ await library.click();
+ await page.locator('.rc-studio').filter({has:library}).getByRole('button',{name:'3D',exact:true}).click();
+ await page.locator('.rc-entry button').first().click();
+ await page.locator('.rc-form canvas[data-rep-exercise-renderer]').waitFor({timeout:9000});
+ await page.locator('.rc-form canvas[data-rep-exercise-renderer]').scrollIntoViewIfNeeded();
+ assert.ok(await page.locator('.rc-form canvas[data-rep-exercise-renderer]').evaluate(c=>c.getBoundingClientRect().right<=innerWidth&&c.clientWidth>180));
+ await page.waitForTimeout(800);await page.screenshot({path:'visual-evidence/Exercise.png'});
+ await library.click();
+
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await dock.getByRole('tab',{name:'Home',exact:true}).click();
+ console.log('Targeted exercise 3D interaction passed. Starting full feature regression.');
 
  assert.equal(await page.locator('.reference-daily-hero .reference-dial').count(),1,'Missing readiness ring');
  await page.getByRole('button',{name:'Check in today'}).click();
@@ -273,15 +288,6 @@ try{
  const toggle=page.getByRole('switch',{name:'OLED dark theme'});
  const previous=await toggle.getAttribute('aria-checked');
  await toggle.click();assert.notEqual(await toggle.getAttribute('aria-checked'),previous);await toggle.click();
- const library=page.getByRole('button',{name:'Exercise library',exact:true});
- await library.click();
- await page.locator('.rc-studio').getByRole('button',{name:'3D',exact:true}).click();
- await page.locator('.rc-entry button').first().click();
- await page.locator('.rc-form canvas[data-engine]').waitFor({timeout:9000});
- await page.locator('.rc-form canvas[data-engine]').scrollIntoViewIfNeeded();
- assert.ok(await page.locator('.rc-form canvas[data-engine]').evaluate(c=>c.getBoundingClientRect().right<=innerWidth&&c.clientWidth>180));
- await page.waitForTimeout(800);await page.screenshot({path:'visual-evidence/Exercise.png'});
- await library.click();
  await page.getByRole('button',{name:'Start Timer',exact:true}).click({timeout:8000});
  await page.waitForTimeout(1100);
  await page.screenshot({path:'visual-evidence/Training.png'});

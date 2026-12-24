@@ -13,13 +13,13 @@ function Motion({id}){
  import('three').then(T=>{
  if(disposed)return
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1.3,1.3,1.22,-1.22,.1,20),renderer=new T.WebGLRenderer({antialias:true})
- renderer.setSize(720,676,false);renderer.setClearColor(0x111c29);host.current.appendChild(renderer.domElement)
+ renderer.setSize(720,676,false);renderer.setClearColor(0x111c29);renderer.domElement.dataset.repExerciseRenderer='true';host.current.appendChild(renderer.domElement)
  cam.position.set(0,1.48,5);cam.lookAt(0,1,0)
  const light=new T.DirectionalLight(0xffffff,3);light.position.set(2,4,4);scene.add(light,new T.HemisphereLight(0xeeffff,0x7687ae,1.9))
  const rig=new T.Group();scene.add(rig)
  const geo=new T.SphereGeometry(1,28,18),mats=[0xddeaf4,0x32eeaa,0x617599,0x303c56].map(color=>new T.MeshStandardMaterial({color,roughness:.46}))
  const parts=[],up=new T.Vector3(0,1,0)
- let i,t=0,prev=0,frame
+ let i,t=0,prev=0,frame,drawnYaw=NaN,drawn=false
  function limb(a,b,r,color=0,z=r){
  let m=parts[i];if(!m){m=new T.Mesh(geo,mats[color]);rig.add(m);parts.push(m)}
  i++;const diff=b.clone().sub(a);m.position.copy(a).lerp(b,.5);m.scale.set(r,diff.length()/2+r*.5,z);m.quaternion.setFromUnitVectors(up,diff.normalize())
@@ -28,8 +28,9 @@ function Motion({id}){
  const squat=id==='bb_squat',hinge=id.includes('rdl'),calf=id.includes('calf'),push=id==='pushups',bar=squat||id==='rdl'||id==='bb_curl'
  function paint(now){
  frame=requestAnimationFrame(paint);if(document.hidden)return
+ if(!c.play&&drawn&&drawnYaw===c.yaw){prev=now;return}
  if(c.play)t+=Math.min(64,now-prev)*.0019*c.rate
- prev=now;i=0;rig.rotation.y=c.yaw
+ prev=now;i=0;rig.rotation.y=c.yaw;drawnYaw=c.yaw;drawn=true
  const f=(1-cos(t))/2,shin=squat?.45*f:hinge?.14*f:0,thigh=squat?1.47*f:hinge?.6*f:0,lean=squat?.58*f:hinge?1.09*f:0,lift=calf?.1*f:0
  const base=V(0,.09+lift+.435*(cos(shin)+cos(thigh)),.435*(sin(shin)-sin(thigh)))
  const axis=h=>push?V(0,.09+(.86+h)*(.42-.28*f),-.85+(.86+h)*cos(.42-.28*f)):off(base,0,h*cos(lean),h*sin(lean))
@@ -52,7 +53,7 @@ function Motion({id}){
  if(bar){limb(V(-.83,hand.y,hand.z),V(.83,hand.y,hand.z),.021);for(const s of [-1,1]){const p=V(.68*s,hand.y,hand.z);limb(p,p,.154,2)}}
  renderer.render(scene,cam)
  }
- clean=()=>{cancelAnimationFrame(frame);geo.dispose();mats.forEach(m=>m.dispose());renderer.dispose();renderer.domElement.remove()}
+ clean=()=>{cancelAnimationFrame(frame);geo.dispose();mats.forEach(m=>m.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove()}
  paint(0)
  }).catch(()=>{if(!disposed)E(true)})
  return ()=>{disposed=true;clean?.()}
@@ -63,12 +64,12 @@ export function LibraryPanel({db,storageKey,history,ids}){
  const key=storageKey+':bookmarks'
  const [open,O]=useState(false),[query,Q]=useState(''),[filter,F]=useState('All'),[focus,A]=useState(''),[saved,S]=useState(()=>{try{const v=JSON.parse(localStorage.getItem(key));return Array.isArray(v)?v:[]}catch{return []}})
  const list=db.filter(x=>(filter==='All'||(filter==='3D'?demos:filter==='Today'?ids:saved).includes(x.id))&&(x.name+' '+x.primary+' '+x.equipment).toLowerCase().includes(query.trim().toLowerCase()))
- return <section className="glass-panel rc-studio p-4"><button aria-expanded={open} onClick={()=>O(!open)}><BookOpen size={19}/>Exercise library<ChevronDown size={18}/></button>
+ return <section className="glass-panel rc-studio p-4" data-prism-static={open?'list':undefined}><button aria-expanded={open} onClick={()=>O(!open)}><BookOpen size={19}/>Exercise library<ChevronDown size={18}/></button>
  {open&&<><input type="search" placeholder="Exercise, muscle or equipment" value={query} onChange={e=>Q(e.target.value)}/><div className="rc-segs">{['All','Today','3D','Saved'].map(v=><button key={v} aria-pressed={v===filter} onClick={()=>F(v)}>{v}</button>)}</div>
  {!list.length&&<p>No matching exercises</p>}
  {list.map(x=>{
  const n=Math.max(0,['Chest','Back','Shoulders','Biceps','Triceps','Quads','Hamstrings','Calves'].indexOf(x.primary)),marked=saved.includes(x.id),last=history.find(r=>!String(r.id).startsWith('seed_')&&r.exercises?.some(y=>y.exerciseId===x.id))
- return <div key={x.id}><div className="rc-entry"><button aria-expanded={focus===x.id} onClick={()=>A(focus===x.id?'':x.id)}><i style={{backgroundImage:'url('+(n<4?upper:lower)+')',backgroundPosition:(n%2?100:0)+'% '+(n%4>=2?100:0)+'%'}}/><span>{x.name}<small>{x.primary} · {x.repRange} reps {demos.includes(x.id)?' · 3D':''}</small></span></button><button aria-label={'Bookmark '+x.name} aria-pressed={marked} onClick={()=>{const v=marked?saved.filter(id=>id!==x.id):saved.concat(x.id);S(v);try{localStorage.setItem(key,JSON.stringify(v))}catch{}}}><Bookmark size={19} fill={marked?'currentColor':'none'}/></button></div>
+ return <div key={x.id}><div className="rc-entry"><button aria-expanded={focus===x.id} onClick={()=>A(focus===x.id?'':x.id)}><i style={{backgroundImage:'url('+(n<4?upper:lower)+')',backgroundPosition:(n%2?100:0)+'% '+(n%4>=2?100:0)+'%'}}/><span>{x.name}<small>{x.primary} · {x.repRange} reps {demos.includes(x.id)?' · 3D':''}</small></span></button><button data-prism-static="repeated-list-control" aria-label={'Bookmark '+x.name} aria-pressed={marked} onClick={()=>{const v=marked?saved.filter(id=>id!==x.id):saved.concat(x.id);S(v);try{localStorage.setItem(key,JSON.stringify(v))}catch{}}}><Bookmark size={19} fill={marked?'currentColor':'none'}/></button></div>
  {focus===x.id&&<div className="rc-studio p-2">{demos.includes(x.id)&&<Motion id={x.id}/>}<p>{x.cue}</p><small>{x.equipment} · {x.restSec}s rest {last?' · Last '+new Date(last.date).toLocaleDateString():''}</small></div>}</div>
  })}</>}</section>
 }
