@@ -15,7 +15,6 @@ html[data-finish] #root#root#root .reference-shell .rep-prism-dock{padding:0!imp
 
 /* Preserve the slide's existing pointer capture; its moving thumb is actual optical glass. */
 html[data-finish] #root#root#root .reference-shell .reference-slide-knob[data-glass-ready]{background:transparent!important;box-shadow:none!important;border-color:transparent!important;color:var(--lg-ink)!important}
-html[data-finish] #root#root#root .reference-shell .rep-prism-dock [role=tablist]{height:62px}
 
 /* Static neutral fallback for surfaces outside the live budget; never hide interactive content. */
 html[data-finish] #root#root#root .reference-shell [data-rep-prism]:not([data-glass-ready]){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -80,9 +79,7 @@ html[data-finish] #root#root#root .reference-shell .rep-prism-menu-scroll>button
 html[data-finish] #root#root#root .reference-shell .rep-dock-underlay{position:fixed;left:0;right:0;bottom:0;height:calc(86px + env(safe-area-inset-bottom,0px));background:var(--rep-base);z-index:39;pointer-events:none}
 html[data-finish] #root#root#root:has(.rep-modal-backdrop,.prism-menu-overlay) .rep-dock-underlay{display:none!important}
 html[data-finish] #root#root#root .reference-shell .rep-prism-dock{bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;z-index:40!important}
-html[data-finish] #root#root#root .reference-shell .rep-expanding-nav [role=tab]{background:transparent!important;box-shadow:none!important;border:0!important;transform:none!important}
 html[data-finish] #root#root#root .reference-shell .rep-expanding-nav [role=tab] :is(span,svg){color:var(--rep-text)!important;filter:none!important}
-html[data-finish] #root#root#root .reference-shell .rep-expanding-nav [role=tab] svg{width:24px!important;height:24px!important}
 html[data-finish] #root#root#root .reference-shell :is(.reference-dial,.reference-hero-dial,.rep-nutrition-ring){background:transparent!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html[data-finish] #root#root#root .reference-shell .reference-dial{isolation:auto!important}
 html[data-finish] #root#root#root .reference-shell .rc-preflight{--rep-text:#f4f3f6;--rep-muted:#d1d2d5;--lg-ink:#f4f3f6;--ink:#f4f3f6;color:#f4f3f6!important}
@@ -98,3 +95,22 @@ html[data-finish] #root#root#root .reference-shell .rc-preflight .reference-slid
 html[data-finish] #root#root#root .reference-shell .rc-preflight .reference-dial svg{color:#f4f3f6!important}
 html[data-finish] #root#root#root .reference-shell .rc-photo button{color:#fff!important;background:#0005!important}
 html[data-finish] #root#root#root .reference-shell .rep-run-page{padding-bottom:calc(136px + env(safe-area-inset-bottom,0px))!important}
+
+/* Official controls own their sizing, geometry, and optical layers. Plain layout surfaces never capture data. */
+html[data-finish] #root#root#root .reference-shell :is(.glass-panel,.glass-panel-strong,.prism-header,.report-card,.reference-pearl,.reference-focus,.run-sheet,.run-card,.rep-steps-panel,.rep-topic){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-finish] #root#root#root .reference-shell .prism-header{background:var(--rep-material)!important;border:1px solid var(--rep-edge)!important;box-shadow:none!important}
+html[data-finish] #root#root#root .reference-shell .prism-header .rep-header-control{width:40px;min-width:40px;padding:0!important;flex:none;color:var(--rep-text)!important;border-radius:50%;background:transparent!important;box-shadow:none!important}
+html[data-finish] #root#root#root .reference-shell .prism-header .rep-header-control svg{color:inherit!important;filter:none!important}
+html[data-finish] #root#root#root .reference-shell .prism-header .prism-brand{min-width:0;flex:1}
+html[data-finish] #root#root#root .reference-shell .rep-optical-segments{width:100%;max-width:100%;margin:8px 0;--rep-rest-fill:rgba(115,115,120,.10);background:var(--rep-material);border:1px solid var(--rep-edge);color:var(--rep-text)}
+html[data-finish] #root#root#root .reference-shell .rep-rest-lens{background:var(--rep-rest-fill,rgba(120,120,125,.12))!important;border:1px solid var(--rep-edge);box-shadow:none!important}
+html[data-finish] #root#root#root .reference-shell .rep-optical-segments :is(label,button,span,svg){color:var(--rep-text)!important}
+html[data-finish] #root#root#root .reference-shell .rc-preflight .rep-run-segments{--rep-rest-fill:rgba(255,255,255,.12);--rep-edge:rgba(255,255,255,.35);background:#ffffff09;color:#fff;min-width:0}
+html[data-finish] #root#root#root .reference-shell .rc-preflight .rep-run-segments :is(label,button,span,svg){color:#f4f3f6!important}
+.rep-native-switch-row{padding:10px 0;border-bottom:1px solid var(--rep-edge)}
+.rep-native-switch-row:last-child{border-bottom:0}
+html[data-finish] #root#root#root .reference-shell .rep-expanding-nav [data-glass-highlight]{background:rgba(128,128,134,.12)!important;border:1px solid var(--rep-edge);box-shadow:none!important}
+html[data-finish] #root#root#root .reference-shell .rep-prism-dock :is([role=tab],[role=tab] span){line-height:1.15}
+html[data-finish] #root#root#root .reference-shell .rep-menu-optical-backdrop{background:var(--rep-base);border:1px solid var(--rep-edge)}
+html[data-finish] #root#root#root .reference-shell .rep-prism-menu-scroll>button{margin:4px 0}
+html[data-finish] #root#root#root .reference-shell .reference-dial{aspect-ratio:1}

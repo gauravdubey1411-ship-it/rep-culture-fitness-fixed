@@ -1,4 +1,5 @@
 import {tone} from './tone.js';
+import {GlassTabs} from '@/components/liquid-glass/glass-tabs';
 import {GlassDial,SlideStart} from './reference-glass.jsx';
 import React, { useEffect, useRef, useState } from "react";
 import { Geolocation } from "@capacitor/geolocation";
@@ -626,9 +627,7 @@ export default function RunPanel({
          <div className="rc-ready"><div>Ready to {mode==='Walking'?'walk':mode==='Cycling'?'ride':mode==='Sprint'?'sprint':'run'},<h2>{String(name||'Athlete').split(' ')[0]}</h2><small>{week.length} / {runGoal} weekly activities</small></div>
           <GlassDial label="WEEKLY ACTIVITY" display={Math.round(week.length*100/runGoal)+'%'} max={runGoal} value={week.length}/></div>
         </div>
-         <div className="run-activity-switch run-activity-switch-inline" role="group" aria-label="Choose activity">{[
-           ["Outdoor run", "Run", Activity], ["Walking", "Walk", Footprints], ["Cycling", "Cycle", Bike],
-         ].map(([value, label, Icon]) => <button key={value} type="button" aria-pressed={mode===value} onClick={() => {r.epoch++;setMode(value);setError("");setSignal("Waiting")}}><Icon size={18}/>{label}</button>)}</div>
+         <GlassTabs aria-label="Choose activity" surface="liquid" size="lg" className="rep-optical-segments rep-run-segments" highlightClassName="rep-rest-lens" value={['Outdoor run','Walking','Cycling','Sprint'].includes(mode)?mode:null} options={[{value:'Outdoor run',label:'Run',icon:<Activity/>},{value:'Walking',label:'Walk',icon:<Footprints/>},{value:'Cycling',label:'Cycle',icon:<Bike/>},{value:'Sprint',label:'Sprint',icon:<Zap/>}]} onValueChange={value=>{if(!value||value===mode)return;r.epoch++;setMode(value);setError("");setSignal("Waiting");feedback('selection',haptics)}}/>
         <button className="rc-plan" onClick={onPlan}><i/> Training plan · {planName}<ChevronRight size={15}/></button>
         <div className="rc-streak"><div><small>WEEKLY STREAK</small><br/><b>{streak}</b> {streak===1?'week':'weeks'} in a row</div><Activity/></div>
         <div className="rc-trio"><div><Footprints/><b>{(weekDistance/1000).toFixed(2)}</b>km this week</div><div><Mountain/><b>{ascent}</b>gain · m</div><div><Zap/><b>{weekDistance?formatPace(weekDistance,movingSeconds):'—'}</b>avg pace /km</div></div>

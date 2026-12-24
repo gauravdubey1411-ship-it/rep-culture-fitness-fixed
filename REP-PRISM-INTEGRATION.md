@@ -14,3 +14,6 @@ Owner correction: original photographic artwork restored; rejected decorative to
 
 
 Build 254 screenshot regression correction: isolated neutral background under the menu and dock to avoid refracting readable app data into navigation labels; drawer uses documented clear surface/backdrop/except options. Vector gauges and dark running preflight excluded from generic rectangular optical host injection. Theme-independent white foreground in photo-backed controls; retained native handlers, activity modes and slide capture. The neutral underlays deliberately prioritize navigation legibility rather than showing live text underneath. Device screenshots and touch performance must be verified separately; not a complete visual certification.
+
+
+Production control migration: official clear liquid surface enum, bounded optical host policy, explicit official header buttons, progress period / theme / activity segments and feedback switches. Data layouts and vector gauges are not automatically optical captures; local plain fallback is explicitly not claimed as genuine glass. Activity and feedback handlers preserved. The navigation label layout follows the upstream component; selected-only labels, device tilt, all remaining specialized components and full visual equivalence still require work. No physical-device validation claimed.

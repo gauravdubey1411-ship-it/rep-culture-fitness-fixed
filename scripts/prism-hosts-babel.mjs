@@ -10,7 +10,8 @@ export default function prismHosts({types:t}){
    const o=p.node.openingElement;
    if(!t.isJSXIdentifier(o.name))return;
    const tag=o.name.name;
-   if(!['button','section','article','aside','header','div','summary','details'].includes(tag))return;
+   if(!['button','section','article','header','div'].includes(tag))return;
+   if(tag!=='button'&&!o.attributes.some(a=>t.isJSXAttribute(a)&&t.isJSXIdentifier(a.name,{name:'data-prism-optical'})))return;
    const a=o.attributes.find(a=>t.isJSXAttribute(a)&&t.isJSXIdentifier(a.name,{name:'className'}));
    // Buttons, summaries and details may have no class; runtime excludes plain/unsafe hosts.
    if(!a&&!['button','summary','details'].includes(tag))return;

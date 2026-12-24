@@ -1,4 +1,5 @@
 import {Capacitor} from '@capacitor/core';
+import {GlassTabs} from '@/components/liquid-glass/glass-tabs';
 import {GlassLayer} from '@/components/liquid-glass/glass-layer';
 import {prismOptics} from './prism-optics';
 import {LocalNotifications} from '@capacitor/local-notifications';
@@ -87,7 +88,7 @@ export function ReadinessTrend({entries,onCheck}){
 export function SlideStart({onStart,disabled=false,label='Slide to start'}){
  const [offset,setOffset]=useState(0),[drag,setDrag]=useState(false);const pointer=useRef(null);
  const reset=()=>{pointer.current=null;setOffset(0);setDrag(false)};
- return <div className="reference-slide-wrap"><button type="button" className="reference-slide-start" disabled={disabled} data-dragging={drag} aria-label={label+' (or press Enter)'} onClick={e=>{if(e.detail===0&&!disabled)onStart()}} onPointerDown={e=>{if(disabled||!e.isPrimary||e.button!==0)return;const rect=e.currentTarget.getBoundingClientRect();if(e.clientX-rect.left>76)return;pointer.current={id:e.pointerId,x:e.clientX,max:Math.max(1,rect.width-66)};e.currentTarget.setPointerCapture(e.pointerId);setDrag(true)}} onPointerMove={e=>{const p=pointer.current;if(p?.id===e.pointerId)setOffset(Math.max(0,Math.min(p.max,e.clientX-p.x)))}} onPointerUp={e=>{const p=pointer.current;if(p?.id!==e.pointerId)return;const complete=e.clientX-p.x>=p.max*.85;reset();if(complete&&!disabled)onStart()}} onPointerCancel={reset} onLostPointerCapture={reset}><span className="reference-slide-track"><span className="reference-slide-knob" data-glass-host="" data-rep-prism="control" style={{transform:'translateX('+offset+'px)'}}><GlassLayer surface="clear" material="clear" backdrop=".reference-slide-start" tint={.22} blur={0} swell={false} pull={false} live={false} optics={prismOptics}/><Play size={19} fill="currentColor"/></span></span><span className="reference-slide-label" style={{opacity:drag?.35:1}}>{label}</span><ChevronsRight size={17} style={{marginRight:12}}/></button><button type="button" className="reference-start-alternative" disabled={disabled} onClick={onStart}>Start without sliding</button></div>
+ return <div className="reference-slide-wrap"><button type="button" className="reference-slide-start" disabled={disabled} data-dragging={drag} aria-label={label+' (or press Enter)'} onClick={e=>{if(e.detail===0&&!disabled)onStart()}} onPointerDown={e=>{if(disabled||!e.isPrimary||e.button!==0)return;const rect=e.currentTarget.getBoundingClientRect();if(e.clientX-rect.left>76)return;pointer.current={id:e.pointerId,x:e.clientX,max:Math.max(1,rect.width-66)};e.currentTarget.setPointerCapture(e.pointerId);setDrag(true)}} onPointerMove={e=>{const p=pointer.current;if(p?.id===e.pointerId)setOffset(Math.max(0,Math.min(p.max,e.clientX-p.x)))}} onPointerUp={e=>{const p=pointer.current;if(p?.id!==e.pointerId)return;const complete=e.clientX-p.x>=p.max*.85;reset();if(complete&&!disabled)onStart()}} onPointerCancel={reset} onLostPointerCapture={reset}><span className="reference-slide-track"><span className="reference-slide-knob" data-glass-host="" data-rep-prism="control" style={{transform:'translateX('+offset+'px)'}}><GlassLayer surface="liquid" material="clear" backdrop=".reference-slide-start" tint={.22} blur={0} swell={false} pull={false} live={false} optics={prismOptics}/><Play size={19} fill="currentColor"/></span></span><span className="reference-slide-label" style={{opacity:drag?.35:1}}>{label}</span><ChevronsRight size={17} style={{marginRight:12}}/></button><button type="button" className="reference-start-alternative" disabled={disabled} onClick={onStart}>Start without sliding</button></div>
 }
 
 function WaterSettings({goal,onGoal,onTick}){
@@ -172,7 +173,7 @@ export function PeriodReview({coach,check,history=[],entries={},hydration={},mea
  const label=range===7?'week':range===30?'month':'year';
  return <section className="pearl-report">
  <h2>Your {label}</h2><p>{first} – {date} · {range} days</p>
- <div className="rep-range">{[[7,'Week'],[30,'Month'],[365,'Year']].map(([v,l])=><button key={v} aria-pressed={range===v} onClick={()=>{setInspect(null);setRange(v)}}>{l}</button>)}</div>
+ <GlassTabs aria-label="Progress period" surface="liquid" size="lg" className="rep-optical-segments" highlightClassName="rep-rest-lens" value={String(range)} options={[{value:'7',label:'Week'},{value:'30',label:'Month'},{value:'365',label:'Year'}]} onValueChange={v=>{setInspect(null);setRange(Number(v))}}/>
  <div className="report-card"><button onClick={check} style={{float:'right'}}>Check in ↗</button><small>Avg readiness</small><h2>{avg??'—'}</h2>
  {delta!==null&&<small>{delta>0?'+':''}{delta} vs previous {label}</small>}
  <div className="rep-histogram" data-empty={!scores.length}>{buckets.map((b,i)=>{
