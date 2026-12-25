@@ -667,7 +667,9 @@ export const EXPANDED_EXERCISES = [
     "id": "repv_028",
     "name": "Dumbbell pullover",
     "primary": "Back",
-    "secondary": [],
+    "secondary": [
+      "Chest"
+    ],
     "equipment": "Dumbbells",
     "requiredEquipment": [
       "Dumbbells",
@@ -1535,9 +1537,8 @@ export const EXPANDED_EXERCISES = [
     "secondary": [
       "Forearms"
     ],
-    "equipment": "Barbell",
+    "equipment": "EZ bar",
     "requiredEquipment": [
-      "Barbell",
       "EZ bar"
     ],
     "tier": "isolation",
@@ -1628,9 +1629,8 @@ export const EXPANDED_EXERCISES = [
     "secondary": [
       "Forearms"
     ],
-    "equipment": "Barbell",
+    "equipment": "EZ bar",
     "requiredEquipment": [
-      "Barbell",
       "EZ bar"
     ],
     "tier": "isolation",
@@ -2115,7 +2115,8 @@ export const EXPANDED_EXERCISES = [
     "secondary": [],
     "equipment": "Wrist roller",
     "requiredEquipment": [
-      "Wrist roller"
+      "Wrist roller",
+      "Weight plates"
     ],
     "tier": "isolation",
     "swapGroup": "wrist_flex",
@@ -2154,7 +2155,10 @@ export const EXPANDED_EXERCISES = [
     "id": "repv_093",
     "name": "Farmer carry",
     "primary": "Forearms",
-    "secondary": [],
+    "secondary": [
+      "Back",
+      "Abs"
+    ],
     "equipment": "Dumbbells",
     "requiredEquipment": [
       "Dumbbells"
@@ -2986,7 +2990,7 @@ export const EXPANDED_EXERCISES = [
     "reviewRequired": true,
     "demoAvailable": false,
     "cue": "Control hip movement without rocking the torso.",
-    "position": "Varies",
+    "position": "Lying",
     "unilateral": false
   },
   {
@@ -3208,8 +3212,9 @@ export const EXPANDED_EXERCISES = [
     "name": "Ab wheel rollout",
     "primary": "Abs",
     "secondary": [],
-    "equipment": "Ab wheel",
+    "equipment": "Bodyweight",
     "requiredEquipment": [
+      "Bodyweight",
       "Ab wheel"
     ],
     "tier": "isolation",
@@ -3337,7 +3342,9 @@ export const EXPANDED_EXERCISES = [
     "id": "repv_146",
     "name": "Suitcase carry",
     "primary": "Abs",
-    "secondary": [],
+    "secondary": [
+      "Forearms"
+    ],
     "equipment": "Dumbbells",
     "requiredEquipment": [
       "Dumbbells"
@@ -3359,9 +3366,9 @@ export const EXPANDED_EXERCISES = [
     "name": "Weighted sit-up",
     "primary": "Abs",
     "secondary": [],
-    "equipment": "Barbell",
+    "equipment": "Weight plates",
     "requiredEquipment": [
-      "Barbell"
+      "Weight plates"
     ],
     "tier": "isolation",
     "swapGroup": "abs",
