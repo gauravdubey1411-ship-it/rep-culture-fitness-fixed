@@ -62,23 +62,26 @@ function motionSpec(ex){
  // Triceps catalog entries that are presses, not elbow pushdowns.
  if(is(/close.grip.*bench press|tate press/)){kind='chestpress';position='bench';variant='narrow'}
  if(is(/leg press calf/)){kind='calfpress';position='recline'}
- return {kind,position,variant,animated:kind!=='still',bar:/barbell|ez bar|smith/i.test(eq),db:/dumbbell/i.test(eq),cable:/cable/i.test(eq),band:/resistance band/i.test(eq),machine:/machines/i.test(eq),plate:/weight plates/i.test(eq),kettle:/kettlebell/i.test(eq),single:!!ex.unilateral||is(/single.arm|single.leg|suitcase|concentration|meadows/),alternate:is(/alternating|walking|bird dog|dead bug/),frontSquat:is(/front squat|goblet/),wide:is(/wide.grip/),neutral:is(/neutral|hammer/),primary:ex.primary,name:n}
+ return {kind,position,variant,animated:kind!=='still',bar:/barbell|ez bar|smith/i.test(eq),db:/dumbbell/i.test(eq),cable:/cable/i.test(eq),band:/resistance band/i.test(eq),machine:/machine/i.test(eq),plate:/weight plates/i.test(eq),kettle:/kettlebell/i.test(eq),single:!!ex.unilateral||is(/single.arm|single.leg|suitcase|concentration|meadows/),alternate:is(/alternating|walking|bird dog|dead bug/),frontSquat:is(/front squat|goblet/),wide:is(/wide.grip/),neutral:is(/neutral|hammer/),primary:ex.primary,name:n}
 }
 function Motion({exercise}){
- const host=useRef(),ctrl=useRef({play:!matchMedia('(prefers-reduced-motion: reduce)').matches,rate:1,yaw:.62})
- const [error,E]=useState(false),[,update]=useState(0)
+ const host=useRef(),ctrl=useRef({play:!matchMedia('(prefers-reduced-motion: reduce)').matches,rate:1,yaw:-.72})
+ const [error,E]=useState(false),[loading,L]=useState(true),[,update]=useState(0)
  const c=ctrl.current, spec=motionSpec(exercise)
  useEffect(()=>{
  let disposed=false,clean
- E(false)
- import('three').then(T=>{
+ E(false);L(true)
+ Promise.all([import('three'),import('./rep-exercise-human.js')]).then(async ([T,{buildExerciseHuman}])=>{
  if(disposed||!host.current)return
+ const rig=new T.Group(),human=await buildExerciseHuman(T,rig)
+ if(disposed||!host.current){human.dispose();return}
+ clean=()=>human.dispose()
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1.18,1.18,1.12,-1.12,.1,20),renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'})
  const dark=document.documentElement.dataset.finish==='oled'
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(600,566,false);renderer.setClearColor(dark?0x131619:0xe8e7eb)
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.16
  renderer.domElement.dataset.repExerciseRenderer='true';host.current.appendChild(renderer.domElement)
- const rig=new T.Group();scene.add(rig)
+ scene.add(rig)
  scene.add(new T.HemisphereLight(0xffffff,0x77747a,2.0))
  for(const [x,y,z,intensity] of [[3,5,4,3],[-3,2,1,1.6],[1,3,-4,2.5]]){const l=new T.DirectionalLight(0xffffff,intensity);l.position.set(x,y,z);scene.add(l)}
  const materials={
@@ -92,41 +95,11 @@ function Motion({exercise}){
  }
  const geometries=new Set(),parts=new Map(),V=(...a)=>new T.Vector3(...a),up=V(0,1,0)
  const addGeo=g=>{geometries.add(g);return g}
- // Contoured sections: cross-section radius varies along the length, creating
- // shoulder/forearm/thigh taper rather than a collection of spherical limbs.
- function sculpt(rings,segments=40){
-  const pos=[],idx=[]
-  for(let j=0;j<rings.length;j++){
-   const [y,rx,rz,front=0]=rings[j]
-   for(let k=0;k<=segments;k++){
-    const a=2*Math.PI*k/segments
-    pos.push(rx*Math.cos(a),y,rz*Math.sin(a)+front)
-   }
-  }
-  for(let j=0;j<rings.length-1;j++)for(let k=0;k<segments;k++){
-   const a=j*(segments+1)+k,b=a+segments+1
-   idx.push(a,b,a+1,a+1,b,b+1)
-  }
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return addGeo(g)
- }
- const torso=sculpt([[0,.04,.04],[.035,.135,.105],[.14,.145,.105],[.28,.163,.113],[.43,.205,.133],[.60,.235,.14],[.76,.233,.129],[.88,.178,.105],[.97,.075,.066],[1,.02,.02]])
- const pelvis=sculpt([[0,.025,.03],[.12,.145,.11],[.38,.169,.122],[.72,.162,.119],[1,.132,.098]])
- const upperArm=sculpt([[0,.028,.029],[.06,.061,.065],[.23,.083,.078],[.42,.078,.073],[.63,.065,.061],[.84,.052,.052],[1,.042,.042]])
- const forearm=sculpt([[0,.039,.042],[.14,.063,.061],[.32,.062,.055],[.55,.049,.046],[.85,.034,.031],[1,.031,.029]])
- const thigh=sculpt([[0,.045,.048],[.12,.094,.102],[.30,.119,.115],[.51,.112,.106],[.70,.087,.08],[.89,.062,.064],[1,.047,.051]])
- const calf=sculpt([[0,.036,.034],[.13,.069,.074],[.35,.084,.086],[.59,.065,.066],[.84,.042,.045],[1,.032,.032]])
- const neck=sculpt([[0,.061,.055],[.3,.068,.063],[.7,.057,.053],[1,.052,.052]])
- const head=sculpt([[0,.024,.038,.012],[.1,.057,.06,.015],[.23,.079,.075,.008],[.42,.09,.086],[.65,.092,.089],[.84,.08,.078],[.96,.043,.046],[1,.002,.002]])
- const ellipsoid=addGeo(new T.SphereGeometry(1,32,24))
  const cylinder=addGeo(new T.CylinderGeometry(1,1,1,24))
  const box=addGeo(new T.BoxGeometry(1,1,1))
  const floor=new T.Mesh(addGeo(new T.CircleGeometry(1.55,80)),new T.MeshStandardMaterial({color:dark?0x202327:0xd8d7da,roughness:1}))
  materials.floor=floor.material;floor.rotation.x=-Math.PI/2;floor.position.y=-.016;scene.add(floor)
  function mesh(key,geometry,mat){let m=parts.get(key);if(!m){m=new T.Mesh(geometry,materials[mat]);rig.add(m);parts.set(key,m)}m.visible=true;return m}
- function segment(key,g,a,b,mat='skin',w=1,d=1){
-  const m=mesh(key,g,mat),v=b.clone().sub(a);m.position.copy(a);m.quaternion.setFromUnitVectors(up,v.clone().normalize());m.scale.set(w,Math.max(.001,v.length()),d);return m
- }
- function oval(key,p,scale,mat='skin',q){const m=mesh(key,ellipsoid,mat);m.position.copy(p);m.scale.set(...scale);m.quaternion.copy(q||new T.Quaternion());return m}
  function rod(key,a,b,r,mat='metal'){const m=mesh(key,cylinder,mat),v=b.clone().sub(a);m.position.copy(a).lerp(b,.5);m.quaternion.setFromUnitVectors(up,v.clone().normalize());m.scale.set(r,v.length(),r);return m}
  function block(key,p,scale,mat='cloth'){const m=mesh(key,box,mat);m.position.copy(p);m.scale.set(...scale);m.quaternion.identity();return m}
  const off=(p,...d)=>p.clone().add(V(...d)),{sin,cos,PI}=Math
@@ -168,25 +141,7 @@ function Motion({exercise}){
  function joint(a,b,l1,l2,pole){const axis=b.clone().sub(a);let d=Math.max(.001,axis.length());axis.normalize();const length=Math.min(l1+l2-.002,Math.max(Math.abs(l1-l2)+.002,d));if(Math.abs(length-d)>.001)b.copy(a).addScaledVector(axis,length);d=length;const x=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-x*x));const bend=pole.clone().addScaledVector(axis,-pole.dot(axis));if(bend.lengthSq()<.0001)bend.copy(X).addScaledVector(axis,-X.dot(axis));return a.clone().addScaledVector(axis,x).addScaledVector(bend.normalize(),h)}
  
  const q=new T.Quaternion().setFromUnitVectors(up,Y)
- const H=at(0,.62),headTop=at(0,.82)
- segment('pelvis',pelvis,at(0,-.115),at(0,.11),'cloth')
- segment('torso',torso,at(0,.025),at(0,.54))
- segment('neck',neck,at(0,.49),at(0,.65))
- segment('head',head,at(0,.61),headTop)
- oval('hair',at(0,.787,-.012),[.087,.044,.079],'hair',q)
- // Restrained sculpted chest, abdominal and back detail; no toy seams.
- for(const side of [-1,1]){
- const key=String(side)
- oval('pec'+key,at(side*.109,.406,.105),[.119,.083,.049],'muscle',q)
- oval('trap'+key,at(side*.073,.491,-.077),[.09,.067,.042],'muscle',q)
- oval('lat'+key,at(side*.126,.285,-.073),[.073,.145,.049],'muscle',q)
- for(let j=0;j<3;j++)oval('abs'+key+j,at(side*.044,.15+j*.067,.095),[.042,.036,.022],'muscle',q)
- oval('ear'+key,at(side*.085,.706,.002),[.017,.026,.018],'skin',q)
- oval('eye'+key,at(side*.034,.733,.078),[.015,.005,.005],'detail',q)
- oval('brow'+key,at(side*.034,.745,.078),[.021,.005,.005],'hair',q)
- }
- oval('nose',at(0,.709,.088),[.014,.023,.019],'skin',q)
- oval('mouth',at(0,.675,.076),[.023,.004,.005],'detail',q)
+ human.body(base,X,Y,Z)
  let hands=[]
  for(const side of [-1,1]){
  const key=String(side),phase=spec.single&&side===-1?0:spec.alternate&&side===-1?1-f:f
@@ -211,12 +166,6 @@ function Motion({exercise}){
  else if(k==='abduct'||k==='adduct'){const a=k==='abduct'?.65*phase:.27-.47*phase;knee=off(hip,side*.44*sin(a),-.44*cos(a),0);ankle=off(knee,side*.44*sin(a),-.44*cos(a),0)}
  else if(k==='hinge'&&v==='single'&&side===-1){knee=off(hip,0,-.44*cos(f*1.2),-.44*sin(f*1.2));ankle=off(knee,0,-.44*cos(f*1.2),-.44*sin(f*1.2))}
  else{knee=off(hip,side*.025,-.44*cos(thighAngle),.44*sin(thighAngle));ankle=off(knee,0,-.44*cos(shin),-.44*sin(shin))}
- segment('short'+key,thigh,hip,hip.clone().lerp(knee,.39),'cloth',1.02,1.02)
- segment('thigh'+key,thigh,hip.clone().lerp(knee,.24),knee,'skin',.98,.98)
- oval('knee'+key,knee,[.055,.059,.057])
- segment('calf'+key,calf,knee,ankle)
- oval('ankle'+key,ankle,[.035,.045,.037])
- oval('foot'+key,off(ankle,0,-.041+(k==='tibialis'?.03*f:0),.055),[.053,.047,.112],'rubber')
  const shoulder=at(side*.205,.48,0)
  let elbow=off(shoulder,side*.037,-.30,.015),wrist=off(elbow,0,-.29,.012)
  if(push||k==='plank'||k==='rollout'||quadruped){const width=v==='narrow'?.13:.24,y=v==='incline'?.27:.06;wrist=V(side*width,y,shoulder.z+.09+(k==='rollout'?.30*f:0));if(k==='bird'&&side===-1)wrist=off(shoulder,0,-.59*cos(phase*1.52),.59*sin(phase*1.52));elbow=joint(shoulder,wrist,.30,.29,V(side*.7,-.2,-1))}
@@ -245,14 +194,14 @@ function Motion({exercise}){
  else if((squat&&spec.bar)||v==='goodmorning'){elbow=off(shoulder,side*.13,-.21,-.12);wrist=off(shoulder,side*.18,.04,spec.frontSquat?.11:-.11)}
  else if(squat&&spec.frontSquat){wrist=at(side*.065,.35,.23);elbow=joint(shoulder,wrist,.30,.29,V(side,-.5,0))}
  else if(k==='bridge'||k==='hambridge'||k==='clamshell'){wrist=off(shoulder,side*.15,-.08,.48);elbow=joint(shoulder,wrist,.30,.29,V(side,0,0))}
- oval('deltoid'+key,shoulder,[.084,.087,.084],'muscle',q)
- segment('upperArm'+key,upperArm,shoulder,elbow)
- oval('elbow'+key,elbow,[.047,.049,.049])
- segment('forearm'+key,forearm,elbow,wrist)
+ if(k==='legcurl'&&p==='standing'&&spec.machine){
+  wrist=V(side*.235,1.20,.37);elbow=joint(shoulder,wrist,.30,.29,V(side,-1,0))
+ }
+ human.limb(side,hip,knee,ankle,shoulder,elbow,wrist,low||bench||kneeling||k==='legcurl'||k==='legextend'||k==='calf')
  const handDir=wrist.clone().sub(elbow).normalize(),hand=wrist.clone().addScaledVector(handDir,.044)
- const hq=new T.Quaternion().setFromUnitVectors(up,handDir);if(k==='wrist')hq.multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),(v==='reverse'?-1:1)*.60*(2*phase-1)));if(k==='rotation'||(k==='curl'&&v==='reverse'))hq.multiply(new T.Quaternion().setFromAxisAngle(up,Math.PI*phase));
- oval('hand'+key,hand,[.039,.066,.027],'skin',hq)
- oval('thumb'+key,off(hand,-side*.032,.004,.012),[.015,.034,.016],'skin',hq)
+ if(k==='legcurl'&&p==='standing'&&spec.machine){
+  if(side===1){const center=ankle.clone().lerp(knee,.16);rod('legcurl-roller',off(center,-.105,0,-.045),off(center,.105,0,-.045),.055,'rubber');rod('legcurl-arm',V(.39,knee.y,knee.z),off(center,.17,0,-.045),.024)}
+ }
  hands.push(hand)
  if((spec.db||spec.kettle)&&spec.animated&&!push&&(!spec.single||side===1)){
  const a=off(hand,-.10,0,0),b=off(hand,.10,0,0)
@@ -269,6 +218,7 @@ function Motion({exercise}){
  if(seated||bench&&p!=='floor'){block('seat',V(0,.43,-.02),[.47,.075,.42]);block('seatleg',V(0,.205,-.02),[.09,.41,.09],'metal');if(bench){const pad=block('backpad',at(0,.29,-.17),[.42,.75,.08]);pad.quaternion.copy(q)}}
  if(k==='hang'||k==='kneeraise'||k==='inverted'){const height=k==='inverted'?.92:1.76,z=k==='inverted'?.39:.10;rod('pullbar',V(-.60,height,z),V(.60,height,z),.024);for(const d of [-1,1])rod('pullpost'+d,V(d*.64,0,z),V(d*.64,height,z),.028)}
  if(k==='dip'){for(const d of [-1,1]){rod('diprail'+d,V(d*.28,.91,-.35),V(d*.28,.91,.43),.024);rod('dipstand'+d,V(d*.28,0,-.28),V(d*.28,.91,-.28),.028)}}
+ if(k==='legcurl'&&p==='standing'&&spec.machine){for(const d of [-1,1]){rod('curl-stand'+d,V(d*.40,0,.33),V(d*.40,1.37,.33),.026);rod('curl-grip'+d,V(d*.40,1.20,.37),V(d*.19,1.20,.37),.022)}block('curl-platform',V(0,.025,.06),[.85,.05,.72],'metal');block('curl-thigh-pad',V(.13,.66,.16),[.22,.30,.12],'cloth')}
  if(k==='step'||(push&&v==='incline')||(push&&v==='decline'))block('step',V(0,.13,k==='step'?.30:v==='decline'?-1.0:.48),[.55,.26,.42])
  if(k==='legpress'||k==='calfpress')block('footplate',V(0,1.0,.52+.22*f),[.60,.48,.06],'metal')
  if(k==='rollout'){const h=hands[0].clone().lerp(hands[1],.5);rod('wheel',off(h,-.035,0,0),off(h,.035,0,0),.10,'rubber');rod('wheelrod',off(h,-.23,0,0),off(h,.23,0,0),.018)}
@@ -279,12 +229,12 @@ function Motion({exercise}){
  
  renderer.render(scene,cam)
  }
- clean=()=>{cancelAnimationFrame(frame);io?.disconnect();geometries.forEach(g=>g.dispose());Object.values(materials).forEach(m=>m.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove()}
- paint(0)
- }).catch(()=>{if(!disposed)E(true)})
+ clean=()=>{cancelAnimationFrame(frame);io?.disconnect();human.dispose();geometries.forEach(g=>g.dispose());Object.values(materials).forEach(m=>m.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove()}
+ paint(0);L(false)
+ }).catch(()=>{clean?.();clean=undefined;if(!disposed){E(true);L(false)}})
  return ()=>{disposed=true;clean?.()}
  },[exercise.id])
- return error?<p>3D unavailable on this device.</p>:<><div className="rc-form" ref={host} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);c.x=e.clientX}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)){c.yaw+=(e.clientX-c.x)*.014;c.x=e.clientX}}}/>{spec.animated&&<div className="rc-segs"><button onClick={()=>{c.play=!c.play;update(x=>x+1)}}>{c.play?'Pause':'Play'}</button><button onClick={()=>{c.rate=c.rate===1?.5:1;update(x=>x+1)}}>{c.rate}× speed</button></div>}<small>{spec.animated?'3D exercise illustration · technique not independently verified':'Personal movement · animation unavailable'} · Drag to rotate</small></>
+ return error?<p>3D unavailable on this device.</p>:<><div className="rc-form" ref={host} aria-label="Interactive sculpted human exercise model" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);c.x=e.clientX}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)){c.yaw+=(e.clientX-c.x)*.014;c.x=e.clientX}}}/>{loading&&<p role="status">Loading human model…</p>}{!loading&&spec.animated&&<div className="rc-segs"><button onClick={()=>{c.play=!c.play;update(x=>x+1)}}>{c.play?'Pause':'Play'}</button><button onClick={()=>{c.rate=c.rate===1?.5:1;update(x=>x+1)}}>{c.rate}× speed</button></div>}<small>{spec.animated?'Sculpted 3D human · motion and form provisional':'Personal movement · animation unavailable'} · Drag to rotate</small></>
 }
 export function LibraryPanel({db,storageKey,history,ids,onCreate,onEdit}){
  const key=storageKey+':bookmarks'
