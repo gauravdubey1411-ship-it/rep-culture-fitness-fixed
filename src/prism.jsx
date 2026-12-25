@@ -76,116 +76,103 @@ const muscles=['Chest','Back','Shoulders','Biceps','Triceps','Quads','Hamstrings
 export function BodyLab({initialMode="load",profile,logs,onSave,history=[],db={},onTick}){const [draft,D]=useState({weight:'',waist:'',chest:'',arm:''}),[view,V]=useState('front'),[muscle,M]=useState('Chest'),[mode,Mode]=useState(initialMode);const [editing,edit]=useState(null);const now=Date.now(),activity=muscleActivity(history,db,now),selected=activity[muscle],ranked=Object.entries(activity).filter(([,v])=>v.sets>0).sort((a,b)=>b[1].sets-a[1].sets);const select=n=>{M(n);onTick?.()};return <div className="prism-body reference-body"><p className="prism-kicker">BODY / PERFORMANCE</p><h2>Your <em>body.</em></h2><div className="reference-body-tabs">{[['load','Load'],['recovery','Recovery'],['measurements','Measurements']].map(([id,label])=><button key={id} aria-pressed={mode===id} onClick={()=>{Mode(id);onTick?.()}}>{label}</button>)}</div>{mode!=='measurements'&&<section className="glass-panel p-4 rounded-[28px]"><MuscleFigure view={view} selectView={v=>{V(v);onTick?.()}} activity={activity} mode={mode} now={now} muscle={muscle} select={select}><div className="prism-body-map"><svg viewBox="0 0 200 290" role="img" aria-label="Illustrative muscle diagram, not a scan"><g stroke="#aeb5c0" strokeWidth="1.5"><ellipse cx="100" cy="29" rx="23" ry="25" fill="#363b44"/><path d="M80 54L57 72 43 132 36 171 49 175 72 112 70 157 57 218 54 274 79 274 100 199 121 274 146 274 143 218 130 157 128 112 151 175 164 171 157 132 143 72 120 54Z" fill="#272b33"/>{(view!=='back'?[['Chest','M72 77Q100 66 128 77L125 105H75Z'],['Abs','M83 108H117L116 151H84Z'],['Quads','M75 161L98 191 82 233H64Z M125 161L102 191 118 233H136Z'],['Biceps','M54 89L68 92 54 135 44 132Z M146 89L132 92 146 135 156 132Z']]:[['Back','M72 78L100 70 128 78 120 137H80Z'],['Triceps','M54 89L68 92 54 135 44 132Z M146 89L132 92 146 135 156 132Z'],['Glutes','M72 144H128L124 178H76Z'],['Hamstrings','M76 181L97 192 83 233H64Z M124 181L103 192 117 233H136Z']]).concat([['Shoulders','M57 72L73 68 78 88 58 91Z M143 72L127 68 122 88 142 91Z'],['Calves','M63 236H81L76 268H58Z M137 236H119L124 268H142Z']]).map(([n,d])=><path key={n} d={d} fill={muscleColor(activity[n],mode,now)} stroke={muscle===n?'#fff':'#aeb5c0'} strokeWidth={muscle===n?2.8:1.2} onClick={()=>select(n)}/>)}</g></svg></div></MuscleFigure><p className="prism-kicker mt-3">SELECTED: {muscle}</p><div className="prism-muscles">{muscles.map(m=><button className={m===muscle?'btn-accent':'glass-soft'} key={m} aria-pressed={m===muscle} onClick={()=>{select(m);V(["Back","Hamstrings","Glutes","Triceps","Calves"].includes(m)?"back":"front")}}>{m}</button>)}</div><div className="reference-muscle-details"><h3>{muscle}</h3><p>{(selected?.sets||0).toFixed(1)} weighted sets in the last 7 days</p><p>{muscleActivity(history,db,now-604800000)[muscle]?.sets||0} in the previous 7 days</p><p>{(selected?.volume||0).toLocaleString(undefined,{maximumFractionDigits:1})} kg attributed volume · 7 days</p><p>{selected?.last==null?'No recorded training for this muscle':Math.floor((now-selected.last)/3600000)+' hours since last recorded session'}</p></div><small>{mode==='recovery'?'Time since training only: red under 24 h, amber 24–48 h, green 48+ h. This is not a measured recovery or readiness score.':'Weighted completed sets: gray none, green under 6, amber 6–11.5, coral 12+. Secondary muscles count as half a set.'}</small>{mode==='load'&&<div className="reference-muscle-list"><h3>Most worked · last 7 days</h3>{ranked.length?ranked.map(([m,v])=><button key={m} onClick={()=>select(m)}><span>{m}</span><strong>{v.sets.toFixed(1)} sets</strong></button>):<p>No completed workouts in this period.</p>}</div>}</section>}{mode==='measurements'&&<section className="glass-panel p-4 rounded-[24px] mt-3"><h3>Measurement log</h3><p className="text-xs">Profile baseline: {profile.heightCm} cm · {profile.bodyWeightKg} kg</p><form onSubmit={e=>{e.preventDefault();let values=Object.fromEntries(Object.entries(draft).filter(([k,v])=>v!==''&&Number(v)>0&&Number.isFinite(Number(v))).map(([k,v])=>[k,Number(v)]));if(!Object.keys(values).length)return;onSave({id:editing?.id??Date.now().toString(),date:editing?.date??key(new Date()),...values});edit(null);D({weight:'',waist:'',chest:'',arm:''})}}>{[['weight','Weight (kg)'],['waist','Waist (cm)'],['chest','Chest (cm)'],['arm','Arm (cm)']].map(([k,l])=><label className="prism-field" key={k}>{l}<input type="number" min=".1" step=".1" value={draft[k]} onChange={e=>D(p=>({...p,[k]:e.target.value}))}/></label>)}<button className="btn-accent prism-wide">{editing?"Update "+editing.date:"Save measurements"}</button>{editing&&<button type="button" className="prism-wide glass-soft" onClick={()=>{edit(null);D({weight:"",waist:"",chest:"",arm:""})}}>Cancel edit</button>}</form>{logs.map(l=><div className="glass-soft p-3 rounded-xl mt-2" key={l.id}><strong>{l.date}</strong><button type="button" className="glass-soft ml-3 px-4 py-3" onClick={e=>{edit(l);D({weight:l.weight??"",waist:l.waist??"",chest:l.chest??"",arm:l.arm??""});e.currentTarget.closest("section")?.querySelector("form input")?.focus()}}>Edit</button><p className="text-xs">{Object.entries(l).filter(([k])=>!['date','id'].includes(k)).map(([k,v])=>k+': '+v+(k==='weight'?' kg':' cm')).join(' · ')}</p></div>)}</section>}</div>}
 export function SplitEditor({split,exercises,onSave}){const [draft,D]=useState(()=>JSON.parse(JSON.stringify(split))),[error,E]=useState('');const update=(i,fn)=>D(p=>({...p,days:p.days.map((d,j)=>i===j?fn(d):d)}));const move=(arr,i,n)=>{let a=[...arr];if(i+n>=0&&i+n<a.length)[a[i],a[i+n]]=[a[i+n],a[i]];return a};const id=()=>globalThis.crypto.randomUUID?.()||Math.random().toString(36).slice(2);return <div className="prism-studio"><label>Split name<input className="glass-soft p-3 rounded-xl" value={draft.name} onChange={e=>D(p=>({...p,name:e.target.value}))}/></label>{draft.days.map((day,i)=><details className="glass-soft p-3 rounded-xl" key={day.id}><summary>{i+1}. {day.name} · {day.items.length} exercises</summary><label>Day name<input className="glass-soft p-2" value={day.name} onChange={e=>update(i,d=>({...d,name:e.target.value}))}/></label><div className="prism-line"><button onClick={()=>D(p=>({...p,days:move(p.days,i,-1)}))}>↑</button><button onClick={()=>D(p=>({...p,days:move(p.days,i,1)}))}>↓</button><button disabled={draft.days.length===1} onClick={()=>D(p=>({...p,days:p.days.filter((_,j)=>i!==j)}))}>Remove day</button></div>{day.items.map((item,j)=><div className="glass-panel rounded-xl p-3 mt-2" key={item.id}><strong>{exercises.find(e=>e.id===item.exerciseId)?.name}</strong>{[['sets','Sets'],['repRange','Reps'],['restSec','Rest (sec)']].map(([k,l])=><label key={k}>{l}<input className="glass-soft p-2" type={k==='repRange'?'text':'number'} min="1" value={item[k]} onChange={e=>update(i,d=>({...d,items:d.items.map((x,t)=>t===j?{...x,[k]:k==='repRange'?e.target.value:Number(e.target.value)}:x)}))}/></label>)}<div className="prism-line"><button onClick={()=>update(i,d=>({...d,items:move(d.items,j,-1)}))}>↑</button><button onClick={()=>update(i,d=>({...d,items:move(d.items,j,1)}))}>↓</button><button onClick={()=>update(i,d=>({...d,items:d.items.filter((_,t)=>t!==j)}))}>Remove</button></div></div>)}<label>Add exercise<select value="" onChange={e=>{let ex=exercises.find(x=>x.id===e.target.value);if(ex)update(i,d=>({...d,items:[...d.items,{id:id(),exerciseId:ex.id,sets:ex.defaultSets,repRange:ex.repRange,restSec:ex.restSec}]}))}}><option value="">Choose exercise</option>{exercises.map(e=><option key={e.id} value={e.id}>{e.name}</option>)}</select></label></details>)}<button className="glass-soft prism-wide" disabled={draft.days.length>=7} onClick={()=>D(p=>({...p,days:[...p.days,{id:id(),name:'New day',focus:'Custom',items:[]}]}))}>+ Add training day</button>{error&&<p role="alert">{error}</p>}<button className="btn-accent prism-wide" onClick={()=>{if(!draft.name.trim()||draft.days.some(d=>!d.name.trim()||!d.items.length||d.items.some(x=>!Number.isInteger(x.sets)||x.sets<1||x.sets>20||!x.repRange.trim()||x.restSec<1||x.restSec>1800))){E('Each day needs a name, exercises and valid sets, reps and rest.');return}onSave({...draft,id:'custom',days:draft.days.map(d=>({...d,focus:[...new Set(d.items.map(x=>exercises.find(e=>e.id===x.exerciseId)?.primary).filter(Boolean))].join(' · ')}))})}}>Save custom split</button></div>}
 
-// Original stylized muscle groups, in centimetres above the floor.
-function buildFigure(T,group){
- const shape=new T.SphereGeometry(1,40,28);
- function part(name,x,y,z,w,h,d,tilt=0){
-  const mesh=new T.Mesh(shape,new T.MeshPhysicalMaterial({roughness:.30,metalness:.04,clearcoat:1,clearcoatRoughness:.18}));
-  mesh.name=name; mesh.position.set(x,y,z); mesh.scale.set(w,h,d); mesh.rotation.z=tilt;
-  group.add(mesh);
- }
- part('',0,166,0,8,11,9); part('',0,161,3,6.8,6,7);
- part('',0,153,0,5.6,9,6); part('',0,133,0,19,21,10);
- part('',0,114,0,14,19,9); part('',0,96,0,16,12,10);
- for(const s of [-1,1]){
-  const add=(name,x,y,z,w,h,d,a=0)=>part(name,x*s,y,z,w,h,d,a*s);
-  add('Back',8,148,-4,12,4,5,-.37);
-  add('Back',9,131,-6,9,18,5,-.23);add('Back',4,120,-7,4,15,3,-.06);
-  add('Chest',9,144,6.8,9.4,3,4.5,.08);add('Back',12,140,-6.4,7.3,8.3,4.4,-.18);
-  add('Shoulders',20.3,143,-4,5.5,6.8,5.7,.36);add('Abs',11,119,5,3.8,10,3.1,-.24);
-  add('Quads',14.2,73,4.6,4.5,19,5.7,-.07);add('Quads',6.8,62,5.3,4.1,9,4.2,.23);
-  add('Hamstrings',13.2,72,-6,4.3,18,4,.04);add('Calves',8.7,32,-4.5,3.6,12,5,.1);
-  add('Chest',9,139,7,9,7,5,.1);
-  add('Shoulders',21,143,0,7,8,8,.3);
-  add('',24,130,0,4.8,15,5,.28);add('',28.5,117,0,4.6,5,5);add('',32.5,96,0,3,5,3);add('',11,12,0,4,6,4);add('Biceps',25,129,3,4.6,11,4,.28);
-  add('Triceps',25,129,-3,5,12,4,.28);
-  add('',30,109,0,4.5,14,5,.21); add('',33,91,1,3.6,7,4,.13);
-  for(let i=0;i<4;i++)add('Abs',4.1,128-i*6.3,8.5,3.9,3.1,2.6);
-  add('Glutes',8,94,-6,9,10,7);
-  add('',10,73,0,7.5,24,7,.05);add('Quads',10,72,3,8,24,8,.05);
-  add('Hamstrings',10,71,-4,7.4,22,6,.05);
-  add('',11,49,0,6,7,7); add('',11,28,1,4.2,22,5);
-  add('Calves',11,34,-4,5.8,15,5);
-  add('',11,6,5,5,5,11);
- }
-}
+// Real human figure. Uses only the packaged, artist-mapped GLB.
 function MuscleFigure({view,activity,mode,now,muscle,select,selectView,children}){
  const host=React.useRef(null),api=React.useRef(null),latest=React.useRef();
+ const [status,setStatus]=useState('loading'),[regionLabel,setRegionLabel]=useState(null);
  latest.current={activity,mode,now,muscle,select,view};
- const [status,setStatus]=useState('loading');
  React.useEffect(()=>{
   let disposed=false,cleanup=()=>{};
-  const fail=()=>{if(!disposed){cleanup();cleanup=()=>{};setStatus("fallback")}};
-  import('three').then(T=>{
+  const fail=()=>{if(!disposed){cleanup();cleanup=()=>{};setStatus('fallback')}};
+  Promise.all([import('three'),import('./rep-human.js')]).then(async ([T,{loadRepHuman,disposeHuman}])=>{
    if(disposed)return;
+   // Load only on the body screen. If missing or invalid, keep the existing accessible 2D view.
+   const human=await loadRepHuman(T);
+   if(disposed){disposeHuman(human.root);return}
+   cleanup=()=>disposeHuman(human.root);
    const el=host.current,renderer=new T.WebGLRenderer({alpha:true,antialias:true});
    const canvas=renderer.domElement,scene=new T.Scene(),group=new T.Group();
    const camera=new T.OrthographicCamera(-55,55,94,-94,1,600);
    camera.position.set(0,89,300);
-   scene.add(group,new T.HemisphereLight(0xffffff,0xb0bfd4,1.55));
-   const key=new T.DirectionalLight(0xfff8ed,2);key.position.set(3,6,5);scene.add(key);
-   const rim=new T.DirectionalLight(0xb0dcff,2);rim.position.set(-3,3,-3);scene.add(rim);
-   let observer;
+   group.add(human.root);scene.add(group,new T.HemisphereLight(0xffffff,0x777c87,1.6));
+   const key=new T.DirectionalLight(0xfff8ef,2.2);key.position.set(3,6,5);scene.add(key);
+   const fill=new T.DirectionalLight(0xdde4f1,1.15);fill.position.set(-4,2,4);scene.add(fill);
+   const rim=new T.DirectionalLight(0xe8ebf5,2);rim.position.set(-3,3,-3);scene.add(rim);
+   let observer,selectedRegion=null;
    cleanup=()=>{
     observer?.disconnect();api.current=null;
     canvas.removeEventListener('webglcontextlost',fail);
-    group.children[0]?.geometry.dispose();
-    group.children.forEach(m=>m.material.dispose());
-    renderer.dispose();renderer.forceContextLoss();canvas.remove();
+    canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=null;
+    disposeHuman(human.root);renderer.dispose();renderer.forceContextLoss();canvas.remove();
    };
-   buildFigure(T,group);
-   canvas.style.cssText='display:block;width:100%;height:100%;touch-action:pan-y';
+   canvas.style.cssText='display:block;width:100%;height:100%;touch-action:none';
    canvas.addEventListener('webglcontextlost',fail);
    el.appendChild(canvas);
-   renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+   renderer.setPixelRatio(Math.min(1.75,window.devicePixelRatio||1));
    const draw=()=>renderer.render(scene,camera);
    function paint(){
     const p=latest.current;
-    for(const m of group.children){
-     m.material.color.set(m.name?muscleColor(p.activity[m.name],p.mode,p.now):'#323945');
-     m.material.emissive.set(m.name===p.muscle?'#396a73':'#000000');
+    if(selectedRegion&&selectedRegion.group!==p.muscle){selectedRegion=null;setRegionLabel(null)}
+    for(const r of human.regions){
+     const v=p.activity[r.group],hasData=p.mode==='recovery'?v?.last!=null:(v?.sets||0)>0;
+     const active=r.group===p.muscle&&(!selectedRegion||selectedRegion.id===r.id);
+     for(const m of (Array.isArray(r.mesh.material)?r.mesh.material:[r.mesh.material])){
+      m.color.set('#777980');
+      if(hasData)m.color.lerp(new T.Color(muscleColor(v,p.mode,p.now)),.60);
+      m.emissive.set(active?'#b5d6ee':'#000000');m.emissiveIntensity=active?.26:0;
+     }
     }
     draw();
    }
-   function orient(v){group.rotation.y=({front:0,side:Math.PI/2,back:Math.PI})[v];draw()}
+   function orient(v){group.rotation.y=({front:0,side:Math.PI/2,back:Math.PI})[v]??0;draw()}
+   function zoom(z,y=camera.position.y){
+    camera.zoom=Math.max(.85,Math.min(3,z));camera.position.y=y;camera.updateProjectionMatrix();draw();
+   }
    observer=new ResizeObserver(()=>{
     const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;
-    const half=Math.max(94,42*h/w);
+    const half=Math.max(94,53*h/w);
     camera.top=half;camera.bottom=-half;camera.right=half*w/h;camera.left=-camera.right;
     camera.updateProjectionMatrix();renderer.setSize(w,h,false);draw();
    });
    observer.observe(el);
-   let start;
+   const pointers=new Map();let drag=null,pinch=null;
+   const distance=()=>{const [a,b]=[...pointers.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
    canvas.onpointerdown=e=>{
-    if(!e.isPrimary)return;
-    canvas.setPointerCapture(e.pointerId);
-    start={x:e.clientX,y:e.clientY,angle:group.rotation.y};
+    canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===1)drag={x:e.clientX,y:e.clientY,angle:group.rotation.y};
+    if(pointers.size===2){drag=null;pinch={distance:Math.max(1,distance()),zoom:camera.zoom}}
    };
    canvas.onpointermove=e=>{
-    if(!start||!e.isPrimary)return;
-    group.rotation.y=start.angle+(e.clientX-start.x)*Math.PI*2/canvas.clientWidth;draw();
+    if(!pointers.has(e.pointerId))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&pointers.size===2){zoom(pinch.zoom*distance()/pinch.distance);return}
+    if(drag&&pointers.size===1){group.rotation.y=drag.angle+(e.clientX-drag.x)*Math.PI*2/Math.max(1,canvas.clientWidth);draw()}
    };
-   canvas.onpointercancel=()=>{start=null};
+   canvas.onpointercancel=e=>{pointers.delete(e.pointerId);drag=null;pinch=null};
    canvas.onpointerup=e=>{
-    if(!start||!e.isPrimary)return;
-    const tap=Math.hypot(e.clientX-start.x,e.clientY-start.y)<7;start=null;
+    if(!pointers.has(e.pointerId))return;
+    const tap=drag&&pointers.size===1&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7;
+    pointers.delete(e.pointerId);drag=null;pinch=null;
     if(!tap)return;
-    const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();
-    ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},camera);
-    const name=ray.intersectObjects(group.children,false)[0]?.object.name;
-    if(name)latest.current.select(name);
+    const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster();
+    if(!rect.width||!rect.height)return;
+    ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},camera);
+    const hit=ray.intersectObjects(human.meshes,false)[0];
+    const region=hit&&human.regionByMesh.get(hit.object);
+    if(region){selectedRegion=region;setRegionLabel(region.label);latest.current.select(region.group);if(region.group===latest.current.muscle)paint()}
    };
-   api.current={paint,orient,zoom:(z,y)=>{camera.zoom=z;camera.position.y=y;camera.updateProjectionMatrix();draw()}};orient(latest.current.view);paint();setStatus('ready');
+   api.current={paint,orient,zoom};orient(latest.current.view);paint();setStatus('ready');
   }).catch(fail);
   return ()=>{disposed=true;cleanup()};
  },[]);
  React.useEffect(()=>{api.current?.paint()},[activity,mode,muscle]);
  React.useEffect(()=>{api.current?.orient(view)},[view]);
  return <>
-  {status==='ready'&&<div className="pro-tabs">{[['Full body',1,89],['Upper body',1.85,126],['Lower body',1.6,51]].map(([n,z,y])=><button key={n} onClick={()=>api.current?.zoom(z,y)}>{n}</button>)}</div>}
-  <div ref={host} hidden={status!=='ready'} style={{height:'clamp(330px,49vh,490px)',width:'100%'}} role="img" aria-label="Interactive 3D muscle groups"/>
+  {status==='ready'&&<div className="pro-tabs" style={{display:'flex',gap:8,justifyContent:'space-between'}}>{[['Full body',1,89],['Upper body',1.85,126],['Lower body',1.6,51]].map(([n,z,y])=><button key={n} onClick={()=>api.current?.zoom(z,y)}>{n}</button>)}</div>}
+  <div ref={host} hidden={status!=='ready'} style={{height:'clamp(330px,49vh,490px)',width:'100%'}} role="img" aria-label="Interactive human muscle model"/>
   {status!=='ready'&&children}
-  <small className="block text-center mb-3">{status==='ready'?'Drag to rotate · Tap a muscle · Illustrative 3D model':status==='loading'?'Loading 3D…':'2D view · 3D unavailable on this device'}</small>
+  <small className="block text-center mb-3">{status==='ready'?'Drag to rotate · Pinch to zoom · Tap a muscle':status==='loading'?'Loading 3D…':'2D view · Human 3D unavailable'}</small>
+  {status==='ready'&&regionLabel&&<small className="block text-center">Selected region: {regionLabel} · Training data grouped by muscle</small>}
   <div className="prism-line">{(status==='ready'?['front','side','back']:['front','back']).map(v=><button type="button" key={v} className="glass-soft" style={{minHeight:44}} onClick={()=>{api.current?.orient(v);selectView(v)}}>{v}</button>)}</div>
  </>;
 }
