@@ -1289,6 +1289,8 @@ function AthleteApp({account,storageKey}) {
   const restAlerted=useRef(0);
   useEffect(()=>{if(!audioBeta)stopAudio()},[audioBeta]);
   const [finishUI,chooseFinish]=useState(()=>{try{return localStorage.getItem('rep.finish')==='oled'?'oled':'pearl'}catch{return 'pearl'}});const [tab, switchPage] = useState('home');
+  // Local timing marks for WebView profiling; no analytics or user data sent.
+  useEffect(()=>{if(!state.onboardingCompleted||state.storageReadError)return;let frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>{try{if(!performance.getEntriesByName('rep:home-painted').length)performance.mark('rep:home-painted')}catch{}})});return()=>cancelAnimationFrame(frame)},[state.onboardingCompleted,state.storageReadError]);
   const setTab=React.useCallback(id=>switchPage(id),[]);
   const activeRoute=useRef(tab);
   React.useLayoutEffect(()=>{
@@ -1335,7 +1337,8 @@ function AthleteApp({account,storageKey}) {
   const [toast, setToast] = useState('');
 
   // Workout runtime state
-  const recovered=useRef(validateDraft(state.activeSessionDraft,EXERCISE_MAP)&&state.activeSessionDraft.unit===state.profile.unit?state.activeSessionDraft:null).current;
+  // Validate the recovered workout once per account mount, not on every UI render.
+  const [recovered]=useState(()=>validateDraft(state.activeSessionDraft,EXERCISE_MAP)&&state.activeSessionDraft.unit===state.profile.unit?state.activeSessionDraft:null);
   const [sessionActive, setSessionActive] = useState(!!recovered);
   const sessionActiveRef=useRef(sessionActive);
   React.useLayoutEffect(()=>{sessionActiveRef.current=sessionActive},[sessionActive]);
@@ -1517,7 +1520,7 @@ function AthleteApp({account,storageKey}) {
     fat: acc.fat + (Number(m.fat) || 0)
   }), { calories: 0, protein: 0, carbs: 0, fat: 0 }), [todayMeals]);
 
-  const currentStreak=workoutStreak(state.history,new Date(localDay+'T12:00:00'));
+  const currentStreak=useMemo(()=>workoutStreak(state.history,new Date(localDay+'T12:00:00')),[state.history,localDay]);
   const level = Math.floor(state.xp / 250) + 1;
   const xpInLevel = state.xp % 250;
   const totalHistoryVolumeKg = useMemo(
@@ -1861,6 +1864,8 @@ function AthleteApp({account,storageKey}) {
 
   // Progress exercise stats
   const selectedExHistory = useMemo(() => {
+    // The history graph is only mounted on Progress. Do not scan it on Home.
+    if(tab!=='progress')return [];
     const entries = [];
     state.history
       .slice()
@@ -1885,7 +1890,7 @@ function AthleteApp({account,storageKey}) {
         }
       });
     return entries;
-  }, [state.history, selectedExId]);
+  }, [state.history, selectedExId,tab]);
 
   const plateCalcResult = useMemo(() => {
     const barDisplay = kgToDisplay(state.profile.barWeightKg || 20, state.profile.unit);
@@ -1896,6 +1901,8 @@ function AthleteApp({account,storageKey}) {
   const swapCandidates = swapSourceRow ? getPackedSwaps(swapSourceRow.exerciseId, state.equipment) : [];
 
   const filteredExercises = useMemo(() => {
+    // Exercise filtering is needed only when the add-exercise picker opens.
+    if(!showAddExerciseModal)return [];
     const q = exerciseSearch.trim().toLowerCase();
     const available=EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment));
     if (!q) return available;
@@ -1903,7 +1910,7 @@ function AthleteApp({account,storageKey}) {
       (ex) =>
         exerciseSearchText(ex).includes(q)
     );
-  }, [exerciseSearch,state.equipment,state.customExercises]);
+  }, [exerciseSearch,state.equipment,state.customExercises,showAddExerciseModal]);
 
   const handleOnboardingComplete = ({ profile, equipment }) => {
     const rec=recommendTrainingSplit(Number(profile.trainingDaysPerWeek),profile.goal,profile.priority,profile.experienceLevel,'Flexible',profile.sessionMinutes,profile.preferredSplit,equipment);
@@ -1924,8 +1931,7 @@ function AthleteApp({account,storageKey}) {
   const liveOptions=state.liveOptions||{};
   const currentRow=sessionRows.find(r=>r.sets.some(s=>!s.done));
   const completedSetCount=sessionRows.reduce((n,r)=>n+r.sets.filter(s=>s.done).length,0);
-  const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-(weekStart.getDay()+6)%7);
-  const weekCount=state.history.filter(h=>Date.parse(h.date)>=weekStart.getTime()).length;
+  const weekCount=useMemo(()=>{const weekStart=new Date(localDay+'T00:00:00');weekStart.setDate(weekStart.getDate()-(weekStart.getDay()+6)%7);return state.history.filter(h=>Date.parse(h.date)>=weekStart.getTime()).length},[state.history,localDay]);
   useLiveSurfaces({uid:account.session.user.id,widgets:!!liveOptions.widgets&&state.onboardingCompleted,notifications:!!liveOptions.notifications,session:sessionActive?sessionStartMs:0,deadline:restDeadline,title:'REP LIFT · '+activeDay.name,detail:(EXERCISE_MAP[currentRow?.exerciseId]?.name||'Workout')+' · '+completedSetCount+' sets logged',training:activeDay.name,trainingDetail:activeDay.items.length+' exercises · Next session',nutrition:Math.round(macroTotals.calories)+' / '+state.profile.calorieTarget+' kcal',nutritionDetail:Math.round(macroTotals.protein)+' g protein · Last saved',week:weekCount+' sessions',onRoute:action=>{if(!state.onboardingCompleted)return;const route=action.route;if(['workout','rest_add','rest_skip'].includes(route)){setTab('workout');if(sessionActive&&action.session===sessionStartMs&&action.deadline===restDeadline&&restDeadline>Date.now()){if(route==='rest_add')adjustRest(15);if(route==='rest_skip')stopRest()}}else if(['run_pause','run_resume'].includes(route)){setShowRun(true);setTab('run');command(action)}else if(['run','walk','sprint'].includes(route)){setTab('run');if(!showRun){setRunInitialMode(route==='walk'?'Walking':route==='sprint'?'Sprint':'Outdoor run');setShowRun(true);setTab('run')}}else if(route==='nutrition'){setTab('fuel');setShowMealModal(true)}else if(route==='progress')setTab('progress')}});
   if(state.storageReadError)return <div className="rc-shell p-5"><section className="glass-panel p-5 rounded-2xl max-w-lg mx-auto"><h1 className="text-xl font-bold">Local data could not be read</h1><p className="text-sm mt-3">Your stored record has not been overwritten. Save a copy before resetting.</p><button className="btn-accent prism-wide" onClick={()=>{try{const raw=localStorage.getItem(storageKey);if(raw===null){showToast('No readable record');return}const u=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='rep-culture-recovery.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch{showToast('Storage access failed')}}}>Export recovery copy</button><button className="glass-soft prism-wide" onClick={()=>location.reload()}>Retry reading data</button><button className="glass-soft prism-wide" onClick={()=>{if(confirm('Erase the unreadable local record? This cannot be undone.')){registerCustomExercises([]);setState(getDefaultState())}}}>Reset local data</button><Toast message={toast}/></section></div>;
   if (!state.onboardingCompleted) {
