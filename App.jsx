@@ -1261,6 +1261,7 @@ export default function App() {
   React.useLayoutEffect(()=>{try{document.documentElement.dataset.finish=localStorage.getItem('rep.finish')==='oled'?'oled':'pearl'}catch{document.documentElement.dataset.finish='pearl'}},[]);
   const account=useRepAccount();
   const uid=account.session?.user?.id;
+  React.useLayoutEffect(()=>{try{if(!performance.getEntriesByName('rep:auth-ready').length&&account.ready)performance.mark('rep:auth-ready');if(uid&&account.registered&&!performance.getEntriesByName('rep:account-unlocked').length)performance.mark('rep:account-unlocked')}catch{}},[account.ready,account.registered,uid]);
   useEffect(()=>{if(account.ready){void selectStepAccount(account.registered?uid:'');if(!account.registered||!uid)void clearLive()}},[account.ready,account.registered,uid]);
   if(!account.ready)return <div className="rep-launch-screen" role="status" aria-label="Restoring your secure session"><ChromeMark/><p>REP CULTURE</p></div>;
   if(!uid||!account.registered)return <div className="rc-shell rep-auth-shell"><LightStream/><main className="rep-auth-content approved-auth"><div className="rep-auth-mark"><ChromeMark/></div><p className="prism-kicker">REP CULTURE / ATHLETE ACCESS</p><div className="approved-auth-art" aria-hidden="true"><SceneImage scene="identity" allowFallback={true}/></div><h1>More than<br/><span>a workout.</span></h1><p className="rep-auth-intro">Your training. Your progress. Your identity.</p>{!account.ready?<p role="status">Restoring your secure session…</p>:uid?<section className="glass-panel rounded-3xl p-5 space-y-3"><h2>Complete account registration</h2><p>Connect to the internet to register your athlete account before unlocking training.</p><button className="btn-accent w-full rounded-xl p-3" onClick={account.retry}>Retry connection</button><button className="glass-soft w-full rounded-xl p-3" onClick={account.signOut}>Use another account</button>{account.message&&<p role="status">{account.message}</p>}</section>:<AccountPanel account={account}/>}</main></div>;
@@ -1284,7 +1285,7 @@ class ScreenRecovery extends React.Component {
 }
 
 function AthleteApp({account,storageKey}) {
-  const [state, setState] = useState(() => loadState(storageKey));
+  const [state, setState] = useState(() => {try{performance.mark('rep:local-state-start')}catch{};const value=loadState(storageKey);try{performance.mark('rep:local-state-end');performance.measure('rep:local-state','rep:local-state-start','rep:local-state-end')}catch{};return value});
   const haptics=state.feedback?.haptics!==false,audioBeta=state.feedback?.audioBeta===true;
   const restAlerted=useRef(0);
   useEffect(()=>{if(!audioBeta)stopAudio()},[audioBeta]);
@@ -1363,6 +1364,10 @@ function AthleteApp({account,storageKey}) {
 
   // Modals / drawers
   const [showCrunchModal, setShowCrunchModal] = useState(false);
+  // Retain the last opened sheet for its existing exit animation, but never
+  // calculate its four previews before the user has opened it.
+  const crunchOpened=useRef(false);
+  if(showCrunchModal)crunchOpened.current=true;
   const [swapTargetRowId, setSwapTargetRowId] = useState(null);
   const [showPlateModal, setShowPlateModal] = useState(false);
   const [plateWeightInput, setPlateWeightInput] = useState('60');
@@ -3023,7 +3028,7 @@ function AthleteApp({account,storageKey}) {
         onClose={() => setShowCrunchModal(false)}
       >
         <div className="space-y-2.5">
-          {['full', 60, 45, 30].map((mode) => {
+          {crunchOpened.current&&['full', 60, 45, 30].map((mode) => {
             const preview = compressSessionItems(activeDay?.items || [], mode);
             const selected = timeCrunchMode === mode;
             return (
