@@ -7,6 +7,8 @@ import {App as SystemApp} from '@capacitor/app';
 import {Capacitor as DevicePlatform} from '@capacitor/core';
 import {Sun as SunMode,Moon as MoonMode} from 'lucide-react';
 import {LibraryPanel,Briefing} from './src/library.jsx';
+import {EXPANDED_EXERCISES, EXTRA_EQUIPMENT, expandedAvailable, exerciseSearchText} from './src/exercise-expansion.js';
+import CustomExerciseForm, {normalizeCustomExercises} from './src/custom-exercise.jsx';
 import CardStudio from './src/card.jsx';
 import {tone} from './src/tone.js';
 import {FocusedSet,WaterSurface,FuelDashboard,DailyHero,ReadinessCheck,ReadinessTrend,PeriodReview} from './src/reference-glass.jsx';
@@ -92,7 +94,7 @@ const MUSCLES = [
   'Hamstrings',
   'Glutes',
   'Calves',
-  'Abs'
+  'Abs', 'Forearms', 'Adductors', 'Abductors', 'Tibialis'
 ];
 
 const EQUIPMENT_LIST = [
@@ -101,7 +103,7 @@ const EQUIPMENT_LIST = [
   'Cables',
   'Machines',
   'Smith',
-  'Bodyweight', 'Resistance bands', 'Pull-up bar', 'Dip bars', 'Bench'
+  'Bodyweight', 'Resistance bands', 'Pull-up bar', 'Dip bars', 'Bench', ...EXTRA_EQUIPMENT
 ];
 
 const EXERCISE_DB = [
@@ -193,11 +195,20 @@ const homeMoves=[
 ['band_abs','Band Resisted Crunch','Abs',[],'Resistance bands','isolation','abs','Use secure band placement; curl trunk gently.']
 ];
 for(const [id,name,primary,secondary,equipment,tier,swapGroup,cue] of homeMoves)EXERCISE_DB.push({id,name,primary,secondary,equipment,tier,swapGroup,cue,defaultSets:3,repRange:tier==='compound'?'8–15':'12–20',restSec:tier==='compound'?90:60});
+EXERCISE_DB.push(...EXPANDED_EXERCISES);
 const benchMoves=new Set(['incline_db_press','flat_db_press','flat_bb_bench','smith_incline_press','chest_supported_row','incline_db_curl','smith_ohp','db_shoulder_press','bulgarian_split_squat']);
-function exerciseAvailable(ex,equipment){return !!ex&&equipment.includes(ex.equipment)&&(!benchMoves.has(ex.id)||equipment.includes('Bench'))}
+function exerciseAvailable(ex,equipment){return !!ex&&expandedAvailable(ex,equipment)&&(!benchMoves.has(ex.id)||equipment.includes('Bench'))}
 function bodyweightExercise(ex){return ['Bodyweight','Pull-up bar','Dip bars'].includes(ex?.equipment)}
 function unweightedExercise(ex){return bodyweightExercise(ex)||ex?.equipment==='Resistance bands'}
 const EXERCISE_MAP = Object.fromEntries(EXERCISE_DB.map((ex) => [ex.id, ex]));
+const BUILTIN_COUNT=EXERCISE_DB.length;
+function registerCustomExercises(values){
+  const custom=normalizeCustomExercises(values,MUSCLES,EQUIPMENT_LIST);
+  for(const ex of EXERCISE_DB.slice(BUILTIN_COUNT))delete EXERCISE_MAP[ex.id];
+  EXERCISE_DB.splice(BUILTIN_COUNT,EXERCISE_DB.length-BUILTIN_COUNT,...custom);
+  for(const ex of custom)EXERCISE_MAP[ex.id]=ex;
+  return custom;
+}
 
 const SPLIT_PRESETS = {
   bodyweight3:{id:'bodyweight3',name:'REP Athletics · Bodyweight',subtitle:'Zero equipment · Strength foundations',daysPerWeek:3,days:[{id:'bw1',name:'Full Body A',focus:'Push · Legs · Core',exercises:['pushups','air_squat','prone_w','glute_bridge_bw','crunch_bw']},{id:'bw2',name:'Full Body B',focus:'Shoulders · Legs · Stability',exercises:['pike_pushup','reverse_lunge','hip_hinge_bw','calf_bw','reverse_crunch']},{id:'bw3',name:'Full Body C',focus:'Strength · Control',exercises:['close_pushup','air_squat','db_ham_walkout','prone_w','crunch_bw']}]},
@@ -456,7 +467,7 @@ function adaptEquipment(split,equipment){
       const base=EXERCISE_MAP[item.exerciseId];if(!base){omitted++;return []}
       let ex=exerciseAvailable(base,allowed)&&!used.has(base.id)?base:null;
       if(!ex){
-        const options=EXERCISE_DB.filter(x=>exerciseAvailable(x,allowed)&&x.primary===base.primary&&!used.has(x.id)&&!reserved.has(x.id));
+        const options=EXERCISE_DB.filter(x=>exerciseAvailable(x,allowed)&&x.primary===base.primary&&!x.personal&&(!x.reviewRequired||x.swapGroup===base.swapGroup)&&!used.has(x.id)&&!reserved.has(x.id));
         const score=x=>(x.swapGroup===base.swapGroup?100:0)+(x.tier===base.tier?10:0)+x.secondary.filter(m=>base.secondary.includes(m)).length;
         options.sort((x,y)=>score(y)-score(x));
         ex=options[0];
@@ -585,7 +596,7 @@ function getPackedSwaps(exerciseId, availableEquipment) {
   const base = EXERCISE_MAP[exerciseId];
   if (!base) return [];
   return EXERCISE_DB
-    .filter(cand=>cand.id!==base.id&&exerciseAvailable(cand,availableEquipment)&&cand.primary===base.primary)
+    .filter(cand=>cand.id!==base.id&&exerciseAvailable(cand,availableEquipment)&&cand.primary===base.primary&&!cand.personal&&(!cand.reviewRequired||cand.swapGroup===base.swapGroup))
     .map((cand) => {
       const sameGroup = cand.swapGroup === base.swapGroup;
       const inEquip = true;
@@ -826,17 +837,19 @@ function getDefaultState() {
     activeSessionDraft: null,
     sampleSeeded: false,
     prism: {...DEFAULT_PRISM}, hydration: {}, bodyLogs: [], calendarPlan: {}, readinessEntries: {},
-    history: [], meals: [], runs: [],
+    history: [], meals: [], runs: [], customExercises: [],
     chat: [{id:'welcome',role:'ai',title:'Your local coach',body:'Ask about training, exercise substitutions or nutrition. Coaching uses local rules and your logged information.'}]
 
   };
 }
 
 function loadState(storageKey=STORAGE_KEY) {
+  registerCustomExercises([]);
   try {
     const raw = localStorage.getItem(storageKey);
     if (!raw) return getDefaultState();
     const parsed = JSON.parse(raw);
+    parsed.customExercises=registerCustomExercises(parsed.customExercises);
     const def = getDefaultState();
     if(parsed.sampleSeeded===true){parsed.history=(parsed.history||[]).filter(h=>!['seed_1','seed_2','seed_3','seed_4'].includes(h.id));parsed.meals=(parsed.meals||[]).filter(m=>!['m1','m2'].includes(m.id));parsed.chat=(parsed.chat||[]).filter(c=>c.id!=='c1');parsed.xp=Math.max(0,(parsed.xp||0)-640);parsed.streak=Math.max(0,(parsed.streak||0)-4);parsed.sampleSeeded=false;}
     return {
@@ -850,6 +863,7 @@ function loadState(storageKey=STORAGE_KEY) {
       chat: Array.isArray(parsed.chat) && parsed.chat.length ? parsed.chat : def.chat
     };
   } catch {
+    registerCustomExercises([]);
     return {...getDefaultState(),storageReadError:true};
   }
 }
@@ -1340,6 +1354,7 @@ function AthleteApp({account,storageKey}) {
   const [showPlateModal, setShowPlateModal] = useState(false);
   const [plateWeightInput, setPlateWeightInput] = useState('60');
   const [showAddExerciseModal, setShowAddExerciseModal] = useState(false);
+  const [customEditor,setCustomEditor]=useState(null);
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [showMealModal, setShowMealModal] = useState(false);
   const [mealText, setMealText] = useState('');
@@ -1636,6 +1651,16 @@ function AthleteApp({account,storageKey}) {
     showToast(`Added ${meta.name}`);
   };
 
+  const saveCustomExercise=(ex,add)=>{
+    const custom=[...(state.customExercises||[]).filter(x=>x.id!==ex.id),ex];
+    const next={...snapshot(),customExercises:custom};
+    if(!persistConfirmed(next))return false;
+    registerCustomExercises(custom);
+    setState(next);setCustomEditor(null);
+    if(add&&sessionActive)handleAddExerciseToSession(ex.id);else showToast('Personal exercise saved');
+    return true;
+  };
+
   const discardWorkout=()=>{
     if(!window.confirm('Discard this workout and its unsaved sets?'))return;
     setSessionActive(false);
@@ -1807,8 +1832,12 @@ function AthleteApp({account,storageKey}) {
       if(sessionActiveRef.current){showToast('Finish the active workout before restoring');return;}
       try {
         const parsed = JSON.parse(String(reader.result));
-        if (!validateBackup(parsed,EXERCISE_MAP)) throw new Error('Invalid');
+        const custom=normalizeCustomExercises(parsed.customExercises,MUSCLES,EQUIPMENT_LIST);
+        if(Array.isArray(parsed.customExercises)&&custom.length!==parsed.customExercises.length)throw new Error('Invalid custom exercise definitions');
+        const candidateMap=Object.fromEntries([...EXERCISE_DB.slice(0,BUILTIN_COUNT),...custom].map(ex=>[ex.id,ex]));
+        if (!validateBackup(parsed,candidateMap)) throw new Error('Invalid');
         if(!confirm('Replace local records with this backup?'))return;
+        parsed.customExercises=registerCustomExercises(custom);
         const draft=validateDraft(parsed.activeSessionDraft,EXERCISE_MAP)&&parsed.activeSessionDraft.unit===parsed.profile.unit?parsed.activeSessionDraft:null;
         setState({...getDefaultState(),...parsed,storageReadError:false,activeSessionDraft:draft});
         finishing.current=false;setSessionActive(!!draft);setSessionStartMs(draft?.startedAt||draft?.startMs||null);setTimeCrunchMode(draft?.mode||'full');setSessionRows(draft?.rows||[]);setRestDeadline(draft?.restDeadline||0);setRestRemaining(draft?.restDeadline?remainingSeconds(draft.restDeadline):draft?.restPaused||0);setRestTotal(draft?.restTotal||90);
@@ -1862,11 +1891,9 @@ function AthleteApp({account,storageKey}) {
     if (!q) return available;
     return available.filter(
       (ex) =>
-        ex.name.toLowerCase().includes(q) ||
-        ex.primary.toLowerCase().includes(q) ||
-        ex.equipment.toLowerCase().includes(q)
+        exerciseSearchText(ex).includes(q)
     );
-  }, [exerciseSearch,state.equipment]);
+  }, [exerciseSearch,state.equipment,state.customExercises]);
 
   const handleOnboardingComplete = ({ profile, equipment }) => {
     const rec=recommendTrainingSplit(Number(profile.trainingDaysPerWeek),profile.goal,profile.priority,profile.experienceLevel,'Flexible',profile.sessionMinutes,profile.preferredSplit,equipment);
@@ -1890,7 +1917,7 @@ function AthleteApp({account,storageKey}) {
   const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-(weekStart.getDay()+6)%7);
   const weekCount=state.history.filter(h=>Date.parse(h.date)>=weekStart.getTime()).length;
   useLiveSurfaces({uid:account.session.user.id,widgets:!!liveOptions.widgets&&state.onboardingCompleted,notifications:!!liveOptions.notifications,session:sessionActive?sessionStartMs:0,deadline:restDeadline,title:'REP LIFT · '+activeDay.name,detail:(EXERCISE_MAP[currentRow?.exerciseId]?.name||'Workout')+' · '+completedSetCount+' sets logged',training:activeDay.name,trainingDetail:activeDay.items.length+' exercises · Next session',nutrition:Math.round(macroTotals.calories)+' / '+state.profile.calorieTarget+' kcal',nutritionDetail:Math.round(macroTotals.protein)+' g protein · Last saved',week:weekCount+' sessions',onRoute:action=>{if(!state.onboardingCompleted)return;const route=action.route;if(['workout','rest_add','rest_skip'].includes(route)){setTab('workout');if(sessionActive&&action.session===sessionStartMs&&action.deadline===restDeadline&&restDeadline>Date.now()){if(route==='rest_add')adjustRest(15);if(route==='rest_skip')stopRest()}}else if(['run_pause','run_resume'].includes(route)){setShowRun(true);setTab('run');command(action)}else if(['run','walk','sprint'].includes(route)){setTab('run');if(!showRun){setRunInitialMode(route==='walk'?'Walking':route==='sprint'?'Sprint':'Outdoor run');setShowRun(true);setTab('run')}}else if(route==='nutrition'){setTab('fuel');setShowMealModal(true)}else if(route==='progress')setTab('progress')}});
-  if(state.storageReadError)return <div className="rc-shell p-5"><section className="glass-panel p-5 rounded-2xl max-w-lg mx-auto"><h1 className="text-xl font-bold">Local data could not be read</h1><p className="text-sm mt-3">Your stored record has not been overwritten. Save a copy before resetting.</p><button className="btn-accent prism-wide" onClick={()=>{try{const raw=localStorage.getItem(storageKey);if(raw===null){showToast('No readable record');return}const u=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='rep-culture-recovery.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch{showToast('Storage access failed')}}}>Export recovery copy</button><button className="glass-soft prism-wide" onClick={()=>location.reload()}>Retry reading data</button><button className="glass-soft prism-wide" onClick={()=>{if(confirm('Erase the unreadable local record? This cannot be undone.'))setState(getDefaultState())}}>Reset local data</button><Toast message={toast}/></section></div>;
+  if(state.storageReadError)return <div className="rc-shell p-5"><section className="glass-panel p-5 rounded-2xl max-w-lg mx-auto"><h1 className="text-xl font-bold">Local data could not be read</h1><p className="text-sm mt-3">Your stored record has not been overwritten. Save a copy before resetting.</p><button className="btn-accent prism-wide" onClick={()=>{try{const raw=localStorage.getItem(storageKey);if(raw===null){showToast('No readable record');return}const u=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='rep-culture-recovery.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch{showToast('Storage access failed')}}}>Export recovery copy</button><button className="glass-soft prism-wide" onClick={()=>location.reload()}>Retry reading data</button><button className="glass-soft prism-wide" onClick={()=>{if(confirm('Erase the unreadable local record? This cannot be undone.')){registerCustomExercises([]);setState(getDefaultState())}}}>Reset local data</button><Toast message={toast}/></section></div>;
   if (splash && (state.prism?.motion||'full')==='full' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) return <PrismSplash onSkip={()=>setSplash(false)}/>;
   if (!state.onboardingCompleted) {
     return (
@@ -2115,7 +2142,7 @@ function AthleteApp({account,storageKey}) {
         {/* ===================== TAB 2: WORKOUT ===================== */}
         {tab === 'workout' && (
           <main className="space-y-3.5 animate-enter precision-workout"><PrecisionHeading kicker="02 / TRAINING" first="Train with" accent="intent." subtitle="Every set counts."/>
-            <LibraryPanel db={EXERCISE_DB} storageKey={storageKey} history={state.history} ids={activeDay.items.map(i=>i.exerciseId)}/>
+            <LibraryPanel db={EXERCISE_DB} storageKey={storageKey} history={state.history} ids={activeDay.items.map(i=>i.exerciseId)} onCreate={()=>setCustomEditor({})} onEdit={ex=>{if(sessionActive){showToast('Finish the workout before editing a personal exercise');return}setCustomEditor(ex)}}/>
             <div className="rc-days flex gap-2 overflow-x-auto no-scrollbar pb-1 pr-4">
               {state.split.days.map((d, idx) => {
                 const active = idx === state.activeDayIndex;
@@ -2598,7 +2625,7 @@ function AthleteApp({account,storageKey}) {
                   onChange={(e) => setSelectedExId(e.target.value)}
                   className="glass-soft rounded-xl px-2.5 py-1.5 text-[11px] max-w-[190px] bg-transparent outline-none"
                 >
-                  {EXERCISE_DB.map((ex) => (
+                  {EXERCISE_DB.filter(ex=>!ex.tracking||ex.tracking==='reps').map((ex) => (
                     <option key={ex.id} value={ex.id} className="text-black">
                       {ex.name}
                     </option>
@@ -3123,13 +3150,16 @@ function AthleteApp({account,storageKey}) {
         </div>
       </BottomSheet>
 
+      <BottomSheet open={customEditor!==null&&!showAddExerciseModal} title={customEditor?.id?'Edit personal exercise':'Create personal exercise'} onClose={()=>setCustomEditor(null)}>{customEditor!==null&&!showAddExerciseModal&&<CustomExerciseForm key={customEditor.id||'new'} muscles={MUSCLES} gear={EQUIPMENT_LIST} available={state.equipment} db={EXERCISE_DB} initial={customEditor.id?customEditor:undefined} active={sessionActive} onSave={saveCustomExercise} onCancel={()=>setCustomEditor(null)}/>}</BottomSheet>
       {/* Add Exercise Sheet */}
       <BottomSheet
         open={showAddExerciseModal}
         title="Add Exercise"
         subtitle="Filter by name, muscle group, or equipment."
-        onClose={() => setShowAddExerciseModal(false)}
+        onClose={() => {setShowAddExerciseModal(false);setCustomEditor(null)}}
       >
+        {customEditor!==null?<CustomExerciseForm muscles={MUSCLES} gear={EQUIPMENT_LIST} available={state.equipment} db={EXERCISE_DB} active={sessionActive} onSave={saveCustomExercise} onCancel={()=>setCustomEditor(null)}/>:<>
+        <button className="glass-soft w-full rounded-xl p-3 mb-3" onClick={()=>setCustomEditor({})}>+ Create personal exercise</button>
         <div className="glass-soft rounded-xl px-3 h-10 flex items-center gap-2 mb-3">
           <Search className="w-4 h-4 opacity-60" />
           <input
@@ -3156,6 +3186,7 @@ function AthleteApp({account,storageKey}) {
             </button>
           ))}
         </div>
+        </>}
       </BottomSheet>
 
       {/* Nutrition Logger & Local Photo Estimator Sheet */}
@@ -3318,7 +3349,7 @@ function TemplatePicker({current,equipment,storageKey,onApply,onEdit}){
  const [order,reorder]=useState(()=>{try{const saved=JSON.parse(localStorage.getItem(cache));if(Array.isArray(saved))return [...new Set([...saved.filter(id=>ids.includes(id)),...ids])]}catch{}return ids});
  const [selected,select]=useState(current.id),[pool,toggle]=useState(false),[search,query]=useState(''),[all,more]=useState(false),[moving,drag]=useState(null);
  const chosen=selected==='custom'||selected===current.id?current:adaptEquipment(buildSplitFromPreset(selected),equipment);
- const available=EXERCISE_DB.filter(ex=>exerciseAvailable(ex,equipment)&&[ex.name,ex.primary,ex.equipment].join(' ').toLowerCase().includes(search.toLowerCase()));
+ const available=EXERCISE_DB.filter(ex=>exerciseAvailable(ex,equipment)&&exerciseSearchText(ex).includes(search.toLowerCase()));
  const move=(id,to)=>{if(to<0||to>=order.length)return;const next=order.filter(x=>x!==id);next.splice(to,0,id);reorder(next);try{localStorage.setItem(cache,JSON.stringify(next))}catch{}};
  return <section className="rc-picker"><h2>Split Editor</h2><div className="rep-range">{['Training Structure','Exercise Pool'].map((title,i)=><button key={title} aria-pressed={pool===!!i} onClick={()=>toggle(!!i)}>{title}</button>)}</div>
  {pool?<><input type="search" placeholder="Search exercise, muscle or equipment" aria-label="Search exercises" value={search} onChange={e=>query(e.target.value)}/><p>{available.length} exercises for your equipment</p>{available.map(ex=><details key={ex.id}><summary>{ex.name}</summary><p>{ex.primary} · {ex.equipment}</p><p>{ex.cue}</p></details>)}</>:<>
