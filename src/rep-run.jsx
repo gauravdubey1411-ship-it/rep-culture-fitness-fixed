@@ -628,11 +628,13 @@ export default function RunPanel({
          <div className="rc-ready"><div>Ready to {mode==='Walking'?'walk':mode==='Cycling'?'ride':mode==='Sprint'?'sprint':'run'},<h2>{String(name||'Athlete').split(' ')[0]}</h2><small>{week.length} / {runGoal} weekly activities</small></div>
           <GlassDial label="WEEKLY ACTIVITY" display={Math.round(week.length*100/runGoal)+'%'} max={runGoal} value={week.length}/></div>
         </div>
+        <div className="rep-run-choice-stack">
          <div className="rep-activity-lens relative isolate" role="radiogroup" aria-label="Choose activity" data-glass-host="">
           <GlassLens value={['Outdoor run','Walking','Cycling','Sprint'].includes(mode)?mode:null} surface="liquid"/>
           {[['Outdoor run','Run',Activity],['Walking','Walk',Footprints],['Cycling','Cycle',Bike],['Sprint','Sprint',Zap]].map(([value,label,Icon],i,options)=><button type="button" key={value} role="radio" data-value={value} value={value} aria-checked={mode===value} tabIndex={mode===value||(!['Outdoor run','Walking','Cycling','Sprint'].includes(mode)&&i===0)?0:-1} onClick={()=>{if(value===mode)return;r.epoch++;setMode(value);setError('');setSignal('Waiting');feedback('selection',haptics)}} onKeyDown={e=>{let next=e.key==='ArrowRight'||e.key==='ArrowDown'?(i+1)%4:e.key==='ArrowLeft'||e.key==='ArrowUp'?(i+3)%4:e.key==='Home'?0:e.key==='End'?3:null;if(next===null)return;e.preventDefault();const buttons=e.currentTarget.parentElement.querySelectorAll('[role=radio]');buttons[next]?.focus();buttons[next]?.click()}}>{mode===value&&<span aria-hidden="true" data-glass-highlight="" className="rep-activity-highlight rounded-full [[data-glass-moving]_&]:opacity-0"/>}<Icon aria-hidden="true"/><span className="rep-activity-name">{label}</span></button>)}
          </div>
         <button className="rc-plan" onClick={onPlan}><i/> Training plan · {planName}<ChevronRight size={15}/></button>
+        </div>
         <div className="rc-streak"><div><small>WEEKLY STREAK</small><br/><b>{streak}</b> {streak===1?'week':'weeks'} in a row</div><Activity/></div>
         <div className="rc-trio"><div><Footprints/><b>{(weekDistance/1000).toFixed(2)}</b>km this week</div><div><Mountain/><b>{ascent}</b>gain · m</div><div><Zap/><b>{weekDistance?formatPace(weekDistance,movingSeconds):'—'}</b>avg pace /km</div></div>
         <SlideStart onStart={start} disabled={locked||reconciling} label="SLIDE TO START"/>

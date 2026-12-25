@@ -140,3 +140,8 @@ html[data-finish] #root#root#root .reference-shell .rc-preflight .rep-start-cont
 html[data-finish] #root#root#root .reference-shell .rc-preflight .rep-official-slide{width:100%;min-width:0;max-width:100%;color:#f4f3f6!important}
 html[data-finish] #root#root#root .reference-shell .rc-preflight .rep-official-slide input[type=range]{-webkit-tap-highlight-color:transparent}
 html[data-finish] #root#root#root .reference-shell .rc-preflight .rep-official-slide input[type=range]:focus-visible{outline-color:#bdbdc3!important}
+
+/* Separate activity selection from the independent training-plan action. The liquid lens stays inside its own track. */
+html[data-finish] #root#root#root .reference-shell .rc-preflight .rep-run-choice-stack{display:flex;flex-direction:column;align-items:stretch;gap:12px;min-width:0;margin:0 0 12px;padding:0}
+html[data-finish] #root#root#root .reference-shell .rep-run-choice-stack>.rep-activity-lens{margin:0!important;flex:none;isolation:isolate;overflow:hidden}
+html[data-finish] #root#root#root .reference-shell .rep-run-choice-stack>.rc-plan{align-self:flex-start;margin:0!important;max-width:100%;min-width:0;flex:none;position:relative;isolation:isolate;overflow:hidden;white-space:normal}
