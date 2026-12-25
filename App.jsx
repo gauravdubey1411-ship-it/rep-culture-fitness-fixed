@@ -874,18 +874,22 @@ function loadState(storageKey=STORAGE_KEY) {
 
 function BottomSheet(props){return <MotionGate open={props.open}><SheetContent {...props}/></MotionGate>}
 function SheetContent({ open, title, subtitle, onClose, children, variant='' }) {
+  const personal=variant==='personal';
+  const [viewportHeight,setViewportHeight]=useState(null);
+  useEffect(()=>{if(!open||!personal)return;const vv=window.visualViewport;const measure=()=>setViewportHeight(Math.floor(vv?.height||window.innerHeight));measure();vv?.addEventListener('resize',measure);window.addEventListener('resize',measure);return()=>{vv?.removeEventListener('resize',measure);window.removeEventListener('resize',measure)}},[open,personal]);
   if (!open) return null;
   return (
     <div
-      className="rep-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4"
+      className={"rep-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4"+(personal?" rep-personal-backdrop":"")}
+      style={personal&&viewportHeight?{height:viewportHeight,bottom:"auto"}:undefined}
       onClick={onClose}
     >
       <div
-        className={"glass-panel-strong animate-sheet w-full max-w-[460px] max-h-[86dvh] overflow-y-auto no-scrollbar rounded-[28px] p-5 pb-7 "+(variant==="calendar"?"reference-calendar-sheet":variant==="studio"?"reference-studio-sheet":"")}
+        className={"glass-panel-strong animate-sheet w-full max-w-[460px] max-h-[86dvh] overflow-y-auto no-scrollbar rounded-[28px] p-5 pb-7 "+(variant==="calendar"?"reference-calendar-sheet":variant==="studio"?"reference-studio-sheet":personal?"rep-personal-sheet":"")}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25" />
-        <div className="flex items-start justify-between gap-3 mb-4">
+        <div className={"mx-auto mb-3 h-1 w-10 rounded-full bg-white/25"+(personal?" shrink-0":"")} />
+        <div className={"flex items-start justify-between gap-3 mb-4"+(personal?" shrink-0":"")}>
           <div>
             <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
             {subtitle && (
@@ -902,7 +906,7 @@ function SheetContent({ open, title, subtitle, onClose, children, variant='' }) 
             <X className="w-4 h-4" />
           </button>
         </div>
-        {children}
+        {personal?<><style>{"html[data-finish] #root#root#root .rep-personal-backdrop{box-sizing:border-box;overflow:hidden!important;overscroll-behavior:contain;padding-top:max(8px,env(safe-area-inset-top,0px));padding-bottom:max(8px,env(safe-area-inset-bottom,0px));}\nhtml[data-finish] #root#root#root .rep-personal-sheet{display:flex!important;flex-direction:column;min-height:0;max-height:100%!important;height:min(94dvh,100%);overflow:hidden!important;box-sizing:border-box;padding-bottom:10px!important;touch-action:pan-y;}\nhtml[data-finish] #root#root#root .rep-personal-scroll{position:relative;z-index:1;flex:1 1 0;min-height:0;min-width:0;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scroll-padding-block:12px;padding:0 2px calc(24px + env(safe-area-inset-bottom,0px));}\nhtml[data-finish] #root#root#root .rep-personal-scroll fieldset>div{max-height:none!important;overflow:visible!important;min-width:0;}\nhtml[data-finish] #root#root#root .rep-personal-scroll fieldset .grid label{display:flex;align-items:flex-start;gap:5px;min-width:0;overflow-wrap:anywhere;}\nhtml[data-finish] #root#root#root .rep-personal-scroll fieldset input{flex:none;}\nhtml[data-finish] #root#root#root .rep-personal-sheet fieldset{min-width:0;}"}</style><div className="rep-personal-scroll" tabIndex={0} aria-label="Scroll exercise form">{children}</div></>:children}
       </div>
     </div>
   );
@@ -3150,11 +3154,12 @@ function AthleteApp({account,storageKey}) {
         </div>
       </BottomSheet>
 
-      <BottomSheet open={customEditor!==null&&!showAddExerciseModal} title={customEditor?.id?'Edit personal exercise':'Create personal exercise'} onClose={()=>setCustomEditor(null)}>{customEditor!==null&&!showAddExerciseModal&&<CustomExerciseForm key={customEditor.id||'new'} muscles={MUSCLES} gear={EQUIPMENT_LIST} available={state.equipment} db={EXERCISE_DB} initial={customEditor.id?customEditor:undefined} active={sessionActive} onSave={saveCustomExercise} onCancel={()=>setCustomEditor(null)}/>}</BottomSheet>
+      <BottomSheet variant="personal" open={customEditor!==null&&!showAddExerciseModal} title={customEditor?.id?'Edit personal exercise':'Create personal exercise'} onClose={()=>setCustomEditor(null)}>{customEditor!==null&&!showAddExerciseModal&&<CustomExerciseForm key={customEditor.id||'new'} muscles={MUSCLES} gear={EQUIPMENT_LIST} available={state.equipment} db={EXERCISE_DB} initial={customEditor.id?customEditor:undefined} active={sessionActive} onSave={saveCustomExercise} onCancel={()=>setCustomEditor(null)}/>}</BottomSheet>
       {/* Add Exercise Sheet */}
       <BottomSheet
         open={showAddExerciseModal}
-        title="Add Exercise"
+        variant={customEditor!==null?"personal":""}
+        title={customEditor!==null?"Create personal exercise":"Add Exercise"}
         subtitle="Filter by name, muscle group, or equipment."
         onClose={() => {setShowAddExerciseModal(false);setCustomEditor(null)}}
       >
