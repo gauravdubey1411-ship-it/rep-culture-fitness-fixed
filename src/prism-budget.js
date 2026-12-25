@@ -5,13 +5,21 @@ let observer=null,resizeObserver=null,frame=0,settle=0,touch=null
 let startupReady=false,startupPending=false,startupFrame=0,startupIdle=0,startupTimer=0
 const MAX_VISIBLE=3
 const MAX_PIXEL_AREA=800000
+let startupSlots=1,rampIdle=0,rampTimer=0;
+// Activate at most one extra optical host per idle/frame cycle, not a startup burst.
+function rampStartup(){
+ if(startupSlots>=MAX_VISIBLE||rampIdle||rampTimer||!entries.size||document.hidden)return;
+ const advance=()=>{rampIdle=0;rampTimer=0;if(!entries.size)return;startupSlots++;schedule()};
+ if(typeof window.requestIdleCallback==='function')rampIdle=window.requestIdleCallback(advance);
+ else rampTimer=setTimeout(advance,120);
+}
 function schedule(){
  if(!startupReady){
   if(startupPending)return;
   startupPending=true;
   startupFrame=requestAnimationFrame(()=>{startupFrame=requestAnimationFrame(()=>{
    const activate=()=>{startupPending=false;startupReady=true;startupIdle=0;startupTimer=0;if(entries.size)schedule()};
-   if(typeof window.requestIdleCallback==='function')startupIdle=window.requestIdleCallback(activate,{timeout:700});
+   if(typeof window.requestIdleCallback==='function')startupIdle=window.requestIdleCallback(activate);
    else startupTimer=setTimeout(activate,80);
   })});
   return;
@@ -26,7 +34,7 @@ function rebalance(){
  const drawer=overlay?.classList.contains('prism-menu-overlay')
  const root=document.documentElement
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches||root.dataset.prismMotion!=='full'||root.dataset.prismPerformance==='lite'
- const limit=reduced?1:MAX_VISIBLE
+ const limit=reduced?1:Math.min(MAX_VISIBLE,startupSlots)
  let pixels=0;const dpr=Math.min(devicePixelRatio||1,2)
  const eligible=[]
  if(!document.hidden&&!drawer)for(const [el,e] of entries){
@@ -51,6 +59,7 @@ function rebalance(){
   active.add(x.el);pixels+=x.cost
  }
  for(const [el,e] of entries){const next=active.has(el);if(next!==e.active){e.active=next;e.set(next)}}
+ rampStartup()
 }
 function interact(e){if(e.target instanceof Element){touch=e.target;schedule()}}
 export function registerOpticalHost(el,interactive,set){
@@ -59,5 +68,5 @@ export function registerOpticalHost(el,interactive,set){
  if(!entries.size){window.addEventListener('pointerdown',interact,{capture:true,passive:true});window.addEventListener('focusin',interact);window.addEventListener('resize',scroll,{passive:true});window.addEventListener('scroll',scroll,{capture:true,passive:true});document.addEventListener('visibilitychange',schedule)}
  entries.set(el,{visible:!observer,active:false,interactive,set})
  observer?.observe(el);resizeObserver?.observe(el);schedule()
- return()=>{observer?.unobserve(el);resizeObserver?.unobserve(el);entries.delete(el);if(touch&&el.contains(touch))touch=null;if(!entries.size){observer?.disconnect();observer=null;resizeObserver?.disconnect();resizeObserver=null;window.removeEventListener('pointerdown',interact,true);window.removeEventListener('focusin',interact);window.removeEventListener('resize',scroll);window.removeEventListener('scroll',scroll,true);document.removeEventListener('visibilitychange',schedule);clearTimeout(settle);if(frame)cancelAnimationFrame(frame);frame=0;if(startupPending){cancelAnimationFrame(startupFrame);if(startupIdle)window.cancelIdleCallback?.(startupIdle);clearTimeout(startupTimer);startupPending=false;startupIdle=0;startupTimer=0}}else schedule()}
+ return()=>{observer?.unobserve(el);resizeObserver?.unobserve(el);entries.delete(el);if(touch&&el.contains(touch))touch=null;if(!entries.size){observer?.disconnect();observer=null;resizeObserver?.disconnect();resizeObserver=null;window.removeEventListener('pointerdown',interact,true);window.removeEventListener('focusin',interact);window.removeEventListener('resize',scroll);window.removeEventListener('scroll',scroll,true);document.removeEventListener('visibilitychange',schedule);clearTimeout(settle);if(frame)cancelAnimationFrame(frame);frame=0;if(rampIdle)window.cancelIdleCallback?.(rampIdle);clearTimeout(rampTimer);rampIdle=0;rampTimer=0;if(startupPending){cancelAnimationFrame(startupFrame);if(startupIdle)window.cancelIdleCallback?.(startupIdle);clearTimeout(startupTimer);startupPending=false;startupIdle=0;startupTimer=0}}else schedule()}
 }
