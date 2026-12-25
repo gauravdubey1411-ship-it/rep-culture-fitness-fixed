@@ -3,6 +3,7 @@ import {Bookmark,BookOpen,ChevronDown} from 'lucide-react'
 import upper from './studio-upper.png'
 import lower from './studio-lower.png'
 import {muscleActivity} from './muscle-activity.js'
+import {exerciseSearchText} from './exercise-expansion.js'
 const demos=['db_curl','hammer_curl','bb_curl','db_lateral_raise','db_shoulder_press','db_rdl','rdl','standing_calf_raise','db_calf_raise','bb_squat','db_overhead_ext','pushups']
 function Motion({id}){
  const host=useRef(),ctrl=useRef({play:!matchMedia('(prefers-reduced-motion: reduce)').matches,rate:1,yaw:.52})
@@ -63,14 +64,14 @@ function Motion({id}){
 export function LibraryPanel({db,storageKey,history,ids}){
  const key=storageKey+':bookmarks'
  const [open,O]=useState(false),[query,Q]=useState(''),[filter,F]=useState('All'),[focus,A]=useState(''),[saved,S]=useState(()=>{try{const v=JSON.parse(localStorage.getItem(key));return Array.isArray(v)?v:[]}catch{return []}})
- const list=db.filter(x=>(filter==='All'||(filter==='3D'?demos:filter==='Today'?ids:saved).includes(x.id))&&(x.name+' '+x.primary+' '+x.equipment).toLowerCase().includes(query.trim().toLowerCase()))
- return <section className="glass-panel rc-studio p-4" data-prism-static={open?'list':undefined}><button aria-expanded={open} onClick={()=>O(!open)}><BookOpen size={19}/>Exercise library<ChevronDown size={18}/></button>
+ const list=db.filter(x=>(filter==='All'||(filter==='3D'?demos:filter==='Today'?ids:saved).includes(x.id))&&exerciseSearchText(x).includes(query.trim().toLowerCase()))
+ return <section className="glass-panel rc-studio p-4" data-prism-static={open?'list':undefined}><button aria-expanded={open} onClick={()=>O(!open)}><BookOpen size={19}/>Exercise library · {db.length}<ChevronDown size={18}/></button>
  {open&&<><input type="search" placeholder="Exercise, muscle or equipment" value={query} onChange={e=>Q(e.target.value)}/><div className="rc-segs">{['All','Today','3D','Saved'].map(v=><button key={v} aria-pressed={v===filter} onClick={()=>F(v)}>{v}</button>)}</div>
  {!list.length&&<p>No matching exercises</p>}
  {list.map(x=>{
  const n=Math.max(0,['Chest','Back','Shoulders','Biceps','Triceps','Quads','Hamstrings','Calves'].indexOf(x.primary)),marked=saved.includes(x.id),last=history.find(r=>!String(r.id).startsWith('seed_')&&r.exercises?.some(y=>y.exerciseId===x.id))
- return <div key={x.id}><div className="rc-entry"><button aria-expanded={focus===x.id} onClick={()=>A(focus===x.id?'':x.id)}><i style={{backgroundImage:'url('+(n<4?upper:lower)+')',backgroundPosition:(n%2?100:0)+'% '+(n%4>=2?100:0)+'%'}}/><span>{x.name}<small>{x.primary} · {x.repRange} reps {demos.includes(x.id)?' · 3D':''}</small></span></button><button data-prism-static="repeated-list-control" aria-label={'Bookmark '+x.name} aria-pressed={marked} onClick={()=>{const v=marked?saved.filter(id=>id!==x.id):saved.concat(x.id);S(v);try{localStorage.setItem(key,JSON.stringify(v))}catch{}}}><Bookmark size={19} fill={marked?'currentColor':'none'}/></button></div>
- {focus===x.id&&<div className="rc-studio p-2">{demos.includes(x.id)&&<Motion id={x.id}/>}<p>{x.cue}</p><small>{x.equipment} · {x.restSec}s rest {last?' · Last '+new Date(last.date).toLocaleDateString():''}</small></div>}</div>
+ return <div key={x.id}><div className="rc-entry"><button aria-expanded={focus===x.id} onClick={()=>A(focus===x.id?'':x.id)}><i style={{backgroundImage:'url('+(n<4?upper:lower)+')',backgroundPosition:(n%2?100:0)+'% '+(n%4>=2?100:0)+'%'}}/><span>{x.name}<small>{x.primary} · {x.tracking&&x.tracking!=='reps'?'Catalog only':x.repRange+' reps'} {demos.includes(x.id)?' · 3D':''}</small></span></button><button data-prism-static="repeated-list-control" aria-label={'Bookmark '+x.name} aria-pressed={marked} onClick={()=>{const v=marked?saved.filter(id=>id!==x.id):saved.concat(x.id);S(v);try{localStorage.setItem(key,JSON.stringify(v))}catch{}}}><Bookmark size={19} fill={marked?'currentColor':'none'}/></button></div>
+ {focus===x.id&&<div className="rc-studio p-2">{demos.includes(x.id)&&<Motion id={x.id}/>}<p>{x.cue}</p>{x.reviewRequired&&<p className="text-xs">Technique notes provisional · Exact demo not yet available.</p>}{x.tracking&&x.tracking!=='reps'&&<p className="text-xs">Workout logging unavailable for this exercise until its tracking mode or setup is verified.</p>}<small>{(x.requiredEquipment||[x.equipment]).join(' + ')} · {x.restSec}s rest {last?' · Last '+new Date(last.date).toLocaleDateString():''}</small></div>}</div>
  })}</>}</section>
 }
 export function Briefing({state,day,db,totals,navigate}){
