@@ -11,10 +11,12 @@
     />
     <link rel="icon" href="./mark.svg" type="image/svg+xml"/>
     <title>REP CULTURE</title>
+    <script>try{document.documentElement.dataset.finish=localStorage.getItem('rep.finish')==='oled'?'oled':'pearl'}catch{document.documentElement.dataset.finish='pearl'}</script>
+    <style>html{background:#f4f3f6;color:#222124}html[data-finish=oled]{background:#000;color:#f4f3f6}body{margin:0}#root:empty{min-height:100dvh}.rep-launch-screen{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:12px;background:#f4f3f6;color:#222124;font:600 14px system-ui;letter-spacing:.16em}.rep-launch-screen svg{width:48px;height:48px}.rep-launch-screen p{margin:0}html[data-finish=oled] .rep-launch-screen{background:#000;color:#f4f3f6}</style>
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="rep-launch-screen" role="status" aria-label="Opening REP CULTURE"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M15 9H49Q59 9 55 19L50 29Q47 36 35 36L48 53H32L19 37L7 53H0L22 25H40Q43 25 45 20L46 19H9Z"/></svg><p>REP CULTURE</p></div></div>
 
     <script type="module" src="/src/main.jsx"></script>
   </body>

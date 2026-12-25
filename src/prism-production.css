@@ -167,3 +167,15 @@ html[data-finish] #root#root#root .reference-shell .rep-measurement-form{display
 html[data-finish] #root#root#root .reference-shell .rep-measurement-form>.prism-field{margin:0}
 html[data-finish] #root#root#root .reference-shell .rep-measurement-form>button{margin:4px 0 0}
 @media(max-width:360px){html[data-finish] #root#root#root .reference-shell .rep-library-filters>button{font-size:10px}}
+
+/* Single floating dock: the document background extends naturally into its
+   clearance zone. Only the content viewport scrolls; no opaque dock underlay. */
+html:has(.rep-page-scroll),body:has(.rep-page-scroll){overflow:hidden;overscroll-behavior:none}
+html[data-finish] #root#root#root .reference-shell:has(.rep-page-scroll){height:100dvh!important;min-height:0!important;overflow:hidden!important;background:var(--rep-base)!important}
+html[data-finish] #root#root#root .reference-shell .rep-page-scroll{height:calc(100dvh - 88px - env(safe-area-inset-bottom,0px));min-height:0!important;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:none;padding-bottom:20px!important;scroll-padding-bottom:20px;touch-action:pan-y}
+html[data-finish] #root#root#root .reference-shell .rep-page-scroll::-webkit-scrollbar{display:none}
+html[data-finish] #root#root#root .reference-shell .rep-page-scroll main{padding-bottom:16px!important}
+html[data-finish] #root#root#root .reference-shell .rep-prism-dock{position:fixed!important;left:50%!important;transform:translateX(-50%)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;isolation:isolate;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-finish] #root#root#root .reference-shell .rep-dock-underlay{display:none!important}
+html[data-finish] #root#root#root .reference-shell:has(.rep-run-page:not([style*="none"]) :is(.tracking,.review)) .rep-page-scroll{height:100dvh}
+html[data-finish] #root#root#root .reference-shell .rep-expanding-nav [role=tab]{touch-action:manipulation;min-height:44px}

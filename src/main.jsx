@@ -1,5 +1,10 @@
 import '@fontsource-variable/manrope';
-import ControlAnnouncement from './control-center.jsx';
+const ControlAnnouncement = React.lazy(()=>import('./control-center.jsx'));
+function DeferredAnnouncement(){
+ const [ready,setReady]=React.useState(false);
+ React.useEffect(()=>{let raf=0,idle=0,timer=0;const start=()=>setReady(true);raf=requestAnimationFrame(()=>{raf=requestAnimationFrame(()=>{if(window.requestIdleCallback)idle=window.requestIdleCallback(start,{timeout:1500});else timer=setTimeout(start,180)})});return()=>{cancelAnimationFrame(raf);if(idle)window.cancelIdleCallback?.(idle);clearTimeout(timer)}},[]);
+ return ready?<React.Suspense fallback={null}><ControlAnnouncement/></React.Suspense>:null;
+}
 
 
 import React from 'react';
@@ -22,7 +27,7 @@ const light=e=>{if(document.documentElement.dataset.prismFlashlight==='true'){do
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <GlassSurfaceProvider surface="liquid"><PrismRuntime/><App /></GlassSurfaceProvider>
-    <ControlAnnouncement />
+    <DeferredAnnouncement />
   </React.StrictMode>
 );
 

@@ -1,4 +1,5 @@
 import BottomNav from './src/BottomNav.jsx';
+import {scrollRepPage} from './src/rep-scroll.js';
 import {GlassButton} from '@/components/liquid-glass/glass-button';
 import {GlassTabs} from '@/components/liquid-glass/glass-tabs';
 import {Switch as RepSwitch} from '@/components/liquid-glass/controls/Switch';
@@ -1261,7 +1262,8 @@ export default function App() {
   const account=useRepAccount();
   const uid=account.session?.user?.id;
   useEffect(()=>{if(account.ready){void selectStepAccount(account.registered?uid:'');if(!account.registered||!uid)void clearLive()}},[account.ready,account.registered,uid]);
-  if(!account.ready||!uid||!account.registered)return <div className="rc-shell rep-auth-shell"><LightStream/><main className="rep-auth-content approved-auth"><div className="rep-auth-mark"><ChromeMark/></div><p className="prism-kicker">REP CULTURE / ATHLETE ACCESS</p><div className="approved-auth-art" aria-hidden="true"><SceneImage scene="identity" allowFallback={true}/></div><h1>More than<br/><span>a workout.</span></h1><p className="rep-auth-intro">Your training. Your progress. Your identity.</p>{!account.ready?<p role="status">Restoring your secure session…</p>:uid?<section className="glass-panel rounded-3xl p-5 space-y-3"><h2>Complete account registration</h2><p>Connect to the internet to register your athlete account before unlocking training.</p><button className="btn-accent w-full rounded-xl p-3" onClick={account.retry}>Retry connection</button><button className="glass-soft w-full rounded-xl p-3" onClick={account.signOut}>Use another account</button>{account.message&&<p role="status">{account.message}</p>}</section>:<AccountPanel account={account}/>}</main></div>;
+  if(!account.ready)return <div className="rep-launch-screen" role="status" aria-label="Restoring your secure session"><ChromeMark/><p>REP CULTURE</p></div>;
+  if(!uid||!account.registered)return <div className="rc-shell rep-auth-shell"><LightStream/><main className="rep-auth-content approved-auth"><div className="rep-auth-mark"><ChromeMark/></div><p className="prism-kicker">REP CULTURE / ATHLETE ACCESS</p><div className="approved-auth-art" aria-hidden="true"><SceneImage scene="identity" allowFallback={true}/></div><h1>More than<br/><span>a workout.</span></h1><p className="rep-auth-intro">Your training. Your progress. Your identity.</p>{!account.ready?<p role="status">Restoring your secure session…</p>:uid?<section className="glass-panel rounded-3xl p-5 space-y-3"><h2>Complete account registration</h2><p>Connect to the internet to register your athlete account before unlocking training.</p><button className="btn-accent w-full rounded-xl p-3" onClick={account.retry}>Retry connection</button><button className="glass-soft w-full rounded-xl p-3" onClick={account.signOut}>Use another account</button>{account.message&&<p role="status">{account.message}</p>}</section>:<AccountPanel account={account}/>}</main></div>;
   return <AthleteApp key={uid} account={account} storageKey={STORAGE_KEY+':'+uid}/>;
 }
 // Leave the dock and workout state mounted if an individual screen fails.
@@ -1293,10 +1295,10 @@ function AthleteApp({account,storageKey}) {
     activeRoute.current=tab;
     // A WebView can return a Promise from scrollTo. Never return it as React cleanup.
     try {
-      const scrolling=window.scrollTo({top:0,left:0,behavior:'instant'});
+      const scrolling=scrollRepPage({top:0,left:0,behavior:'auto'});
       scrolling?.catch?.(()=>{});
     } catch {
-      if(document.scrollingElement)document.scrollingElement.scrollTop=0;
+      const page=document.querySelector('.rep-page-scroll')||document.scrollingElement;if(page)page.scrollTop=0;
     }
   },[tab]);
   const applyFinish=v=>{chooseFinish(v);document.documentElement.dataset.finish=v;feedback('selection',haptics);try{localStorage.setItem('rep.finish',v)}catch{showToast('Theme applied for this session')}};
@@ -1947,7 +1949,7 @@ function AthleteApp({account,storageKey}) {
       <Toast message={toast} />
       {storageError&&<div className="rc-storage-warning" role="alert">Unable to save locally. Keep the app open and export a backup before closing.</div>}
 
-      <div className="w-full max-w-[460px] min-h-[100dvh] relative px-5 pt-4 pb-36">
+      <div className="rep-page-scroll w-full max-w-[460px] relative px-5 pt-4 pb-36">
         {/* Top Bar */}
         <header className="prism-header"><GlassButton surface="liquid" material="clear" size="md" tint={0.16} blur={0} pull={true} className="rep-header-control" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={22}/></GlassButton><div className="prism-brand"><ChromeMark/><div><h1>REP CULTURE</h1><small>More than a workout.</small></div></div><GlassButton surface="liquid" material="clear" size="md" tint={0.16} blur={0} pull={true} className="rep-header-control" role="switch" aria-label="OLED dark theme" aria-checked={finishUI==='oled'} onClick={()=>applyFinish(finishUI==='oled'?'pearl':'oled')}>{finishUI==='oled'?<SunMode size={18}/>:<MoonMode size={18}/>}</GlassButton><GlassButton surface="liquid" material="clear" size="md" tint={0.16} blur={0} pull={true} className="rep-header-control" aria-label="Edit athlete profile"  onClick={()=>setTab('profile')}>{String(state.profile.name||'A').trim().slice(0,1).toUpperCase()}</GlassButton></header>
         <SideMenu tab={tab} open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==="body")setBodyStart("load");if(id==='ai'){setAiSubTab('coach');setTab('ai')}else if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('fuel')}else if(id==='creator')setShowShareModal(true);else if(id==='run'){setShowRun(true);setTab('run')}else if(id==='athletics')startBodyweight();else setTab(id)}}/>
@@ -1958,7 +1960,7 @@ function AthleteApp({account,storageKey}) {
 
 
         <ScreenRecovery route="run" hidden={tab!=='run'}>
-        <main className="rep-run-page"  style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<React.Suspense fallback={<SecondaryLoading/>}><RunPanel command={runCommand} chimes={!!state.feedback?.chimes} onPlan={()=>{setAiSubTab('split');setTab('ai');window.scrollTo(0,0)}} planName={state.split.name} minimize={()=>{setShowRun(true);setTab("home");window.scrollTo(0,0)}} weeklyGoal={state.profile.trainingDaysPerWeek} visible={tab==="run"} weight={state.profile.bodyWeightKg} name={state.profile.name} draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={saveRunEntry} onClose={()=>{setShowRun(false);setTab("home")}}/></React.Suspense>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
+        <main className="rep-run-page"  style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<React.Suspense fallback={<SecondaryLoading/>}><RunPanel command={runCommand} chimes={!!state.feedback?.chimes} onPlan={()=>{setAiSubTab('split');setTab('ai');scrollRepPage({top:0,left:0,behavior:'auto'})}} planName={state.split.name} minimize={()=>{setShowRun(true);setTab("home");scrollRepPage({top:0,left:0,behavior:'auto'})}} weeklyGoal={state.profile.trainingDaysPerWeek} visible={tab==="run"} weight={state.profile.bodyWeightKg} name={state.profile.name} draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={saveRunEntry} onClose={()=>{setShowRun(false);setTab("home")}}/></React.Suspense>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
         </ScreenRecovery>
         <ScreenRecovery route={tab}>
         {/* ===================== TAB 1: HOME ===================== */}
@@ -2579,7 +2581,7 @@ function AthleteApp({account,storageKey}) {
         {tab==='body'&&<main className="animate-enter"><BodyLab initialMode={bodyStart} profile={state.profile} history={state.history} db={EXERCISE_MAP} onTick={()=>feedback('selection',haptics)} logs={state.bodyLogs||[]} onSave={log=>setState(p=>({...p,bodyLogs:p.bodyLogs?.some(l=>l.id===log.id)?p.bodyLogs.map(l=>l.id===log.id?log:l):[log,...(p.bodyLogs||[])]}))}/></main>}
         {/* ===================== TAB 4: PROGRESS ===================== */}
         {tab === 'progress' && (
-          <main className="space-y-4 animate-enter pearl-progress"><PeriodReview coach={()=>{setAiSubTab("coach");setTab("ai");window.scrollTo(0,0)}} check={()=>setCheckOpen(true)} date={localDay} history={state.history} meals={state.meals} entries={state.readinessEntries} hydration={state.hydration}/>
+          <main className="space-y-4 animate-enter pearl-progress"><PeriodReview coach={()=>{setAiSubTab("coach");setTab("ai");scrollRepPage({top:0,left:0,behavior:'auto'})}} check={()=>setCheckOpen(true)} date={localDay} history={state.history} meals={state.meals} entries={state.readinessEntries} hydration={state.hydration}/>
             
             <WeightTrend logs={state.bodyLogs||[]} profile={state.profile} onLog={()=>{setBodyStart("measurements");setTab("body")}}/>
             <RecentMilestones history={state.history} db={EXERCISE_MAP} unit={state.profile.unit}/>
@@ -3002,8 +3004,8 @@ function AthleteApp({account,storageKey}) {
         )}
 
         </ScreenRecovery>
-        <BottomNav {...{tab,setTab,setShowRun,feedback,haptics}}/>
       </div>
+      <BottomNav {...{tab,setTab,setShowRun,feedback,haptics}}/>
 
       {/* ===================== MODALS / SHEETS ===================== */}
 

@@ -41,8 +41,10 @@ export function useRepAccount(){
  };
  useEffect(()=>{
   if(!client){setReady(true);return}
-  let live=true,listener;
-  const accept=s=>{if(!live)return;if(current.current?.user.id!==s?.user.id){sent.current.clear();lastOpen.current=0;setRegistered(false);}current.current=s;setSession(s);setReady(true);if(s){try{setRegistered(localStorage.getItem(registeredKey(s.user.id))==='yes')}catch{}setTimeout(()=>void flush(),0)}};
+  let live=true,listener,flushFrame=0,flushIdle=0,flushTimer=0;
+  const cancelFlush=()=>{cancelAnimationFrame(flushFrame);if(flushIdle)window.cancelIdleCallback?.(flushIdle);clearTimeout(flushTimer);flushFrame=flushIdle=flushTimer=0};
+  const scheduleFlush=()=>{cancelFlush();flushFrame=requestAnimationFrame(()=>{flushFrame=requestAnimationFrame(()=>{const start=()=>{if(live)void flush()};if(window.requestIdleCallback)flushIdle=window.requestIdleCallback(start,{timeout:1000});else flushTimer=setTimeout(start,80)})})};
+  const accept=s=>{if(!live)return;if(current.current?.user.id!==s?.user.id){sent.current.clear();lastOpen.current=0;setRegistered(false);}current.current=s;setSession(s);setReady(true);if(s){try{setRegistered(localStorage.getItem(registeredKey(s.user.id))==='yes')}catch{}scheduleFlush()}};
   const auth=client.auth.onAuthStateChange((_event,s)=>accept(s));
   void client.auth.getSession().then(({data})=>accept(data.session)).catch(()=>{if(live)setReady(true)});
   const receive=async(raw)=>{
@@ -56,7 +58,7 @@ export function useRepAccount(){
   };
   if(native){NativeApp.addListener('appUrlOpen',e=>void receive(e.url)).then(x=>{if(live)listener=x;else void x.remove()});NativeApp.getLaunchUrl().then(x=>{if(x?.url)void receive(x.url)}).catch(()=>{})}
   const refresh=()=>{if(!document.hidden)void flush()};window.addEventListener('online',refresh);document.addEventListener('visibilitychange',refresh);const tick=setInterval(refresh,300000);
-  return()=>{live=false;auth.data.subscription.unsubscribe();listener?.remove();window.removeEventListener('online',refresh);document.removeEventListener('visibilitychange',refresh);clearInterval(tick)}
+  return()=>{live=false;cancelFlush();auth.data.subscription.unsubscribe();listener?.remove();window.removeEventListener('online',refresh);document.removeEventListener('visibilitychange',refresh);clearInterval(tick)}
  },[]);
  const deleteReporting=async()=>{if(!client||!current.current||!window.confirm('Remove your REP account activity reporting history? Local training data stays on this device.'))return;setBusy(true);try{const {error}=await client.from('rep_app_accounts').delete().eq('user_id',current.current.user.id);if(error)throw error;await client.auth.signOut({scope:'local'});setMessage('Reporting record removed. Signed out. Your Google identity and local training data are not deleted.')}catch{setMessage('Unable to remove reporting record. Please retry online.')}finally{setBusy(false)}};
  const signIn=async()=>{
