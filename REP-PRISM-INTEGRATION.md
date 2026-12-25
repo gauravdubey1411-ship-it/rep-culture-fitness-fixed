@@ -20,3 +20,6 @@ Production control migration: official clear liquid surface enum, bounded optica
 
 
 Screenshot follow-up: removed full-height menu canvas entirely after the owner showed persistent duplicate header capture. Sidebar is a readable neutral translucent layout with a genuine optical close control (not a claim of fully refractive sidebar). Separate fixed header and scrollable list, focus trap and Escape close. Activity selector uses documented GlassLens on bounded four-column markup instead of intrinsic-width GlassTabs; tabs remain real controls. Bottom dock hides inactive labels visually, preserves accessible names and the original lens geometry. Header returned to normal document flow. Visual device acceptance remains unverified.
+
+
+Slide to Start correction: replaced the bespoke white-disc drag implementation with the official v4 GlassSlideToConfirm, using its documented neutral fill, spring return, stretching, optical drag and mirror behavior. A local default hybrid surface context selects the library's clear idle thumb (global liquid context makes this one thumb white). Existing GPS start routine now returns true only on confirmed running status; failed starts do not report slider success. The alternate Start without sliding remains. Physical device appearance and motion not verified.

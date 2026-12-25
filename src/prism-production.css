@@ -132,3 +132,11 @@ html[data-finish] #root#root#root .reference-shell .rep-prism-dock:is([data-inpu
 html[data-finish] #root#root#root .reference-shell .rep-prism-dock:is([data-input-mode=startup],[data-input-mode=pointer]) [role=tab]:focus-visible{
  outline:none!important;
 }
+
+/* Official Slide to Confirm owns thumb, track, drag, spring and fill.
+   Do not style its internal canvas, labels, icon or invisible range input
+   with the retired custom slider rules. */
+html[data-finish] #root#root#root .reference-shell .rc-preflight .rep-start-control{width:100%;min-width:0;margin-top:12px}
+html[data-finish] #root#root#root .reference-shell .rc-preflight .rep-official-slide{width:100%;min-width:0;max-width:100%;color:#f4f3f6!important}
+html[data-finish] #root#root#root .reference-shell .rc-preflight .rep-official-slide input[type=range]{-webkit-tap-highlight-color:transparent}
+html[data-finish] #root#root#root .reference-shell .rc-preflight .rep-official-slide input[type=range]:focus-visible{outline-color:#bdbdc3!important}

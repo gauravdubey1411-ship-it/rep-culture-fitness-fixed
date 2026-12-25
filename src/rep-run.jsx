@@ -257,7 +257,7 @@ export default function RunPanel({
       setRecovered(null);
       feedback("tap", haptics);
       announceBeta("Activity started", audio);
-      if (mode === "Treadmill") return;
+      if (mode === "Treadmill") return true;
       const id = await watch((p, e) => {
         if (token !== r.epoch || r.status !== "running") return;
         if (e?.code === "NOT_AUTHORIZED" || e?.code === 1) {
@@ -313,8 +313,9 @@ export default function RunPanel({
           );
         }
       });
-      if (token !== r.epoch) await clearWatch(id);
-      else r.id = id;
+      if (token !== r.epoch) {await clearWatch(id);return false;}
+      r.id = id;
+      return r.status === "running";
     } catch (e) {
       if (token !== r.epoch) return;
       stopWatch();

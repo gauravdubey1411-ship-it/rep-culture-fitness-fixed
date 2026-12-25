@@ -1,12 +1,12 @@
 import {Capacitor} from '@capacitor/core';
 import {GlassTabs} from '@/components/liquid-glass/glass-tabs';
-import {GlassLayer} from '@/components/liquid-glass/glass-layer';
-import {prismOptics} from './prism-optics';
+import {GlassSlideToConfirm} from '@/components/liquid-glass/glass-slide-to-confirm';
+import {GlassSurfaceProvider} from '@/components/liquid-glass/glass-surface';
 import {LocalNotifications} from '@capacitor/local-notifications';
-import React,{useId,useState,useRef} from 'react';
+import React,{useId,useState} from 'react';
 import {SceneImage} from './rep-visuals.jsx';
 import {readinessScore,readinessHistory} from './readiness.js';
-import {Check,Plus,Minus,Droplets,Footprints,Clock,Play,ChevronsRight} from 'lucide-react';
+import {Check,Plus,Minus,Droplets,Footprints,Clock} from 'lucide-react';
 
 export function GlassDial({value=0,max=1,label,display,sub}){
  const id=useId().replace(/:/g,'');const fraction=Math.min(1,Math.max(0,Number(value)/Math.max(1,Number(max))||0));const circumference=2*Math.PI*71;
@@ -86,9 +86,16 @@ export function ReadinessTrend({entries,onCheck}){
 }
 
 export function SlideStart({onStart,disabled=false,label='Slide to start'}){
- const [offset,setOffset]=useState(0),[drag,setDrag]=useState(false);const pointer=useRef(null);
- const reset=()=>{pointer.current=null;setOffset(0);setDrag(false)};
- return <div className="reference-slide-wrap"><button type="button" className="reference-slide-start" disabled={disabled} data-dragging={drag} aria-label={label+' (or press Enter)'} onClick={e=>{if(e.detail===0&&!disabled)onStart()}} onPointerDown={e=>{if(disabled||!e.isPrimary||e.button!==0)return;const rect=e.currentTarget.getBoundingClientRect();if(e.clientX-rect.left>76)return;pointer.current={id:e.pointerId,x:e.clientX,max:Math.max(1,rect.width-66)};e.currentTarget.setPointerCapture(e.pointerId);setDrag(true)}} onPointerMove={e=>{const p=pointer.current;if(p?.id===e.pointerId)setOffset(Math.max(0,Math.min(p.max,e.clientX-p.x)))}} onPointerUp={e=>{const p=pointer.current;if(p?.id!==e.pointerId)return;const complete=e.clientX-p.x>=p.max*.85;reset();if(complete&&!disabled)onStart()}} onPointerCancel={reset} onLostPointerCapture={reset}><span className="reference-slide-track"><span className="reference-slide-knob" data-glass-host="" data-rep-prism="control" style={{transform:'translateX('+offset+'px)'}}><GlassLayer surface="liquid" material="clear" backdrop=".reference-slide-start" tint={.22} blur={0} swell={false} pull={false} live={false} optics={prismOptics}/><Play size={19} fill="currentColor"/></span></span><span className="reference-slide-label" style={{opacity:drag?.35:1}}>{label}</span><ChevronsRight size={17} style={{marginRight:12}}/></button><button type="button" className="reference-start-alternative" disabled={disabled} onClick={onStart}>Start without sliding</button></div>
+ // The v4 official slider uses a white idle disc when inheriting the app's
+ // liquid provider. Its default hybrid context gives the clear idle lens;
+ // the slider itself retains the official WebGL optical drag and springs.
+ const confirm=async()=>{const started=await onStart();if(started!==true)throw new Error('Activity did not start')};
+ return <div className="reference-slide-wrap rep-start-control">
+  <GlassSurfaceProvider surface="hybrid">
+   <GlassSlideToConfirm className="rep-official-slide" size="lg" disabled={disabled} threshold={0.9} fillClassName="bg-[#74777e] text-white" mirror={true} hint={false} shimmer={true} pendingLabel="Starting activity" successLabel="Activity started" errorLabel="Slide to retry" resetAfter={1000} onConfirm={confirm}>{label}</GlassSlideToConfirm>
+  </GlassSurfaceProvider>
+  <button type="button" className="reference-start-alternative" disabled={disabled} onClick={()=>void onStart()}>Start without sliding</button>
+ </div>
 }
 
 function WaterSettings({goal,onGoal,onTick}){
