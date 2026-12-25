@@ -12,11 +12,62 @@
     <link rel="icon" href="./mark.svg" type="image/svg+xml"/>
     <title>REP CULTURE</title>
     <script>try{document.documentElement.dataset.finish=localStorage.getItem('rep.finish')==='oled'?'oled':'pearl'}catch{document.documentElement.dataset.finish='pearl'}</script>
-    <style>html{background:#f4f3f6;color:#222124}html[data-finish=oled]{background:#000;color:#f4f3f6}body{margin:0}#root:empty{min-height:100dvh}.rep-launch-screen{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:12px;background:#f4f3f6;color:#222124;font:600 14px system-ui;letter-spacing:.16em}.rep-launch-screen svg{width:48px;height:48px}.rep-launch-screen p{margin:0}html[data-finish=oled] .rep-launch-screen{background:#000;color:#f4f3f6}</style>
+    <style>
+      html{background:#f4f3f6;color:#222124}html[data-finish=oled]{background:#000;color:#f4f3f6}body{margin:0}#root:empty{min-height:100dvh}
+      .rep-launch-screen{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:12px;background:#f4f3f6;color:#222124;font:600 14px system-ui;letter-spacing:.16em}.rep-launch-screen svg{width:48px;height:48px}.rep-launch-screen p{margin:0}html[data-finish=oled] .rep-launch-screen{background:#000;color:#f4f3f6}
+      /* A compositor-only launch layer independent of React and the optical engine. */
+      #rep-opening{z-index:2147483000;isolation:isolate;transition:opacity 160ms ease-out;overflow:hidden;touch-action:none}
+      #rep-opening .rep-opening-mark{display:grid;place-items:center;position:relative;width:88px;height:88px;animation:rep-opening-breathe 1.35s ease-in-out infinite alternate;will-change:transform}
+      #rep-opening .rep-opening-mark svg{width:48px;height:48px}
+      #rep-opening .rep-opening-mark:after{content:'';position:absolute;inset:7px;border-radius:50%;border:1px solid currentColor;opacity:.12;animation:rep-opening-ring 1.35s ease-out infinite;will-change:transform,opacity}
+      #rep-opening .rep-opening-tag{font:400 10px system-ui;letter-spacing:.12em;opacity:.55}
+      #rep-opening.rep-opening-exit{opacity:0;pointer-events:none}
+      #rep-opening.rep-opening-exit .rep-opening-mark,#rep-opening.rep-opening-exit .rep-opening-mark:after{animation-play-state:paused}
+      html[data-rep-opening] #root>.rep-launch-screen{visibility:hidden}
+      #rep-opening-retry{font:inherit;font-size:11px;color:inherit;background:transparent;border:1px solid currentColor;border-radius:20px;padding:8px 16px;margin-top:12px;letter-spacing:normal}
+      @keyframes rep-opening-breathe{from{transform:scale(.94)}to{transform:scale(1.04)}}
+      @keyframes rep-opening-ring{0%{transform:scale(.7);opacity:.22}100%{transform:scale(1.18);opacity:0}}
+      @media(prefers-reduced-motion:reduce){#rep-opening{transition:none}#rep-opening .rep-opening-mark,#rep-opening .rep-opening-mark:after{animation:none}}
+    </style>
   </head>
 
   <body>
-    <div id="root"><div class="rep-launch-screen" role="status" aria-label="Opening REP CULTURE"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M15 9H49Q59 9 55 19L50 29Q47 36 35 36L48 53H32L19 37L7 53H0L22 25H40Q43 25 45 20L46 19H9Z"/></svg><p>REP CULTURE</p></div></div>
+    <div id="root"></div>
+    <div id="rep-opening" class="rep-launch-screen" role="status" aria-label="Opening REP CULTURE">
+      <div class="rep-opening-mark"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M15 9H49Q59 9 55 19L50 29Q47 36 35 36L48 53H32L19 37L7 53H0L22 25H40Q43 25 45 20L46 19H9Z"/></svg></div>
+      <p>REP CULTURE</p><p class="rep-opening-tag">More than a workout.</p>
+      <button type="button" id="rep-opening-retry" hidden>Still opening · Retry</button>
+    </div>
+    <script>
+      (() => {
+        const root=document.getElementById('root'),layer=document.getElementById('rep-opening');
+        document.documentElement.dataset.repOpening='true';
+        let frame=0,done=false;
+        const retry=document.getElementById('rep-opening-retry');
+        retry.addEventListener('click',()=>location.reload());
+        // A recovery action only for genuinely stalled starts; never holds a ready screen.
+        const recovery=setTimeout(()=>{if(!done)retry.hidden=false},15000);
+        const ready=()=>{const screen=root.firstElementChild;return !!screen&&!screen.classList.contains('rep-launch-screen')&&screen.getClientRects().length>0};
+        const finish=()=>{
+          if(done||!ready())return;
+          done=true;observer.disconnect();clearTimeout(recovery);
+          delete document.documentElement.dataset.repOpening;
+          layer.classList.add('rep-opening-exit');layer.setAttribute('aria-hidden','true');layer.inert=true;
+          try{performance.mark('rep:opening-release')}catch{}
+          const remove=()=>layer.remove();
+          layer.addEventListener('transitionend',remove,{once:true});
+          setTimeout(remove,220);
+        };
+        const check=()=>{
+          if(done||frame||!ready())return;
+          // A painted screen, not a fixed splash duration, controls the handoff.
+          frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>{frame=0;finish()})});
+        };
+        const observer=new MutationObserver(check);
+        observer.observe(root,{childList:true,subtree:true});
+        check();
+      })();
+    </script>
 
     <script type="module" src="/src/main.jsx"></script>
   </body>
