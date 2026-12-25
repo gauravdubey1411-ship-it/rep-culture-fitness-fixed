@@ -7,6 +7,7 @@ import {App as SystemApp} from '@capacitor/app';
 import {Capacitor as DevicePlatform} from '@capacitor/core';
 import {Sun as SunMode,Moon as MoonMode} from 'lucide-react';
 import {LibraryPanel,Briefing} from './src/library.jsx';
+import {EXPANDED_EXERCISES, EXTRA_EQUIPMENT, expandedAvailable, exerciseSearchText} from './src/exercise-expansion.js';
 import CardStudio from './src/card.jsx';
 import {tone} from './src/tone.js';
 import {FocusedSet,WaterSurface,FuelDashboard,DailyHero,ReadinessCheck,ReadinessTrend,PeriodReview} from './src/reference-glass.jsx';
@@ -92,7 +93,7 @@ const MUSCLES = [
   'Hamstrings',
   'Glutes',
   'Calves',
-  'Abs'
+  'Abs', 'Forearms', 'Adductors', 'Abductors', 'Tibialis'
 ];
 
 const EQUIPMENT_LIST = [
@@ -101,7 +102,7 @@ const EQUIPMENT_LIST = [
   'Cables',
   'Machines',
   'Smith',
-  'Bodyweight', 'Resistance bands', 'Pull-up bar', 'Dip bars', 'Bench'
+  'Bodyweight', 'Resistance bands', 'Pull-up bar', 'Dip bars', 'Bench', ...EXTRA_EQUIPMENT
 ];
 
 const EXERCISE_DB = [
@@ -193,8 +194,9 @@ const homeMoves=[
 ['band_abs','Band Resisted Crunch','Abs',[],'Resistance bands','isolation','abs','Use secure band placement; curl trunk gently.']
 ];
 for(const [id,name,primary,secondary,equipment,tier,swapGroup,cue] of homeMoves)EXERCISE_DB.push({id,name,primary,secondary,equipment,tier,swapGroup,cue,defaultSets:3,repRange:tier==='compound'?'8–15':'12–20',restSec:tier==='compound'?90:60});
+EXERCISE_DB.push(...EXPANDED_EXERCISES);
 const benchMoves=new Set(['incline_db_press','flat_db_press','flat_bb_bench','smith_incline_press','chest_supported_row','incline_db_curl','smith_ohp','db_shoulder_press','bulgarian_split_squat']);
-function exerciseAvailable(ex,equipment){return !!ex&&equipment.includes(ex.equipment)&&(!benchMoves.has(ex.id)||equipment.includes('Bench'))}
+function exerciseAvailable(ex,equipment){return !!ex&&expandedAvailable(ex,equipment)&&(!benchMoves.has(ex.id)||equipment.includes('Bench'))}
 function bodyweightExercise(ex){return ['Bodyweight','Pull-up bar','Dip bars'].includes(ex?.equipment)}
 function unweightedExercise(ex){return bodyweightExercise(ex)||ex?.equipment==='Resistance bands'}
 const EXERCISE_MAP = Object.fromEntries(EXERCISE_DB.map((ex) => [ex.id, ex]));
@@ -456,7 +458,7 @@ function adaptEquipment(split,equipment){
       const base=EXERCISE_MAP[item.exerciseId];if(!base){omitted++;return []}
       let ex=exerciseAvailable(base,allowed)&&!used.has(base.id)?base:null;
       if(!ex){
-        const options=EXERCISE_DB.filter(x=>exerciseAvailable(x,allowed)&&x.primary===base.primary&&!used.has(x.id)&&!reserved.has(x.id));
+        const options=EXERCISE_DB.filter(x=>exerciseAvailable(x,allowed)&&x.primary===base.primary&&(!x.reviewRequired||x.swapGroup===base.swapGroup)&&!used.has(x.id)&&!reserved.has(x.id));
         const score=x=>(x.swapGroup===base.swapGroup?100:0)+(x.tier===base.tier?10:0)+x.secondary.filter(m=>base.secondary.includes(m)).length;
         options.sort((x,y)=>score(y)-score(x));
         ex=options[0];
@@ -585,7 +587,7 @@ function getPackedSwaps(exerciseId, availableEquipment) {
   const base = EXERCISE_MAP[exerciseId];
   if (!base) return [];
   return EXERCISE_DB
-    .filter(cand=>cand.id!==base.id&&exerciseAvailable(cand,availableEquipment)&&cand.primary===base.primary)
+    .filter(cand=>cand.id!==base.id&&exerciseAvailable(cand,availableEquipment)&&cand.primary===base.primary&&(!cand.reviewRequired||cand.swapGroup===base.swapGroup))
     .map((cand) => {
       const sameGroup = cand.swapGroup === base.swapGroup;
       const inEquip = true;
@@ -1862,9 +1864,7 @@ function AthleteApp({account,storageKey}) {
     if (!q) return available;
     return available.filter(
       (ex) =>
-        ex.name.toLowerCase().includes(q) ||
-        ex.primary.toLowerCase().includes(q) ||
-        ex.equipment.toLowerCase().includes(q)
+        exerciseSearchText(ex).includes(q)
     );
   }, [exerciseSearch,state.equipment]);
 
@@ -2598,7 +2598,7 @@ function AthleteApp({account,storageKey}) {
                   onChange={(e) => setSelectedExId(e.target.value)}
                   className="glass-soft rounded-xl px-2.5 py-1.5 text-[11px] max-w-[190px] bg-transparent outline-none"
                 >
-                  {EXERCISE_DB.map((ex) => (
+                  {EXERCISE_DB.filter(ex=>!ex.tracking||ex.tracking==='reps').map((ex) => (
                     <option key={ex.id} value={ex.id} className="text-black">
                       {ex.name}
                     </option>
@@ -3318,7 +3318,7 @@ function TemplatePicker({current,equipment,storageKey,onApply,onEdit}){
  const [order,reorder]=useState(()=>{try{const saved=JSON.parse(localStorage.getItem(cache));if(Array.isArray(saved))return [...new Set([...saved.filter(id=>ids.includes(id)),...ids])]}catch{}return ids});
  const [selected,select]=useState(current.id),[pool,toggle]=useState(false),[search,query]=useState(''),[all,more]=useState(false),[moving,drag]=useState(null);
  const chosen=selected==='custom'||selected===current.id?current:adaptEquipment(buildSplitFromPreset(selected),equipment);
- const available=EXERCISE_DB.filter(ex=>exerciseAvailable(ex,equipment)&&[ex.name,ex.primary,ex.equipment].join(' ').toLowerCase().includes(search.toLowerCase()));
+ const available=EXERCISE_DB.filter(ex=>exerciseAvailable(ex,equipment)&&exerciseSearchText(ex).includes(search.toLowerCase()));
  const move=(id,to)=>{if(to<0||to>=order.length)return;const next=order.filter(x=>x!==id);next.splice(to,0,id);reorder(next);try{localStorage.setItem(cache,JSON.stringify(next))}catch{}};
  return <section className="rc-picker"><h2>Split Editor</h2><div className="rep-range">{['Training Structure','Exercise Pool'].map((title,i)=><button key={title} aria-pressed={pool===!!i} onClick={()=>toggle(!!i)}>{title}</button>)}</div>
  {pool?<><input type="search" placeholder="Search exercise, muscle or equipment" aria-label="Search exercises" value={search} onChange={e=>query(e.target.value)}/><p>{available.length} exercises for your equipment</p>{available.map(ex=><details key={ex.id}><summary>{ex.name}</summary><p>{ex.primary} · {ex.equipment}</p><p>{ex.cue}</p></details>)}</>:<>
