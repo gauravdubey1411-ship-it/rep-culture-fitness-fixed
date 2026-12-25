@@ -15,7 +15,17 @@ for(const name of names){
  s=s.replace(/(from\s+|import\s*\()(['"])\.\/([^'"]+)\2/g,(whole,prefix,q,path)=>prefix+q+(names.includes(path)?'./':'../components/liquid-glass/')+path+q)
  if(name==='glass-popup'){
   s=replace(s,'const TINT = 0.6','const TINT = 0.24')
-  s=replace(s,'tint: 0.6, darkTint: 0.6, dark: [0, 0, 0] as Rgb, blur: 10.25, frostMix: 0.89, frostEdge: 1.15, saturation: 1.5, bendCurve: 12, bendDepth: 0.7','tint: 0.28, darkTint: 0.22, dark: [0, 0, 0] as Rgb, blur: 0, frostMix: 0, frostEdge: 1, saturation: 1, bendCurve: 1.6, bendDepth: 1.15')
+  // The registry moved dark tint to its own theme settings. Support both
+  // material layouts explicitly; keep a hard failure for unknown layouts.
+  const legacyCard='tint: 0.6, darkTint: 0.6, dark: [0, 0, 0] as Rgb, blur: 10.25, frostMix: 0.89, frostEdge: 1.15, saturation: 1.5, bendCurve: 12, bendDepth: 0.7'
+  const currentCard='tint: 0.6, blur: 10.25, frostMix: 0.89, frostEdge: 1.15, saturation: 1.5, bendCurve: 12, bendDepth: 0.7'
+  if(s.includes(legacyCard)){
+   s=replace(s,legacyCard,'tint: 0.28, darkTint: 0.22, dark: [0, 0, 0] as Rgb, blur: 0, frostMix: 0, frostEdge: 1, saturation: 1, bendCurve: 1.6, bendDepth: 1.15')
+  }else{
+   s=replace(s,currentCard,'tint: 0.28, blur: 0, frostMix: 0, frostEdge: 1, saturation: 1, bendCurve: 1.6, bendDepth: 1.15')
+   // The current registry exposes dark tone separately rather than on CARD.
+   s=replace(s,'dark: { tintColor: dark.color, tint: dark.tint, borderAlpha: 0 }','dark: { tintColor: dark.color, tint: 0.22, borderAlpha: 0 }')
+  }
   s=replace(s,'dispersion: lerp(0.12, 0, card)','dispersion: 0.12')
   s=replace(s,'refract: 44,','refract: 59.4,')
   s=replace(s,'strength: 1 - card,','strength: 1 - 0.15 * card,')
