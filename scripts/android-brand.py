@@ -14,6 +14,42 @@ chrome=vector.replace('xmlns:android="http://schemas.android.com/apk/res/android
 v24=res/'drawable-v24'
 v24.mkdir(exist_ok=True)
 (v24/'rep_launcher.xml').write_text(chrome)
+# REP_NATIVE_LAUNCH: align the generated Android starting window with the
+# default Pearl WebView instead of the stock dark/blank Capacitor transition.
+# No timer or extra splash wait is introduced.
+import xml.etree.ElementTree as ET
+(drawable/'rep_launch_mark.xml').write_text(
+    '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">'
+    '<group android:translateX="26" android:translateY="26"><path android:fillColor="#222124" android:pathData="'+path+'"/></group></vector>')
+(drawable/'rep_launch_background.xml').write_text(
+    '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">'
+    '<item android:drawable="@android:color/transparent"><shape android:shape="rectangle"><solid android:color="#F4F3F6"/></shape></item>'
+    '<item android:width="72dp" android:height="72dp" android:gravity="center" android:drawable="@drawable/rep_launch_mark"/></layer-list>'.replace(' android:drawable="@android:color/transparent"',''))
+def theme_item(style,name,value):
+    item=next((x for x in style.findall('item') if x.get('name')==name),None)
+    if item is None:
+        item=ET.SubElement(style,'item',{'name':name})
+    item.text=value
+for style_file in sorted(res.glob('values*/styles.xml')):
+    tree=ET.parse(style_file)
+    styles=tree.getroot()
+    changed=False
+    for style in styles.findall('style'):
+        name=style.get('name')
+        if name=='AppTheme.NoActionBarLaunch':
+            theme_item(style,'android:background','@drawable/rep_launch_background')
+            theme_item(style,'android:windowBackground','@drawable/rep_launch_background')
+            if 'SplashScreen' in (style.get('parent') or ''):
+                theme_item(style,'windowSplashScreenBackground','#F4F3F6')
+                theme_item(style,'windowSplashScreenAnimatedIcon','@drawable/rep_launch_mark')
+                theme_item(style,'postSplashScreenTheme','@style/AppTheme.NoActionBar')
+            changed=True
+        elif name=='AppTheme.NoActionBar':
+            theme_item(style,'android:windowBackground','@drawable/rep_launch_background')
+            changed=True
+    if changed:
+        tree.write(style_file,encoding='unicode',xml_declaration=True)
+
 manifest=root/'AndroidManifest.xml'
 s=manifest.read_text()
 s=re.sub(r'android:icon="[^"]+"','android:icon="@drawable/rep_launcher"',s)
