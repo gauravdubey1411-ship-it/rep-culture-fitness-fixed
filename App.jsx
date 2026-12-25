@@ -6,10 +6,8 @@ import {useWorkoutClock} from './src/useWorkoutClock.js';
 import {App as SystemApp} from '@capacitor/app';
 import {Capacitor as DevicePlatform} from '@capacitor/core';
 import {Sun as SunMode,Moon as MoonMode} from 'lucide-react';
-import {LibraryPanel,Briefing} from './src/library.jsx';
 import {EXPANDED_EXERCISES, EXTRA_EQUIPMENT, expandedAvailable, exerciseSearchText} from './src/exercise-expansion.js';
 import CustomExerciseForm, {normalizeCustomExercises} from './src/custom-exercise.jsx';
-import CardStudio from './src/card.jsx';
 import {tone} from './src/tone.js';
 import {FocusedSet,WaterSurface,FuelDashboard,DailyHero,ReadinessCheck,ReadinessTrend,PeriodReview} from './src/reference-glass.jsx';
 import {Birthday,Baseline,Goals} from './src/Baseline.jsx';
@@ -32,7 +30,7 @@ import {progressionAdvice,recoveryAdvice} from './src/local-coach.js';
 import {remainingSeconds,validSet,workoutStreak,validateDraft,validateBackup} from './src/reliability.js';
 import {storeSnapshot,appendUniqueRecord,splitSwapSets} from './src/save-safety.js';
 import { Menu, Scan, Footprints } from 'lucide-react';
-import { MotionGate, ChromeMark, PrismSplash, SideMenu, BodyLab, TrainingCalendar, Hydration, applyPrism, DEFAULT_PRISM, SplitEditor } from './src/prism.jsx';
+import { MotionGate, ChromeMark, SideMenu, BodyLab, TrainingCalendar, Hydration, applyPrism, DEFAULT_PRISM, SplitEditor } from './src/prism.jsx';
 import {
   Home,
   Dumbbell,
@@ -77,6 +75,12 @@ import {
   ArrowRight,
   AlertTriangle
 } from 'lucide-react';
+
+// Load non-startup screens from the packaged local bundle only on demand.
+const LibraryPanel=React.lazy(()=>import('./src/library.jsx').then(m=>({default:m.LibraryPanel})));
+const Briefing=React.lazy(()=>import('./src/library.jsx').then(m=>({default:m.Briefing})));
+const CardStudio=React.lazy(()=>import('./src/card.jsx'));
+function SecondaryLoading(){return <div role="status" className="glass-panel p-4">Opening…</div>}
 
 // ============================================================================
 // CONSTANTS & EXERCISE DATABASE
@@ -1313,8 +1317,7 @@ function AthleteApp({account,storageKey}) {
   },[setTab]);
   const [pendingSplit,setPendingSplit]=useState(null);
   const [checkOpen,setCheckOpen]=useState(false);
-  const [menuOpen,setMenuOpen]=useState(false),[splash,setSplash]=useState(true),[calendarOpen,setCalendarOpen]=useState(false),[splitEditorOpen,setSplitEditorOpen]=useState(false);
-  useEffect(()=>{const t=setTimeout(()=>setSplash(false),1350);return()=>clearTimeout(t)},[]);
+  const [menuOpen,setMenuOpen]=useState(false),[calendarOpen,setCalendarOpen]=useState(false),[splitEditorOpen,setSplitEditorOpen]=useState(false);
   useEffect(()=>applyPrism({...DEFAULT_PRISM,...state.prism}),[state.prism]);
   useEffect(()=>{const close=e=>{if(e.key==='Escape'){setMenuOpen(false);setCalendarOpen(false);setSplitEditorOpen(false)}};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close)},[]);
   const [aiSubTab, setAiSubTab] = useState('coach');
@@ -1409,7 +1412,7 @@ function AthleteApp({account,storageKey}) {
     } catch {
       setStorageError(true);
     }
-  }, [state,sessionActive,sessionStartMs,sessionRows,timeCrunchMode,restDeadline,restRunning?0:restRemaining,restTotal]);
+  }, [state,sessionActive,sessionStartMs,sessionActive?sessionRows:null,timeCrunchMode,restDeadline,restRunning?0:restRemaining,restTotal]);
 
   // Keep profile form synced when imported/reset
   useEffect(() => {
@@ -1922,7 +1925,6 @@ function AthleteApp({account,storageKey}) {
   const weekCount=state.history.filter(h=>Date.parse(h.date)>=weekStart.getTime()).length;
   useLiveSurfaces({uid:account.session.user.id,widgets:!!liveOptions.widgets&&state.onboardingCompleted,notifications:!!liveOptions.notifications,session:sessionActive?sessionStartMs:0,deadline:restDeadline,title:'REP LIFT · '+activeDay.name,detail:(EXERCISE_MAP[currentRow?.exerciseId]?.name||'Workout')+' · '+completedSetCount+' sets logged',training:activeDay.name,trainingDetail:activeDay.items.length+' exercises · Next session',nutrition:Math.round(macroTotals.calories)+' / '+state.profile.calorieTarget+' kcal',nutritionDetail:Math.round(macroTotals.protein)+' g protein · Last saved',week:weekCount+' sessions',onRoute:action=>{if(!state.onboardingCompleted)return;const route=action.route;if(['workout','rest_add','rest_skip'].includes(route)){setTab('workout');if(sessionActive&&action.session===sessionStartMs&&action.deadline===restDeadline&&restDeadline>Date.now()){if(route==='rest_add')adjustRest(15);if(route==='rest_skip')stopRest()}}else if(['run_pause','run_resume'].includes(route)){setShowRun(true);setTab('run');command(action)}else if(['run','walk','sprint'].includes(route)){setTab('run');if(!showRun){setRunInitialMode(route==='walk'?'Walking':route==='sprint'?'Sprint':'Outdoor run');setShowRun(true);setTab('run')}}else if(route==='nutrition'){setTab('fuel');setShowMealModal(true)}else if(route==='progress')setTab('progress')}});
   if(state.storageReadError)return <div className="rc-shell p-5"><section className="glass-panel p-5 rounded-2xl max-w-lg mx-auto"><h1 className="text-xl font-bold">Local data could not be read</h1><p className="text-sm mt-3">Your stored record has not been overwritten. Save a copy before resetting.</p><button className="btn-accent prism-wide" onClick={()=>{try{const raw=localStorage.getItem(storageKey);if(raw===null){showToast('No readable record');return}const u=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='rep-culture-recovery.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch{showToast('Storage access failed')}}}>Export recovery copy</button><button className="glass-soft prism-wide" onClick={()=>location.reload()}>Retry reading data</button><button className="glass-soft prism-wide" onClick={()=>{if(confirm('Erase the unreadable local record? This cannot be undone.')){registerCustomExercises([]);setState(getDefaultState())}}}>Reset local data</button><Toast message={toast}/></section></div>;
-  if (splash && (state.prism?.motion||'full')==='full' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) return <PrismSplash onSkip={()=>setSplash(false)}/>;
   if (!state.onboardingCompleted) {
     return (
       <OnboardingFlow
@@ -2146,7 +2148,7 @@ function AthleteApp({account,storageKey}) {
         {/* ===================== TAB 2: WORKOUT ===================== */}
         {tab === 'workout' && (
           <main className="space-y-3.5 animate-enter precision-workout"><PrecisionHeading kicker="02 / TRAINING" first="Train with" accent="intent." subtitle="Every set counts."/>
-            <LibraryPanel db={EXERCISE_DB} storageKey={storageKey} history={state.history} ids={activeDay.items.map(i=>i.exerciseId)} onCreate={()=>setCustomEditor({})} onEdit={ex=>{if(sessionActive){showToast('Finish the workout before editing a personal exercise');return}setCustomEditor(ex)}}/>
+            <React.Suspense fallback={<SecondaryLoading/>}><LibraryPanel db={EXERCISE_DB} storageKey={storageKey} history={state.history} ids={activeDay.items.map(i=>i.exerciseId)} onCreate={()=>setCustomEditor({})} onEdit={ex=>{if(sessionActive){showToast('Finish the workout before editing a personal exercise');return}setCustomEditor(ex)}}/></React.Suspense>
             <div className="rc-days flex gap-2 overflow-x-auto no-scrollbar pb-1 pr-4">
               {state.split.days.map((d, idx) => {
                 const active = idx === state.activeDayIndex;
@@ -2372,7 +2374,7 @@ function AthleteApp({account,storageKey}) {
         {/* ===================== TAB 3: REP AI ===================== */}
         {tab === 'ai' && (
           <main className="space-y-3.5 animate-enter">
-            {aiSubTab==="coach"&&<><IntelligenceHero state={state} db={EXERCISE_MAP}/><Briefing state={state} day={activeDay} db={EXERCISE_MAP} totals={macroTotals} navigate={setTab}/></>}
+            {aiSubTab==="coach"&&<><IntelligenceHero state={state} db={EXERCISE_MAP}/><React.Suspense fallback={<SecondaryLoading/>}><Briefing state={state} day={activeDay} db={EXERCISE_MAP} totals={macroTotals} navigate={setTab}/></React.Suspense></>}
             {/* Segmented switch */}
             <div className="glass-panel rounded-full p-1 grid grid-cols-2 gap-1">
               <button
@@ -3331,7 +3333,7 @@ function AthleteApp({account,storageKey}) {
       </BottomSheet>
 
       <BottomSheet variant="studio" title="Social Card" open={showShareModal} onClose={()=>{setShowShareModal(false);setShareEdition('lift')}}>
-      {showShareModal&&<CardStudio state={state} initial={shareEdition} timer={formatTimer} convert={kgToDisplay} report={()=>void account.report('studio')}/>}
+      {showShareModal&&<React.Suspense fallback={<SecondaryLoading/>}><CardStudio state={state} initial={shareEdition} timer={formatTimer} convert={kgToDisplay} report={()=>void account.report('studio')}/></React.Suspense>}
       </BottomSheet>
     </div>
   );

@@ -2,9 +2,22 @@
 // Dedicated drawer and tab-bar are managed separately; no nested canvases inside either.
 const entries=new Map()
 let observer=null,resizeObserver=null,frame=0,settle=0,touch=null
+let startupReady=false,startupPending=false,startupFrame=0,startupIdle=0,startupTimer=0
 const MAX_VISIBLE=3
 const MAX_PIXEL_AREA=800000
-function schedule(){if(!frame)frame=requestAnimationFrame(rebalance)}
+function schedule(){
+ if(!startupReady){
+  if(startupPending)return;
+  startupPending=true;
+  startupFrame=requestAnimationFrame(()=>{startupFrame=requestAnimationFrame(()=>{
+   const activate=()=>{startupPending=false;startupReady=true;startupIdle=0;startupTimer=0;if(entries.size)schedule()};
+   if(typeof window.requestIdleCallback==='function')startupIdle=window.requestIdleCallback(activate,{timeout:700});
+   else startupTimer=setTimeout(activate,80);
+  })});
+  return;
+ }
+ if(!frame)frame=requestAnimationFrame(rebalance)
+}
 function scroll(){clearTimeout(settle);settle=setTimeout(schedule,120)}
 function rebalance(){
  frame=0
@@ -46,5 +59,5 @@ export function registerOpticalHost(el,interactive,set){
  if(!entries.size){window.addEventListener('pointerdown',interact,{capture:true,passive:true});window.addEventListener('focusin',interact);window.addEventListener('resize',scroll,{passive:true});window.addEventListener('scroll',scroll,{capture:true,passive:true});document.addEventListener('visibilitychange',schedule)}
  entries.set(el,{visible:!observer,active:false,interactive,set})
  observer?.observe(el);resizeObserver?.observe(el);schedule()
- return()=>{observer?.unobserve(el);resizeObserver?.unobserve(el);entries.delete(el);if(touch&&el.contains(touch))touch=null;if(!entries.size){observer?.disconnect();observer=null;resizeObserver?.disconnect();resizeObserver=null;window.removeEventListener('pointerdown',interact,true);window.removeEventListener('focusin',interact);window.removeEventListener('resize',scroll);window.removeEventListener('scroll',scroll,true);document.removeEventListener('visibilitychange',schedule);clearTimeout(settle);if(frame)cancelAnimationFrame(frame);frame=0}else schedule()}
+ return()=>{observer?.unobserve(el);resizeObserver?.unobserve(el);entries.delete(el);if(touch&&el.contains(touch))touch=null;if(!entries.size){observer?.disconnect();observer=null;resizeObserver?.disconnect();resizeObserver=null;window.removeEventListener('pointerdown',interact,true);window.removeEventListener('focusin',interact);window.removeEventListener('resize',scroll);window.removeEventListener('scroll',scroll,true);document.removeEventListener('visibilitychange',schedule);clearTimeout(settle);if(frame)cancelAnimationFrame(frame);frame=0;if(startupPending){cancelAnimationFrame(startupFrame);if(startupIdle)window.cancelIdleCallback?.(startupIdle);clearTimeout(startupTimer);startupPending=false;startupIdle=0;startupTimer=0}}else schedule()}
 }

@@ -23,3 +23,6 @@ Screenshot follow-up: removed full-height menu canvas entirely after the owner s
 
 
 Slide to Start correction: replaced the bespoke white-disc drag implementation with the official v4 GlassSlideToConfirm, using its documented neutral fill, spring return, stretching, optical drag and mirror behavior. A local default hybrid surface context selects the library's clear idle thumb (global liquid context makes this one thumb white). Existing GPS start routine now returns true only on confirmed running status; failed starts do not report slider success. The alternate Start without sliding remains. Physical device appearance and motion not verified.
+
+
+Startup responsiveness: removed fixed 1350 ms in-app splash gate, kept authentication and state restore. Lazy local chunks for exercise library/briefing and social export. Inactive draft rows no longer trigger redundant full storage writes. Generic optical capture is scheduled after two animation frames and available idle time, not before initial layout. No change to activity recovery or expanded personal exercise code. Physical-device startup latency remains unmeasured.
