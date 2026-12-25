@@ -16,7 +16,7 @@
       html{background:#f4f3f6;color:#222124}html[data-finish=oled]{background:#000;color:#f4f3f6}body{margin:0}#root:empty{min-height:100dvh}
       .rep-launch-screen{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:12px;background:#f4f3f6;color:#222124;font:600 14px system-ui;letter-spacing:.16em}.rep-launch-screen svg{width:48px;height:48px}.rep-launch-screen p{margin:0}html[data-finish=oled] .rep-launch-screen{background:#000;color:#f4f3f6}
       /* A compositor-only launch layer independent of React and the optical engine. */
-      #rep-opening{z-index:2147483000;isolation:isolate;transition:opacity 160ms ease-out;overflow:hidden;touch-action:none}
+      #rep-opening{z-index:2147483000;isolation:isolate;transition:opacity 160ms ease-out;overflow:hidden;touch-action:none;transform:translateZ(0);contain:layout paint style;will-change:opacity}
       #rep-opening .rep-opening-mark{display:grid;place-items:center;position:relative;width:88px;height:88px;animation:rep-opening-breathe 1.35s ease-in-out infinite alternate;will-change:transform}
       #rep-opening .rep-opening-mark svg{width:48px;height:48px}
       #rep-opening .rep-opening-mark:after{content:'';position:absolute;inset:7px;border-radius:50%;border:1px solid currentColor;opacity:.12;animation:rep-opening-ring 1.35s ease-out infinite;will-change:transform,opacity}
@@ -24,6 +24,7 @@
       #rep-opening.rep-opening-exit{opacity:0;pointer-events:none}
       #rep-opening.rep-opening-exit .rep-opening-mark,#rep-opening.rep-opening-exit .rep-opening-mark:after{animation-play-state:paused}
       html[data-rep-opening] #root>.rep-launch-screen{visibility:hidden}
+      html[data-rep-opening] #root{pointer-events:none}
       #rep-opening-retry{font:inherit;font-size:11px;color:inherit;background:transparent;border:1px solid currentColor;border-radius:20px;padding:8px 16px;margin-top:12px;letter-spacing:normal}
       @keyframes rep-opening-breathe{from{transform:scale(.94)}to{transform:scale(1.04)}}
       @keyframes rep-opening-ring{0%{transform:scale(.7);opacity:.22}100%{transform:scale(1.18);opacity:0}}
@@ -40,32 +41,50 @@
     </div>
     <script>
       (() => {
-        const root=document.getElementById('root'),layer=document.getElementById('rep-opening');
-        document.documentElement.dataset.repOpening='true';
-        let frame=0,done=false;
+        const root=document.getElementById('root'),layer=document.getElementById('rep-opening'),html=document.documentElement;
+        html.dataset.repOpening='true';
+        root.inert=true;
         const retry=document.getElementById('rep-opening-retry');
         retry.addEventListener('click',()=>location.reload());
-        // A recovery action only for genuinely stalled starts; never holds a ready screen.
+        let done=false,frame=0,prev=0,stableSince=0,goodFrames=0,lastBusy=performance.now(),taskObserver;
         const recovery=setTimeout(()=>{if(!done)retry.hidden=false},15000);
-        const ready=()=>{const screen=root.firstElementChild;return !!screen&&!screen.classList.contains('rep-launch-screen')&&screen.getClientRects().length>0};
+        // A mounted React shell is not evidence of an interactive dashboard.
+        // Require a visible app screen plus sustained responsive animation frames.
+        const ready=()=>{
+          const screen=root.querySelector('.reference-shell[data-page] main.approved-dashboard,.rep-auth-shell main,.precision-onboarding,.rc-shell:not(.reference-shell):not(.rep-auth-shell)');
+          if(!screen||!screen.getClientRects().length)return false;
+          const rect=screen.getBoundingClientRect();
+          return rect.width>0&&rect.height>0;
+        };
+        try{
+          if(window.PerformanceObserver&&PerformanceObserver.supportedEntryTypes?.includes('longtask')){
+            taskObserver=new PerformanceObserver(list=>{
+              for(const entry of list.getEntries())lastBusy=Math.max(lastBusy,entry.startTime+entry.duration);
+              stableSince=0;goodFrames=0;
+            });taskObserver.observe({type:'longtask',buffered:true});
+          }
+        }catch{}
         const finish=()=>{
           if(done||!ready())return;
-          done=true;observer.disconnect();clearTimeout(recovery);
-          delete document.documentElement.dataset.repOpening;
+          done=true;cancelAnimationFrame(frame);taskObserver?.disconnect();clearTimeout(recovery);
           layer.classList.add('rep-opening-exit');layer.setAttribute('aria-hidden','true');layer.inert=true;
-          try{performance.mark('rep:opening-release')}catch{}
-          const remove=()=>layer.remove();
-          layer.addEventListener('transitionend',remove,{once:true});
+          const remove=()=>{layer.remove();root.inert=false;delete html.dataset.repOpening;try{performance.mark('rep:opening-release')}catch{}};
+          layer.addEventListener('transitionend',e=>{if(e.target===layer&&e.propertyName==='opacity')remove()},{once:true});
           setTimeout(remove,220);
         };
-        const check=()=>{
-          if(done||frame||!ready())return;
-          // A painted screen, not a fixed splash duration, controls the handoff.
-          frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>{frame=0;finish()})});
+        const check=now=>{
+          if(done)return;
+          const delta=prev?now-prev:0;prev=now;
+          if(document.hidden||!ready()||delta>48||delta<=0){stableSince=0;goodFrames=0;if(delta>48)lastBusy=now}
+          else {
+            if(!stableSince)stableSince=now;
+            goodFrames++;
+            // Eight responsive frames and a short quiet window, not a fixed splash duration.
+            if(goodFrames>=8&&now-stableSince>=180&&now-lastBusy>=180){finish();if(done)return}
+          }
+          frame=requestAnimationFrame(check);
         };
-        const observer=new MutationObserver(check);
-        observer.observe(root,{childList:true,subtree:true});
-        check();
+        frame=requestAnimationFrame(check);
       })();
     </script>
 
