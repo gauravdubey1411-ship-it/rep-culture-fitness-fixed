@@ -16,7 +16,7 @@ import {Capacitor} from '@capacitor/core';
 import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/camera';
 import {resizePhoto} from './src/online-ai.js';
 import {estimateMealMacrosFromText} from './src/nutrition-engine.js';
-import RunPanel from './src/rep-run.jsx';
+
 import {AthleteHero,AthleteProfileHero,PerformanceRing,SceneImage} from './src/rep-visuals.jsx';
 import RepSteps,{selectStepAccount} from './src/rep-steps.jsx';
 import {clearLive,useLiveSurfaces,LivePreferences} from './src/rep-live.jsx';
@@ -77,6 +77,7 @@ import {
 } from 'lucide-react';
 
 // Load non-startup screens from the packaged local bundle only on demand.
+const RunPanel=React.lazy(()=>import('./src/rep-run.jsx'));
 const LibraryPanel=React.lazy(()=>import('./src/library.jsx').then(m=>({default:m.LibraryPanel})));
 const Briefing=React.lazy(()=>import('./src/library.jsx').then(m=>({default:m.Briefing})));
 const CardStudio=React.lazy(()=>import('./src/card.jsx'));
@@ -1957,7 +1958,7 @@ function AthleteApp({account,storageKey}) {
 
 
         <ScreenRecovery route="run" hidden={tab!=='run'}>
-        <main className="rep-run-page"  style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<RunPanel command={runCommand} chimes={!!state.feedback?.chimes} onPlan={()=>{setAiSubTab('split');setTab('ai');window.scrollTo(0,0)}} planName={state.split.name} minimize={()=>{setShowRun(true);setTab("home");window.scrollTo(0,0)}} weeklyGoal={state.profile.trainingDaysPerWeek} visible={tab==="run"} weight={state.profile.bodyWeightKg} name={state.profile.name} draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={saveRunEntry} onClose={()=>{setShowRun(false);setTab("home")}}/>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
+        <main className="rep-run-page"  style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<React.Suspense fallback={<SecondaryLoading/>}><RunPanel command={runCommand} chimes={!!state.feedback?.chimes} onPlan={()=>{setAiSubTab('split');setTab('ai');window.scrollTo(0,0)}} planName={state.split.name} minimize={()=>{setShowRun(true);setTab("home");window.scrollTo(0,0)}} weeklyGoal={state.profile.trainingDaysPerWeek} visible={tab==="run"} weight={state.profile.bodyWeightKg} name={state.profile.name} draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={saveRunEntry} onClose={()=>{setShowRun(false);setTab("home")}}/></React.Suspense>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
         </ScreenRecovery>
         <ScreenRecovery route={tab}>
         {/* ===================== TAB 1: HOME ===================== */}
