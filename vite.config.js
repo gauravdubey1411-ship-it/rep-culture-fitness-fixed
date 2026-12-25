@@ -15,8 +15,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
-    minify: false,
-    cssMinify: false,
+    // Minify executable source only; original image/audio files remain byte-for-byte unchanged.
+    minify: 'esbuild',
+    cssMinify: 'esbuild',
     assetsInlineLimit: 0
   }
 });
