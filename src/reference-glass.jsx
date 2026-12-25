@@ -177,7 +177,7 @@ export function PeriodReview({coach,check,history=[],entries={},hydration={},mea
  const shortDate=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
  const periodText=b=>shortDate(b.from)+(b.from===b.to?'':' – '+shortDate(b.to));
  const label=range===7?'week':range===30?'month':'year';
- return <section className="pearl-report">
+ return <section className="pearl-report rep-progress-stack">
  <h2>Your {label}</h2><p>{first} – {date} · {range} days</p>
  <GlassTabs aria-label="Progress period" surface="liquid" size="lg" className="rep-optical-segments" highlightClassName="rep-rest-lens" value={String(range)} options={[{value:'7',label:'Week'},{value:'30',label:'Month'},{value:'365',label:'Year'}]} onValueChange={v=>{setInspect(null);setRange(Number(v))}}/>
  <div className="report-card"><button onClick={check} style={{float:'right'}}>Check in ↗</button><small>Avg readiness</small><h2>{avg??'—'}</h2>

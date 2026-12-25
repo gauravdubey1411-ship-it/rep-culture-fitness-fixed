@@ -26,3 +26,6 @@ Slide to Start correction: replaced the bespoke white-disc drag implementation w
 
 
 Startup responsiveness: removed fixed 1350 ms in-app splash gate, kept authentication and state restore. Lazy local chunks for exercise library/briefing and social export. Inactive draft rows no longer trigger redundant full storage writes. Generic optical capture is scheduled after two animation frames and available idle time, not before initial layout. No change to activity recovery or expanded personal exercise code. Physical-device startup latency remains unmeasured.
+
+
+Spacing audit: reviewed Home, Train, running preflight/live goal controls, Fuel, Progress, Body Lab, Split Studio, onboarding, settings, drawer, custom exercise form and social editor source/layout CSS. Explicitly separated independent activity and plan controls, progress period/cards/coach action, split actions, run goals, and measurement fields. Five-option exercise filter now has bounded equal-width columns. Existing spaced Home/Fuel/custom form and studio groups retained. Intentional internal segmented geometry untouched. Source audit only: no full device layout or visual acceptance claimed.

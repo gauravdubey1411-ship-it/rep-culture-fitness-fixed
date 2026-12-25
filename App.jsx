@@ -3370,6 +3370,6 @@ function TemplatePicker({current,equipment,storageKey,onApply,onEdit}){
  </div>})}
  <p>Drag the handle to reorder · Tap to select</p><button className="rc-more" onClick={()=>more(!all)}>{all?'Show fewer':'All '+order.length+' templates'}</button>
  </>}
- <button className="reference-primary" onClick={()=>onEdit(chosen)}>Edit Split</button>
- {!pool&&selected!=='custom'&&selected!==current.id&&<button className="rc-more" onClick={()=>onApply(chosen)}>Apply {chosen.name}</button>}</section>
+ <div className="rep-split-actions"><button className="reference-primary" onClick={()=>onEdit(chosen)}>Edit Split</button>
+ {!pool&&selected!=='custom'&&selected!==current.id&&<button className="rc-more" onClick={()=>onApply(chosen)}>Apply {chosen.name}</button>}</div></section>
 }

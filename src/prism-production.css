@@ -145,3 +145,25 @@ html[data-finish] #root#root#root .reference-shell .rc-preflight .rep-official-s
 html[data-finish] #root#root#root .reference-shell .rc-preflight .rep-run-choice-stack{display:flex;flex-direction:column;align-items:stretch;gap:12px;min-width:0;margin:0 0 12px;padding:0}
 html[data-finish] #root#root#root .reference-shell .rep-run-choice-stack>.rep-activity-lens{margin:0!important;flex:none;isolation:isolate;overflow:hidden}
 html[data-finish] #root#root#root .reference-shell .rep-run-choice-stack>.rc-plan{align-self:flex-start;margin:0!important;max-width:100%;min-width:0;flex:none;position:relative;isolation:isolate;overflow:hidden;white-space:normal}
+
+/* Layout spacing audit: independent surfaces have 12px breathing room;
+   segmented controls retain their own compact internal spacing. */
+:root{--rep-independent-gap:12px;--rep-control-gap:8px}
+html[data-finish] #root#root#root .reference-shell .rep-run-choice-stack{gap:var(--rep-independent-gap);margin-bottom:var(--rep-independent-gap)}
+html[data-finish] #root#root#root .reference-shell .rep-progress-stack>.report-coach{display:block;margin-top:var(--rep-independent-gap)}
+html[data-finish] #root#root#root .reference-shell .rep-progress-stack>.report-grid{gap:var(--rep-control-gap);margin-block:var(--rep-independent-gap)}
+html[data-finish] #root#root#root .reference-shell .rep-progress-stack>.rep-optical-segments{margin-bottom:var(--rep-independent-gap)}
+html[data-finish] #root#root#root .reference-shell .rep-progress-stack>small:last-child{display:block;margin-top:var(--rep-control-gap)}
+html[data-finish] #root#root#root .reference-shell .rep-split-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--rep-independent-gap);margin-top:var(--rep-independent-gap)}
+html[data-finish] #root#root#root .reference-shell .rep-split-actions>button{margin:0!important;min-width:0;overflow-wrap:anywhere}
+html[data-finish] #root#root#root .reference-shell .rc-picker>.rep-range>button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+html[data-finish] #root#root#root .reference-shell .run-sheet>.sports+.run-goal-tabs{margin-top:var(--rep-independent-gap)}
+html[data-finish] #root#root#root .reference-shell .run-sheet>.run-goal-tabs{margin-bottom:var(--rep-independent-gap)}
+html[data-finish] #root#root#root .reference-shell .run-goal-tabs>div{display:flex;flex-wrap:wrap;gap:var(--rep-control-gap);margin-top:var(--rep-control-gap)}
+html[data-finish] #root#root#root .reference-shell .run-goal-tabs>div>button{flex:1 1 70px;min-width:0}
+html[data-finish] #root#root#root .reference-shell .rep-library-filters{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;min-width:0;overflow:hidden}
+html[data-finish] #root#root#root .reference-shell .rep-library-filters>button{box-sizing:border-box;min-width:0;width:100%;padding:4px 2px;gap:0;font-size:11px;white-space:nowrap}
+html[data-finish] #root#root#root .reference-shell .rep-measurement-form{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--rep-control-gap);margin-top:var(--rep-independent-gap)}
+html[data-finish] #root#root#root .reference-shell .rep-measurement-form>.prism-field{margin:0}
+html[data-finish] #root#root#root .reference-shell .rep-measurement-form>button{margin:4px 0 0}
+@media(max-width:360px){html[data-finish] #root#root#root .reference-shell .rep-library-filters>button{font-size:10px}}
