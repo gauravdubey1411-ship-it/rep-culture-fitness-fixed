@@ -117,3 +117,18 @@ html[data-finish] #root#root#root .reference-shell .rep-activity-name{position:r
 .rep-activity-lens[data-glass-moving] .rep-activity-highlight{opacity:0}
 @media(max-width:360px){html[data-finish] #root#root#root .reference-shell .rep-activity-lens>button{gap:2px;font-size:11px!important}html[data-finish] #root#root#root .reference-shell .rep-activity-lens>button>svg{width:12px!important;height:12px!important}}
 @media(prefers-reduced-motion:no-preference){.rep-stable-drawer{animation:rep-drawer-in .18s ease-out}@keyframes rep-drawer-in{from{transform:translateX(-12px);opacity:.6}to{transform:none;opacity:1}}}
+
+/* Startup/programmatic tab focus is not the selected optical lens.
+   Override the legacy #388dce focus outline on this dock only.
+   Keep a neutral visible indicator when navigating with a keyboard. */
+html[data-finish] #root#root#root .reference-shell .rep-prism-dock [role=tab]{
+ -webkit-tap-highlight-color:transparent;
+}
+html[data-finish] #root#root#root .reference-shell .rep-prism-dock [role=tab]:focus,
+html[data-finish] #root#root#root .reference-shell .rep-prism-dock [role=tab]:focus-visible{
+ outline:2px solid var(--rep-text)!important;outline-offset:-3px!important;
+}
+html[data-finish] #root#root#root .reference-shell .rep-prism-dock:is([data-input-mode=startup],[data-input-mode=pointer]) [role=tab]:focus,
+html[data-finish] #root#root#root .reference-shell .rep-prism-dock:is([data-input-mode=startup],[data-input-mode=pointer]) [role=tab]:focus-visible{
+ outline:none!important;
+}
