@@ -94,7 +94,6 @@ export function SlideStart({onStart,disabled=false,label='Slide to start'}){
   <GlassSurfaceProvider surface="hybrid">
    <GlassSlideToConfirm className="rep-official-slide" size="lg" disabled={disabled} threshold={0.9} fillClassName="bg-[#74777e] text-white" mirror={true} hint={false} shimmer={true} pendingLabel="Starting activity" successLabel="Activity started" errorLabel="Slide to retry" resetAfter={1000} onConfirm={confirm}>{label}</GlassSlideToConfirm>
   </GlassSurfaceProvider>
-  <button type="button" className="reference-start-alternative" disabled={disabled} onClick={()=>void onStart()}>Start without sliding</button>
  </div>
 }
 
