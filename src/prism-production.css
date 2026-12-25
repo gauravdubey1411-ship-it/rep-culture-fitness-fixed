@@ -179,3 +179,19 @@ html[data-finish] #root#root#root .reference-shell .rep-prism-dock{position:fixe
 html[data-finish] #root#root#root .reference-shell .rep-dock-underlay{display:none!important}
 html[data-finish] #root#root#root .reference-shell:has(.rep-run-page:not([style*="none"]) :is(.tracking,.review)) .rep-page-scroll{height:100dvh}
 html[data-finish] #root#root#root .reference-shell .rep-expanding-nav [role=tab]{touch-action:manipulation;min-height:44px}
+
+/* Home first paint: never fade or translate the entire dashboard.
+   Keep optical control animations and other route transitions intact.
+   A translucent parent also creates an incorrect capture backdrop for the lens. */
+html[data-finish] #root#root#root .reference-shell[data-page="home"] .rep-page-scroll main.approved-dashboard.animate-enter{
+  animation:none!important;
+  opacity:1!important;
+  transform:none!important;
+}
+/* Reserve the dock's own space in the viewport including box padding.
+   Tracking/review intentionally have a separate full-height layout. */
+html[data-finish] #root#root#root .reference-shell .rep-page-scroll{
+  box-sizing:border-box;
+  flex-shrink:0;
+  min-width:0;
+}
