@@ -9,7 +9,7 @@ let startupSlots=1,rampIdle=0,rampTimer=0;
 // Activate at most one extra optical host per idle/frame cycle, not a startup burst.
 function rampStartup(){
  if(startupSlots>=MAX_VISIBLE||rampIdle||rampTimer||!entries.size||document.hidden)return;
- const advance=()=>{rampIdle=0;rampTimer=0;if(!entries.size)return;startupSlots++;schedule()};
+ const advance=deadline=>{rampIdle=0;rampTimer=0;if(!entries.size||document.hidden)return;if(deadline&&deadline.timeRemaining()<8){rampTimer=setTimeout(()=>{rampTimer=0;rampStartup()},120);return}startupSlots++;schedule()};
  if(typeof window.requestIdleCallback==='function')rampIdle=window.requestIdleCallback(advance);
  else rampTimer=setTimeout(advance,120);
 }
@@ -18,7 +18,7 @@ function schedule(){
   if(startupPending)return;
   startupPending=true;
   startupFrame=requestAnimationFrame(()=>{startupFrame=requestAnimationFrame(()=>{
-   const activate=()=>{startupPending=false;startupReady=true;startupIdle=0;startupTimer=0;if(entries.size)schedule()};
+   const activate=deadline=>{startupIdle=0;startupTimer=0;if(!entries.size){startupPending=false;return}if(deadline&&deadline.timeRemaining()<8){startupTimer=setTimeout(()=>{startupTimer=0;if(typeof window.requestIdleCallback==='function')startupIdle=window.requestIdleCallback(activate);else activate()},100);return}startupPending=false;startupReady=true;schedule()};
    if(typeof window.requestIdleCallback==='function')startupIdle=window.requestIdleCallback(activate);
    else startupTimer=setTimeout(activate,80);
   })});
