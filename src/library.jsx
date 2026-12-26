@@ -96,12 +96,12 @@ function Motion({exercise,thumbnail=false,onThumbnail}){
  const cylinder=addGeo(new T.CylinderGeometry(1,1,1,24))
  const box=addGeo(new T.BoxGeometry(1,1,1))
  const floor=new T.Mesh(addGeo(new T.CircleGeometry(1.55,80)),new T.MeshStandardMaterial({color:dark?0x202327:0xd8d7da,roughness:1}))
- materials.floor=floor.material;floor.rotation.x=-Math.PI/2;floor.position.y=-.016;scene.add(floor)
+ materials.floor=floor.material;floor.rotation.x=-Math.PI/2;floor.position.y=0;scene.add(floor)
  function mesh(key,geometry,mat){let m=parts.get(key);if(!m){m=new T.Mesh(geometry,materials[mat]);rig.add(m);parts.set(key,m)}m.visible=true;return m}
  function rod(key,a,b,r,mat='metal'){const m=mesh(key,cylinder,mat),v=b.clone().sub(a);m.position.copy(a).lerp(b,.5);m.quaternion.setFromUnitVectors(up,v.clone().normalize());m.scale.set(r,v.length(),r);return m}
  function block(key,p,scale,mat='cloth'){const m=mesh(key,box,mat);m.position.copy(p);m.scale.set(...scale);m.quaternion.identity();return m}
  const off=(p,...d)=>p.clone().add(V(...d)),{sin,cos,PI}=Math
- let t=thumbnail?1.45:0,prev=0,frame,drawnYaw=NaN,drawn=false,visible=true
+ let t=thumbnail?1.45:0,prev=0,frame,drawnYaw=NaN,drawn=false,visible=true,fittedYaw=NaN
  const io=!thumbnail&&typeof IntersectionObserver!=='undefined'?new IntersectionObserver(es=>{visible=es[0]?.isIntersecting!==false}):null;io?.observe(host.current)
  function paint(now){
  if(!thumbnail)frame=requestAnimationFrame(paint)
@@ -116,7 +116,8 @@ function Motion({exercise,thumbnail=false,onThumbnail}){
  const lean=hinge?(k==='row'||k==='trikick'?.90:.98*f):squat?.40*f:k==='sidebend'?.0:0
  const shin=squat?.42*f:hinge?.12*f:0,thighAngle=squat?1.30*f:hinge?.35*f:0
  const lift=k==='calf'&&!seated?.105*f:0
- const hipY=seated?.56:.122+lift+.44*(cos(shin)+cos(thighAngle))
+ const ground=human.groundAnkle;
+ const hipY=seated?.56:ground+.053+lift+.44*(cos(shin)+cos(thighAngle))
  let base=V(0,hipY,.44*(sin(shin)-sin(thighAngle))),angle=lean
  if(push){base=V(0,.39-.15*f+(v==='decline'?.17:v==='pike'?.28:0),-.32);angle=v==='pike'?1.87-.20*f:1.32+.14*f}
  else if(p==='floor'||supine){base=V(0,k==='bridge'||k==='hambridge'?.18+.26*f:.16,-.14);angle=-1.57+(k==='crunch'?(v==='situp'?1.05:.48)*f:0)}
@@ -140,7 +141,7 @@ function Motion({exercise,thumbnail=false,onThumbnail}){
  
  const q=new T.Quaternion().setFromUnitVectors(up,Y)
  human.body(base,X,Y,Z)
- let hands=[]
+ let hands=[],gripAxes=[],posePoints=[base.clone(),at(0,.82)]
  for(const side of [-1,1]){
  const key=String(side),phase=spec.single&&side===-1?0:spec.alternate&&side===-1?1-f:f
  const hip=at(side*.105,-.055)
@@ -169,9 +170,12 @@ function Motion({exercise,thumbnail=false,onThumbnail}){
  if(push||k==='plank'||k==='rollout'||quadruped){const width=v==='narrow'?.13:.24,y=v==='incline'?.27:.06;wrist=V(side*width,y,shoulder.z+.09+(k==='rollout'?.30*f:0));if(k==='bird'&&side===-1)wrist=off(shoulder,0,-.59*cos(phase*1.52),.59*sin(phase*1.52));elbow=joint(shoulder,wrist,.30,.29,V(side*.7,-.2,-1))}
  else if(k==='curl'){const a=2.18*phase;elbow=off(shoulder,side*.035,v==='supported'?-.24:-.30,v==='supported'?.15:v==='drag'?-.10*phase:.025);if(v==='high'){elbow=off(shoulder,side*.28,.02,0);wrist=off(elbow,-side*.25*sin(a),.29*cos(a),0)}else{wrist=off(elbow,v==='cross'?-side*.10*phase:0,-.29*cos(a),.29*sin(a));if(p==='bench'||p==='pronebench')wrist=elbow.clone().addScaledVector(Y,-.29*cos(a)).addScaledVector(Z,.29*sin(a))}}
  else if(k==='chestpress'||k==='fly'){
-  const a=(k==='fly'?1.15:1.02)*(1-phase),width=v==='narrow'?.06:spec.bar?.23:.13;
+  const a=1.15*(1-phase),width=v==='narrow'?.20:spec.bar?.35:.35-.17*phase;
   if(k==='fly'){wrist=shoulder.clone().addScaledVector(X,side*.57*sin(a)).addScaledVector(Z,.57*cos(a));elbow=joint(shoulder,wrist,.30,.29,X.clone().multiplyScalar(side))}
-  else{wrist=shoulder.clone().addScaledVector(X,side*(width+(spec.bar?0:.13*(1-phase)))).addScaledVector(Z,.22+.34*phase);elbow=joint(shoulder,wrist,.30,.29,X.clone().multiplyScalar(side).addScaledVector(Y,-.35))}
+  else if(bench){
+   wrist=V(side*width,shoulder.y+.245+.295*phase,shoulder.z+.10*(1-phase));
+   elbow=joint(shoulder,wrist,.30,.29,V(side,-.35,.22))
+  }else{wrist=shoulder.clone().addScaledVector(X,side*(width-.205)).addScaledVector(Z,.22+.34*phase);elbow=joint(shoulder,wrist,.30,.29,X.clone().multiplyScalar(side).addScaledVector(Y,-.35))}
  }
  else if(k==='lateral'||k==='front'){let a=1.42*phase;const axis=k==='front'?Z:X.clone().multiplyScalar(side);elbow=shoulder.clone().addScaledVector(Y,-.30*cos(a)).addScaledVector(axis,.30*sin(a));wrist=elbow.clone().addScaledVector(Y,-.29*cos(a)).addScaledVector(axis,.29*sin(a))}
  else if(k==='press'){let a=.05+1.48*phase;elbow=off(shoulder,side*.30*cos(a),.30*sin(a),v==='landmine'?.12:.04);wrist=off(elbow,side*.015,.285,v==='arnold'?.10*(1-phase):.025)}
@@ -195,25 +199,29 @@ function Motion({exercise,thumbnail=false,onThumbnail}){
  if(k==='legcurl'&&p==='standing'&&spec.machine){
   wrist=V(side*.235,1.20,.37);elbow=joint(shoulder,wrist,.30,.29,V(side,-1,0))
  }
- const planted=(bench&&p!=='floor'&&!['legpress','calfpress'].includes(k))||(seated&&!['legcurl','legextend','calf'].includes(k));
- if(planted){ankle.y=.067;knee=joint(hip,ankle,.44,.44,V(0,0,1))}
- human.limb(side,hip,knee,ankle,shoulder,elbow,wrist,!planted&&(low||kneeling||k==='legcurl'||k==='legextend'||k==='calf'))
- const handDir=wrist.clone().sub(elbow).normalize(),hand=wrist.clone().addScaledVector(handDir,.075)
+ const stableStanding=p==='standing'||p==='hinged';
+ const dynamicFeet=['calf','lunge','step','carry','bandwalk','tibialis','kickback','abduct','adduct','legcurl'].includes(k)||k==='hinge'&&v==='single';
+ const planted=(bench&&p!=='floor'&&!['legpress','calfpress'].includes(k))||(seated&&!['legcurl','legextend','calf'].includes(k))||(stableStanding&&!dynamicFeet&&!low&&!['hang','kneeraise','dip'].includes(k))||(stableStanding&&spec.single&&side===-1&&['legcurl','kickback','abduct','adduct'].includes(k));
+ if(planted){ankle.y=ground;knee=joint(hip,ankle,.44,.44,V(0,0,1))}
+ const gripping=(spec.bar||spec.db||spec.kettle||spec.cable||spec.band||spec.machine||spec.plate||['hang','dip','inverted','rollout','kneeraise'].includes(k))&&(!spec.single||side===1||spec.machine);
+ const grip=human.limb(side,hip,knee,ankle,shoulder,elbow,wrist,!planted&&(low||kneeling||k==='legcurl'||k==='legextend'||k==='calf'),gripping,X);
+ const hand=grip.center;
+ posePoints.push(hip,knee,ankle,shoulder,elbow,wrist,hand);gripAxes.push(grip.axis);
  if(k==='legcurl'&&p==='standing'&&spec.machine){
   if(side===1){const center=ankle.clone().lerp(knee,.16);rod('legcurl-roller',off(center,-.105,0,-.045),off(center,.105,0,-.045),.055,'rubber');rod('legcurl-arm',V(.39,knee.y,knee.z),off(center,.17,0,-.045),.024)}
  }
  hands.push(hand)
  if((spec.db||spec.kettle)&&spec.animated&&!push&&(!spec.single||side===1)){
- const a=off(hand,-.10,0,0),b=off(hand,.10,0,0)
+ const axis=grip.axis,a=hand.clone().addScaledVector(axis,-.10),b=hand.clone().addScaledVector(axis,.10)
  rod('handle'+key,a,b,.017)
- rod('weighta'+key,off(a,-.035,0,0),off(a,.035,0,0),.065,'rubber')
- rod('weightb'+key,off(b,-.035,0,0),off(b,.035,0,0),.065,'rubber')
+ rod('weighta'+key,a.clone().addScaledVector(axis,-.035),a.clone().addScaledVector(axis,.035),.065,'rubber')
+ rod('weightb'+key,b.clone().addScaledVector(axis,-.035),b.clone().addScaledVector(axis,.035),.065,'rubber')
  }
  }
  if(spec.bar&&spec.animated&&!push&&hands.length===2&&!spec.single){
- const h=hands[0].clone().lerp(hands[1],.5),a=off(h,-.72,0,0),b=off(h,.72,0,0)
+ const h=hands[0].clone().lerp(hands[1],.5),axis=hands[1].clone().sub(hands[0]).normalize(),a=h.clone().addScaledVector(axis,-.72),b=h.clone().addScaledVector(axis,.72)
  rod('bar',a,b,.019)
- for(const s of [-1,1]){const p=off(h,s*.59,0,0);rod('plate'+s,off(p,-.035,0,0),off(p,.035,0,0),.127,'rubber')}
+ for(const s of [-1,1]){const p=h.clone().addScaledVector(axis,s*.59);rod('plate'+s,p.clone().addScaledVector(axis,-.035),p.clone().addScaledVector(axis,.035),.127,'rubber')}
  }
  if(seated||bench&&p!=='floor'){
  block('seat',V(0,.43,-.02),[.47,.075,.42]);
@@ -228,13 +236,24 @@ function Motion({exercise,thumbnail=false,onThumbnail}){
  if(k==='dip'){for(const d of [-1,1]){rod('diprail'+d,V(d*.28,.91,-.35),V(d*.28,.91,.43),.024);rod('dipstand'+d,V(d*.28,0,-.28),V(d*.28,.91,-.28),.028)}}
  if(k==='legcurl'&&p==='standing'&&spec.machine){for(const d of [-1,1]){rod('curl-stand'+d,V(d*.40,0,.33),V(d*.40,1.37,.33),.026);rod('curl-grip'+d,V(d*.40,1.20,.37),V(d*.19,1.20,.37),.022)}block('curl-platform',V(0,.025,.06),[.85,.05,.72],'metal');block('curl-thigh-pad',V(.13,.66,.16),[.22,.30,.12],'cloth')}
  if(k==='step'||(push&&v==='incline')||(push&&v==='decline'))block('step',V(0,.13,k==='step'?.30:v==='decline'?-1.0:.48),[.55,.26,.42])
- if(k==='legpress'||k==='calfpress')block('footplate',V(0,1.0,.52+.22*f),[.60,.48,.06],'metal')
+ if(k==='legpress'||k==='calfpress'){const plate=V(0,1.0,.52+.22*f);block('footplate',plate,[.60,.48,.06],'metal');for(const d of [-1,1]){block('legpress-base'+d,V(d*.35,.025,.20),[.09,.05,1.05],'metal');rod('legpress-frame'+d,V(d*.35,.025,-.30),V(d*.35,1.25,.74),.033)}}
  if(k==='rollout'){const h=hands[0].clone().lerp(hands[1],.5);rod('wheel',off(h,-.035,0,0),off(h,.035,0,0),.10,'rubber');rod('wheelrod',off(h,-.23,0,0),off(h,.23,0,0),.018)}
- if(spec.cable||spec.band){for(let j=0;j<hands.length;j++){if(spec.single&&j===0)continue;const h=hands[j],d=j===0?-1:1,high=/pulldown|pushdown|high.to.low|high.cable|high.pulley|overhead/.test(spec.name),anchor=V(d*.62,high?1.77:.10,k==='row'?.88:k==='chestpress'||k==='fly'?-.42:.33);if(spec.cable)rod('pulleycolumn'+j,V(anchor.x,0,anchor.z),V(anchor.x,1.83,anchor.z),.025);rod('cable'+j,anchor,h,.006,spec.band?'rubber':'metal')}}
+ if(spec.cable||spec.band){for(let j=0;j<hands.length;j++){if(spec.single&&j===0)continue;const h=hands[j],d=j===0?-1:1,high=/pulldown|pushdown|high.to.low|high.cable|high.pulley|overhead/.test(spec.name),anchor=V(d*.62,high?1.77:.10,k==='row'?.88:k==='chestpress'||k==='fly'?-.42:.33);if(spec.cable)rod('pulleycolumn'+j,V(anchor.x,0,anchor.z),V(anchor.x,1.83,anchor.z),.025);const ax=gripAxes[j];rod('cable-grip'+j,h.clone().addScaledVector(ax,-.055),h.clone().addScaledVector(ax,.055),.016,'rubber');rod('cable'+j,anchor,h,.006,spec.band?'rubber':'metal')}}
  if(spec.plate){const h=hands[1];rod('heldplate',off(h,-.028,0,0),off(h,.028,0,0),.12,'rubber')}
- // Center floor and standing movements with enough space for the equipment.
- if(low){cam.position.set(0,1.55,4.4);cam.lookAt(0,.38,-.10)}else{cam.position.set(0,1.5,4.8);cam.lookAt(0,.88,0)}
- cam.zoom=(bench||spec.cable||spec.machine)?.83:.90;cam.updateProjectionMatrix()
+ // Fit the pose and visible equipment, keeping the camera stable through repetitions.
+ if(fittedYaw!==c.yaw){
+  fittedYaw=c.yaw;rig.updateMatrixWorld(true);
+  const bounds=new T.Box3();
+  for(const pt of posePoints)bounds.expandByPoint(pt.clone().applyMatrix4(rig.matrixWorld));
+  for(const part of parts.values())if(part.visible)bounds.union(new T.Box3().setFromObject(part));
+  bounds.min.y=Math.min(0,bounds.min.y);bounds.expandByScalar(.16);
+  if(!thumbnail&&['press','overhead','lateral','front','pulldown','hang','kneeraise'].includes(k))bounds.max.y=Math.max(bounds.max.y,2.06);
+  const center=bounds.getCenter(V());
+  cam.position.copy(center).add(V(0,low?.95:.65,4.8));cam.lookAt(center);cam.updateMatrixWorld(true);
+  let halfW=0,halfH=0;for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z]){const q=V(x,y,z).applyMatrix4(cam.matrixWorldInverse);halfW=Math.max(halfW,Math.abs(q.x));halfH=Math.max(halfH,Math.abs(q.y))}
+  const aspect=thumbnail?1:600/566,half=Math.max(halfH,halfW/aspect,.48)*1.06;
+  cam.left=-half*aspect;cam.right=half*aspect;cam.top=half;cam.bottom=-half;cam.zoom=1;cam.updateProjectionMatrix()
+ }
  
  renderer.render(scene,cam)
  if(thumbnail)onThumbnail?.(exercise.id,renderer.domElement.toDataURL('image/webp',.82))
