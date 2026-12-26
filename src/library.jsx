@@ -71,19 +71,24 @@ function Motion({exercise}){
  useEffect(()=>{
  let disposed=false,clean
  E(false);L(true)
- Promise.all([import('three'),import('./rep-exercise-human.js')]).then(async ([T,{buildExerciseHuman}])=>{
+ Promise.all([import('three'),import('./rep-exercise-human.js'),import('three/addons/geometries/RoundedBoxGeometry.js')]).then(async ([T,{buildExerciseHuman},{RoundedBoxGeometry}])=>{
  if(disposed||!host.current)return
  const rig=new T.Group(),human=await buildExerciseHuman(T,rig)
  if(disposed||!host.current){human.dispose();return}
  clean=()=>human.dispose()
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1.18,1.18,1.12,-1.12,.1,20),renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'})
  const dark=document.documentElement.dataset.finish==='oled'
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(600,566,false);renderer.setClearColor(dark?0x131619:0xe8e7eb)
- renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.16
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(600,566,false);renderer.setClearColor(dark?0x14171b:0xd3d1d5)
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+ renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05
  renderer.domElement.dataset.repExerciseRenderer='true';host.current.appendChild(renderer.domElement)
  scene.add(rig)
- scene.add(new T.HemisphereLight(0xffffff,0x77747a,2.0))
- for(const [x,y,z,intensity] of [[3,5,4,3],[-3,2,1,1.6],[1,3,-4,2.5]]){const l=new T.DirectionalLight(0xffffff,intensity);l.position.set(x,y,z);scene.add(l)}
+ scene.add(new T.HemisphereLight(0xfff5eb,0x88818b,1.15))
+ for(const [i,[x,y,z,intensity]] of [[3,5,4,2.5],[-3,2,1,.65],[1,3,-4,1.8]].entries()){
+  const l=new T.DirectionalLight(i===0?0xfff2e7:0xe5edff,intensity);l.position.set(x,y,z);scene.add(l)
+  if(i===0){l.castShadow=true;l.shadow.mapSize.set(1024,1024);Object.assign(l.shadow.camera,{left:-2.1,right:2.1,top:2.1,bottom:-2.1,near:.1,far:12});l.shadow.normalBias=.015;l.shadow.bias=-.0003}
+ }
+ rig.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
  const materials={
  skin:new T.MeshStandardMaterial({color:0xa6a09b,roughness:.54,metalness:.07}),
  muscle:new T.MeshStandardMaterial({color:0xaaa39d,roughness:.57,metalness:.04}),
@@ -95,12 +100,13 @@ function Motion({exercise}){
  }
  const geometries=new Set(),parts=new Map(),V=(...a)=>new T.Vector3(...a),up=V(0,1,0)
  const addGeo=g=>{geometries.add(g);return g}
- const cylinder=addGeo(new T.CylinderGeometry(1,1,1,24))
- const box=addGeo(new T.BoxGeometry(1,1,1))
- const floor=new T.Mesh(addGeo(new T.CircleGeometry(1.55,80)),new T.MeshStandardMaterial({color:dark?0x202327:0xd8d7da,roughness:1}))
- materials.floor=floor.material;floor.rotation.x=-Math.PI/2;floor.position.y=-.016;scene.add(floor)
- function mesh(key,geometry,mat){let m=parts.get(key);if(!m){m=new T.Mesh(geometry,materials[mat]);rig.add(m);parts.set(key,m)}m.visible=true;return m}
- function rod(key,a,b,r,mat='metal'){const m=mesh(key,cylinder,mat),v=b.clone().sub(a);m.position.copy(a).lerp(b,.5);m.quaternion.setFromUnitVectors(up,v.clone().normalize());m.scale.set(r,v.length(),r);return m}
+ const cylinder=addGeo(new T.CylinderGeometry(1,1,1,48))
+ const disc=addGeo(new T.LatheGeometry([new T.Vector2(0,-.5),new T.Vector2(.88,-.5),new T.Vector2(.98,-.39),new T.Vector2(1,-.27),new T.Vector2(1,.27),new T.Vector2(.98,.39),new T.Vector2(.88,.5),new T.Vector2(0,.5)],48))
+ const box=addGeo(new RoundedBoxGeometry(1,1,1,3,.065))
+ const floor=new T.Mesh(addGeo(new T.PlaneGeometry(30,30)),new T.MeshStandardMaterial({color:dark?0x202327:0xd5d2d7,roughness:.86}))
+ materials.floor=floor.material;floor.rotation.x=-Math.PI/2;floor.position.y=-.016;floor.receiveShadow=true;scene.add(floor)
+ function mesh(key,geometry,mat){let m=parts.get(key);if(!m){m=new T.Mesh(geometry,materials[mat]);m.castShadow=true;m.receiveShadow=true;rig.add(m);parts.set(key,m)}m.visible=true;return m}
+ function rod(key,a,b,r,mat='metal',geometry=cylinder){const m=mesh(key,geometry,mat),v=b.clone().sub(a);m.position.copy(a).lerp(b,.5);m.quaternion.setFromUnitVectors(up,v.clone().normalize());m.scale.set(r,v.length(),r);return m}
  function block(key,p,scale,mat='cloth'){const m=mesh(key,box,mat);m.position.copy(p);m.scale.set(...scale);m.quaternion.identity();return m}
  const off=(p,...d)=>p.clone().add(V(...d)),{sin,cos,PI}=Math
  let t=0,prev=0,frame,drawnYaw=NaN,drawn=false,visible=true
@@ -152,7 +158,7 @@ function Motion({exercise}){
  else if(k==='deadbug'||k==='reversecrunch'||k==='hollow'){knee=off(hip,side*.018,.32+(k==='hollow'?-.18:0),.28);ankle=off(knee,0,.35*cos(phase*1.5),.35*sin(phase*1.5));if(k==='reversecrunch')knee.add(V(0,.12*phase,-.17*phase))}
  else if(supine||p==='floor'||sideLying){const a=k==='clamshell'&&side===1?.60*phase:0;knee=off(hip,side*.03,.26*sin(a),.42*cos(a));ankle=off(knee,0,.04,.43);if(k==='clamshell')ankle=V(side*.13,.13,.62)}
  else if(k==='legpress'||k==='calfpress'){const a=.65+phase*.68;knee=off(hip,side*.025,.44*sin(a),.44*cos(a));ankle=off(knee,0,.44*sin(a-.78*(1-phase)),.44*cos(a-.78*(1-phase)));if(k==='calfpress')ankle.add(V(0,.06*f,.025*f))}
- else if(bench){knee=off(hip,side*.05,-.13,.41);ankle=off(knee,0,-.43,0)}
+ else if(bench){ankle=V(side*.18,.075,.50);knee=joint(hip,ankle,.44,.44,V(0,0,1))}
  else if(quadruped){knee=off(hip,side*.04,-.44,.01);ankle=off(knee,0,.04,-.43);if(k==='bird'&&side===1){knee=off(hip,0,-.44*cos(phase*1.45),-.44*sin(phase*1.45));ankle=off(knee,0,.07,-.43)}}
  else if(kneeling){knee=V(side*.13,.075,-.10);ankle=off(knee,0,.01,-.44)}
  else if(k==='hang'||k==='kneeraise'||k==='dip'){const a=k==='kneeraise'?1.40*phase:0;knee=off(hip,side*.025,-.44*cos(a),.44*sin(a));ankle=off(knee,0,-.44*cos(a*.65),-.44*sin(a*.35))}
@@ -197,7 +203,7 @@ function Motion({exercise}){
  if(k==='legcurl'&&p==='standing'&&spec.machine){
   wrist=V(side*.235,1.20,.37);elbow=joint(shoulder,wrist,.30,.29,V(side,-1,0))
  }
- human.limb(side,hip,knee,ankle,shoulder,elbow,wrist,low||bench||kneeling||k==='legcurl'||k==='legextend'||k==='calf')
+ human.limb(side,hip,knee,ankle,shoulder,elbow,wrist,(low&&!bench)||kneeling||k==='legcurl'||k==='legextend'||k==='calf')
  const handDir=wrist.clone().sub(elbow).normalize(),hand=wrist.clone().addScaledVector(handDir,.044)
  if(k==='legcurl'&&p==='standing'&&spec.machine){
   if(side===1){const center=ankle.clone().lerp(knee,.16);rod('legcurl-roller',off(center,-.105,0,-.045),off(center,.105,0,-.045),.055,'rubber');rod('legcurl-arm',V(.39,knee.y,knee.z),off(center,.17,0,-.045),.024)}
@@ -206,8 +212,10 @@ function Motion({exercise}){
  if((spec.db||spec.kettle)&&spec.animated&&!push&&(!spec.single||side===1)){
  const a=off(hand,-.10,0,0),b=off(hand,.10,0,0)
  rod('handle'+key,a,b,.017)
- rod('weighta'+key,off(a,-.035,0,0),off(a,.035,0,0),.065,'rubber')
- rod('weightb'+key,off(b,-.035,0,0),off(b,.035,0,0),.065,'rubber')
+ rod('weighta'+key,off(a,-.048,0,0),off(a,.038,0,0),.078,'rubber',disc)
+ rod('weightb'+key,off(b,-.038,0,0),off(b,.048,0,0),.078,'rubber',disc)
+ rod('capa'+key,off(a,-.050,0,0),off(a,-.046,0,0),.046,'metal',disc)
+ rod('capb'+key,off(b,.046,0,0),off(b,.050,0,0),.046,'metal',disc)
  }
  }
  if(spec.bar&&spec.animated&&!push&&hands.length===2&&!spec.single){
@@ -215,7 +223,19 @@ function Motion({exercise}){
  rod('bar',a,b,.019)
  for(const s of [-1,1]){const p=off(h,s*.59,0,0);rod('plate'+s,off(p,-.035,0,0),off(p,.035,0,0),.127,'rubber')}
  }
- if(seated||bench&&p!=='floor'){block('seat',V(0,.43,-.02),[.47,.075,.42]);block('seatleg',V(0,.205,-.02),[.09,.41,.09],'metal');if(bench){const pad=block('backpad',at(0,.29,-.17),[.42,.75,.08]);pad.quaternion.copy(q)}}
+ if(seated||bench&&p!=='floor'){
+  block('seat',V(0,.43,-.02),[.47,.085,.42])
+  block('seatleg',V(0,.205,-.02),[.09,.41,.09],'metal')
+  block('frontbase',V(0,.035,.17),[.62,.07,.12],'metal')
+  block('rearbase',V(0,.035,-.67),[.57,.07,.12],'metal')
+  block('baserail',V(0,.055,-.25),[.10,.10,.86],'metal')
+  for(const z of [.17,-.67])for(const side of [-1,1])block('footcap'+z+side,V(side*.265,.035,z),[.09,.075,.14],'rubber')
+  if(bench){
+   const pad=block('backpad',at(0,.29,-.17),[.42,.75,.08]);pad.quaternion.copy(q)
+   const framepad=block('backframe',at(0,.29,-.225),[.30,.71,.055],'metal');framepad.quaternion.copy(q)
+   rod('backbrace',V(0,.10,-.60),at(0,.42,-.245),.032)
+  }
+ }
  if(k==='hang'||k==='kneeraise'||k==='inverted'){const height=k==='inverted'?.92:1.76,z=k==='inverted'?.39:.10;rod('pullbar',V(-.60,height,z),V(.60,height,z),.024);for(const d of [-1,1])rod('pullpost'+d,V(d*.64,0,z),V(d*.64,height,z),.028)}
  if(k==='dip'){for(const d of [-1,1]){rod('diprail'+d,V(d*.28,.91,-.35),V(d*.28,.91,.43),.024);rod('dipstand'+d,V(d*.28,0,-.28),V(d*.28,.91,-.28),.028)}}
  if(k==='legcurl'&&p==='standing'&&spec.machine){for(const d of [-1,1]){rod('curl-stand'+d,V(d*.40,0,.33),V(d*.40,1.37,.33),.026);rod('curl-grip'+d,V(d*.40,1.20,.37),V(d*.19,1.20,.37),.022)}block('curl-platform',V(0,.025,.06),[.85,.05,.72],'metal');block('curl-thigh-pad',V(.13,.66,.16),[.22,.30,.12],'cloth')}
@@ -225,7 +245,10 @@ function Motion({exercise}){
  if(spec.cable||spec.band){for(let j=0;j<hands.length;j++){if(spec.single&&j===0)continue;const h=hands[j],d=j===0?-1:1,high=/pulldown|pushdown|high.to.low|high.cable|high.pulley|overhead/.test(spec.name),anchor=V(d*.62,high?1.77:.10,k==='row'?.88:k==='chestpress'||k==='fly'?-.42:.33);if(spec.cable)rod('pulleycolumn'+j,V(anchor.x,0,anchor.z),V(anchor.x,1.83,anchor.z),.025);rod('cable'+j,anchor,h,.006,spec.band?'rubber':'metal')}}
  if(spec.plate){const h=hands[1];rod('heldplate',off(h,-.028,0,0),off(h,.028,0,0),.12,'rubber')}
  // Center floor and standing movements with enough space for the equipment.
- if(low){cam.position.set(0,1.55,4.4);cam.lookAt(0,.38,-.10)}else{cam.position.set(0,1.5,4.8);cam.lookAt(0,.94,0)}
+ if(bench&&p!=='floor'){cam.position.set(0,1.55,4.5);cam.lookAt(0,.72,-.10);cam.zoom=1.08}
+ else if(low){cam.position.set(0,1.55,4.4);cam.lookAt(0,.38,-.10);cam.zoom=1}
+ else{cam.position.set(0,1.5,4.8);cam.lookAt(0,.94,0);cam.zoom=1}
+ cam.updateProjectionMatrix()
  
  renderer.render(scene,cam)
  }
