@@ -118,7 +118,7 @@ function Motion({exercise}){
  const lean=hinge?(k==='row'||k==='trikick'?.90:.98*f):squat?.40*f:k==='sidebend'?.0:0
  const shin=squat?.42*f:hinge?.12*f:0,thighAngle=squat?1.30*f:hinge?.35*f:0
  const lift=k==='calf'&&!seated?.105*f:0
- const hipY=seated?.56:.15+lift+.44*(cos(shin)+cos(thighAngle))
+ const hipY=seated?.56:.122+lift+.44*(cos(shin)+cos(thighAngle))
  let base=V(0,hipY,.44*(sin(shin)-sin(thighAngle))),angle=lean
  if(push){base=V(0,.39-.15*f+(v==='decline'?.17:v==='pike'?.28:0),-.32);angle=v==='pike'?1.87-.20*f:1.32+.14*f}
  else if(p==='floor'||supine){base=V(0,k==='bridge'||k==='hambridge'?.18+.26*f:.16,-.14);angle=-1.57+(k==='crunch'?(v==='situp'?1.05:.48)*f:0)}
@@ -152,7 +152,7 @@ function Motion({exercise}){
  else if(k==='deadbug'||k==='reversecrunch'||k==='hollow'){knee=off(hip,side*.018,.32+(k==='hollow'?-.18:0),.28);ankle=off(knee,0,.35*cos(phase*1.5),.35*sin(phase*1.5));if(k==='reversecrunch')knee.add(V(0,.12*phase,-.17*phase))}
  else if(supine||p==='floor'||sideLying){const a=k==='clamshell'&&side===1?.60*phase:0;knee=off(hip,side*.03,.26*sin(a),.42*cos(a));ankle=off(knee,0,.04,.43);if(k==='clamshell')ankle=V(side*.13,.13,.62)}
  else if(k==='legpress'||k==='calfpress'){const a=.65+phase*.68;knee=off(hip,side*.025,.44*sin(a),.44*cos(a));ankle=off(knee,0,.44*sin(a-.78*(1-phase)),.44*cos(a-.78*(1-phase)));if(k==='calfpress')ankle.add(V(0,.06*f,.025*f))}
- else if(bench){knee=off(hip,side*.05,-.13,.41);ankle=off(knee,0,-.43,0)}
+ else if(bench){ankle=V(side*.20,.067,.30);knee=joint(hip,ankle,.44,.44,V(0,0,1))}
  else if(quadruped){knee=off(hip,side*.04,-.44,.01);ankle=off(knee,0,.04,-.43);if(k==='bird'&&side===1){knee=off(hip,0,-.44*cos(phase*1.45),-.44*sin(phase*1.45));ankle=off(knee,0,.07,-.43)}}
  else if(kneeling){knee=V(side*.13,.075,-.10);ankle=off(knee,0,.01,-.44)}
  else if(k==='hang'||k==='kneeraise'||k==='dip'){const a=k==='kneeraise'?1.40*phase:0;knee=off(hip,side*.025,-.44*cos(a),.44*sin(a));ankle=off(knee,0,-.44*cos(a*.65),-.44*sin(a*.35))}
@@ -171,9 +171,9 @@ function Motion({exercise}){
  if(push||k==='plank'||k==='rollout'||quadruped){const width=v==='narrow'?.13:.24,y=v==='incline'?.27:.06;wrist=V(side*width,y,shoulder.z+.09+(k==='rollout'?.30*f:0));if(k==='bird'&&side===-1)wrist=off(shoulder,0,-.59*cos(phase*1.52),.59*sin(phase*1.52));elbow=joint(shoulder,wrist,.30,.29,V(side*.7,-.2,-1))}
  else if(k==='curl'){const a=2.18*phase;elbow=off(shoulder,side*.035,v==='supported'?-.24:-.30,v==='supported'?.15:v==='drag'?-.10*phase:.025);if(v==='high'){elbow=off(shoulder,side*.28,.02,0);wrist=off(elbow,-side*.25*sin(a),.29*cos(a),0)}else{wrist=off(elbow,v==='cross'?-side*.10*phase:0,-.29*cos(a),.29*sin(a));if(p==='bench'||p==='pronebench')wrist=elbow.clone().addScaledVector(Y,-.29*cos(a)).addScaledVector(Z,.29*sin(a))}}
  else if(k==='chestpress'||k==='fly'){
-  const a=(k==='fly'?1.15:1.02)*(1-phase),width=v==='narrow'?.06:.13;
+  const a=(k==='fly'?1.15:1.02)*(1-phase),width=v==='narrow'?.06:spec.bar?.23:.13;
   if(k==='fly'){wrist=shoulder.clone().addScaledVector(X,side*.57*sin(a)).addScaledVector(Z,.57*cos(a));elbow=joint(shoulder,wrist,.30,.29,X.clone().multiplyScalar(side))}
-  else{wrist=shoulder.clone().addScaledVector(X,side*(width+.13*(1-phase))).addScaledVector(Z,.22+.34*phase);elbow=joint(shoulder,wrist,.30,.29,X.clone().multiplyScalar(side).addScaledVector(Y,-.35))}
+  else{wrist=shoulder.clone().addScaledVector(X,side*(width+(spec.bar?0:.13*(1-phase)))).addScaledVector(Z,.22+.34*phase);elbow=joint(shoulder,wrist,.30,.29,X.clone().multiplyScalar(side).addScaledVector(Y,-.35))}
  }
  else if(k==='lateral'||k==='front'){let a=1.42*phase;const axis=k==='front'?Z:X.clone().multiplyScalar(side);elbow=shoulder.clone().addScaledVector(Y,-.30*cos(a)).addScaledVector(axis,.30*sin(a));wrist=elbow.clone().addScaledVector(Y,-.29*cos(a)).addScaledVector(axis,.29*sin(a))}
  else if(k==='press'){let a=.05+1.48*phase;elbow=off(shoulder,side*.30*cos(a),.30*sin(a),v==='landmine'?.12:.04);wrist=off(elbow,side*.015,.285,v==='arnold'?.10*(1-phase):.025)}
@@ -197,8 +197,10 @@ function Motion({exercise}){
  if(k==='legcurl'&&p==='standing'&&spec.machine){
   wrist=V(side*.235,1.20,.37);elbow=joint(shoulder,wrist,.30,.29,V(side,-1,0))
  }
- human.limb(side,hip,knee,ankle,shoulder,elbow,wrist,low||bench||kneeling||k==='legcurl'||k==='legextend'||k==='calf')
- const handDir=wrist.clone().sub(elbow).normalize(),hand=wrist.clone().addScaledVector(handDir,.044)
+ const planted=(bench&&p!=='floor'&&!['legpress','calfpress'].includes(k))||(seated&&!['legcurl','legextend','calf'].includes(k));
+ if(planted){ankle.y=.067;knee=joint(hip,ankle,.44,.44,V(0,0,1))}
+ human.limb(side,hip,knee,ankle,shoulder,elbow,wrist,!planted&&(low||kneeling||k==='legcurl'||k==='legextend'||k==='calf'))
+ const handDir=wrist.clone().sub(elbow).normalize(),hand=wrist.clone().addScaledVector(handDir,.075)
  if(k==='legcurl'&&p==='standing'&&spec.machine){
   if(side===1){const center=ankle.clone().lerp(knee,.16);rod('legcurl-roller',off(center,-.105,0,-.045),off(center,.105,0,-.045),.055,'rubber');rod('legcurl-arm',V(.39,knee.y,knee.z),off(center,.17,0,-.045),.024)}
  }
@@ -215,7 +217,15 @@ function Motion({exercise}){
  rod('bar',a,b,.019)
  for(const s of [-1,1]){const p=off(h,s*.59,0,0);rod('plate'+s,off(p,-.035,0,0),off(p,.035,0,0),.127,'rubber')}
  }
- if(seated||bench&&p!=='floor'){block('seat',V(0,.43,-.02),[.47,.075,.42]);block('seatleg',V(0,.205,-.02),[.09,.41,.09],'metal');if(bench){const pad=block('backpad',at(0,.29,-.17),[.42,.75,.08]);pad.quaternion.copy(q)}}
+ if(seated||bench&&p!=='floor'){
+ block('seat',V(0,.43,-.02),[.47,.075,.42]);
+ for(const z of [-.15,.13]){rod('seatleg'+z,V(0,.03,z),V(0,.39,z),.045);block('seatfoot'+z,V(0,.025,z),[.56,.05,.09],'metal')}
+ if(bench){const padCenter=at(0,.29,-.17),pad=block('backpad',padCenter,[.42,.75,.08]);pad.quaternion.copy(q);
+ const support=padCenter.clone().addScaledVector(Y,.25).addScaledVector(Z,-.06);
+ rod('back-support',V(0,.035,support.z),support,.034);block('back-foot',V(0,.025,support.z),[.54,.05,.10],'metal');
+ if(spec.bar){for(const d of [-1,1]){const z=padCenter.z-.19;rod('rack-post'+d,V(d*.52,.025,z),V(d*.52,1.19,z),.032);block('rack-foot'+d,V(d*.52,.025,z),[.10,.05,.50],'metal');block('rack-hook'+d,V(d*.52,1.16,z+.065),[.09,.06,.17],'metal')}}
+ }
+ }
  if(k==='hang'||k==='kneeraise'||k==='inverted'){const height=k==='inverted'?.92:1.76,z=k==='inverted'?.39:.10;rod('pullbar',V(-.60,height,z),V(.60,height,z),.024);for(const d of [-1,1])rod('pullpost'+d,V(d*.64,0,z),V(d*.64,height,z),.028)}
  if(k==='dip'){for(const d of [-1,1]){rod('diprail'+d,V(d*.28,.91,-.35),V(d*.28,.91,.43),.024);rod('dipstand'+d,V(d*.28,0,-.28),V(d*.28,.91,-.28),.028)}}
  if(k==='legcurl'&&p==='standing'&&spec.machine){for(const d of [-1,1]){rod('curl-stand'+d,V(d*.40,0,.33),V(d*.40,1.37,.33),.026);rod('curl-grip'+d,V(d*.40,1.20,.37),V(d*.19,1.20,.37),.022)}block('curl-platform',V(0,.025,.06),[.85,.05,.72],'metal');block('curl-thigh-pad',V(.13,.66,.16),[.22,.30,.12],'cloth')}
@@ -225,7 +235,8 @@ function Motion({exercise}){
  if(spec.cable||spec.band){for(let j=0;j<hands.length;j++){if(spec.single&&j===0)continue;const h=hands[j],d=j===0?-1:1,high=/pulldown|pushdown|high.to.low|high.cable|high.pulley|overhead/.test(spec.name),anchor=V(d*.62,high?1.77:.10,k==='row'?.88:k==='chestpress'||k==='fly'?-.42:.33);if(spec.cable)rod('pulleycolumn'+j,V(anchor.x,0,anchor.z),V(anchor.x,1.83,anchor.z),.025);rod('cable'+j,anchor,h,.006,spec.band?'rubber':'metal')}}
  if(spec.plate){const h=hands[1];rod('heldplate',off(h,-.028,0,0),off(h,.028,0,0),.12,'rubber')}
  // Center floor and standing movements with enough space for the equipment.
- if(low){cam.position.set(0,1.55,4.4);cam.lookAt(0,.38,-.10)}else{cam.position.set(0,1.5,4.8);cam.lookAt(0,.94,0)}
+ if(low){cam.position.set(0,1.55,4.4);cam.lookAt(0,.38,-.10)}else{cam.position.set(0,1.5,4.8);cam.lookAt(0,.88,0)}
+ cam.zoom=(bench||spec.cable||spec.machine)?.83:.90;cam.updateProjectionMatrix()
  
  renderer.render(scene,cam)
  }
