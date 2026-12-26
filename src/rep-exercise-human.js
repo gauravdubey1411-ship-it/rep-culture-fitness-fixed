@@ -41,9 +41,9 @@ export async function buildExerciseHuman(T,parent){
  }
  geom.setAttribute('position',new T.BufferAttribute(p,3));geom.setAttribute('normal',new T.BufferAttribute(n,3))
  geom.setAttribute('skinIndex',new T.BufferAttribute(si,4));geom.setAttribute('skinWeight',new T.BufferAttribute(sw,4))
- const surfaces=[['body',0x93969a],['eyes',0x53565b],['shorts',0x23252a],['shortsTrim',0x373a40],['trainerUpper',0x373b42],['trainerSole',0x24262a],['trainerTrim',0x46494d]]
+ const surfaces=[['body',0xa97d66],['eyes',0x74635a],['shorts',0x1b1c20],['shortsTrim',0x282a30],['trainerUpper',0x25272b],['trainerSole',0x94969a],['trainerTrim',0x3d4045]]
  const all=[],materials=[]
- for(const [name,color] of surfaces){const a=indices[name];if(!a?.length)continue;geom.addGroup(all.length,a.length,materials.length);for(const i of a)all.push(i);materials.push(new T.MeshStandardMaterial({color,roughness:.53,metalness:.045,side:T.DoubleSide}))}
+ for(const [name,color] of surfaces){const a=indices[name];if(!a?.length)continue;geom.addGroup(all.length,a.length,materials.length);for(const i of a)all.push(i);materials.push(new T.MeshPhysicalMaterial({color,roughness:name==='body'?.72:name.startsWith('shorts')?.9:.77,metalness:0,clearcoat:name==='body'?.055:0,clearcoatRoughness:.72,side:T.DoubleSide}))}
  geom.setIndex(new T.BufferAttribute(new Uint16Array(all),1))
  const mesh=new T.SkinnedMesh(geom,materials);mesh.frustumCulled=false;root.add(mesh);root.updateMatrixWorld(true)
  const skeleton=new T.Skeleton(bones);mesh.bind(skeleton)

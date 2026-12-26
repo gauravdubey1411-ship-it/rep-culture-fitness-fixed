@@ -92,7 +92,9 @@ function MuscleFigure({view,activity,mode,now,muscle,select,selectView,children}
    const el=host.current,renderer=new T.WebGLRenderer({alpha:true,antialias:true});
    const canvas=renderer.domElement,scene=new T.Scene(),camera=new T.OrthographicCamera(-65,65,94,-94,1,600);
    camera.position.set(0,89,300);
-   scene.add(group,new T.HemisphereLight(0xffffff,0x777c87,1.7));
+   scene.background=new T.Color(0x171a20);
+   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+   scene.add(group,new T.HemisphereLight(0xfff5eb,0x777c87,1.15));
    const key=new T.DirectionalLight(0xfff8ef,2.1);key.position.set(3,6,5);scene.add(key);
    const fill=new T.DirectionalLight(0xdde4f1,1.05);fill.position.set(-4,2,4);scene.add(fill);
    const rim=new T.DirectionalLight(0xe5e9f2,2.1);rim.position.set(-3,3,-3);scene.add(rim);
@@ -106,7 +108,7 @@ function MuscleFigure({view,activity,mode,now,muscle,select,selectView,children}
    canvas.style.cssText='display:block;width:100%;height:100%;touch-action:none';
    canvas.addEventListener('webglcontextlost',fail);
    el.appendChild(canvas);
-   renderer.setPixelRatio(Math.min(1.75,window.devicePixelRatio||1));
+   renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
    const draw=()=>renderer.render(scene,camera);
    function paint(){
     const p=latest.current;
@@ -116,9 +118,9 @@ function MuscleFigure({view,activity,mode,now,muscle,select,selectView,children}
      const hasData=p.mode==='recovery'?v?.last!=null:(v?.sets||0)>0;
      const active=r.group===p.muscle&&(!selectedRegion||r.id===selectedRegion.id);
      m.material.color.set(hasData?muscleColor(v,p.mode,p.now):'#b6c3d3');
-     m.material.opacity=active?.78:hasData?.46:0;
+     m.material.opacity=active?.34:hasData?.22:0;
      m.material.emissive.set(active?'#99b5d3':'#000000');
-     m.material.emissiveIntensity=active?.13:0;
+     m.material.emissiveIntensity=active?.045:0;
     }
     draw();
    }
@@ -165,7 +167,7 @@ function MuscleFigure({view,activity,mode,now,muscle,select,selectView,children}
  React.useEffect(()=>{api.current?.orient(view)},[view]);
  return <>
   {status==='ready'&&<div className="pro-tabs" style={{display:'flex',gap:8,justifyContent:'space-between'}}>{[['Full body',1,89],['Upper body',1.65,126],['Lower body',1.6,51]].map(([n,z,y])=><button type="button" key={n} onClick={()=>api.current?.zoom(z,y)}>{n}</button>)}</div>}
-  <div ref={host} hidden={status!=='ready'} style={{height:'clamp(330px,49vh,490px)',width:'100%'}} role="img" aria-label="Interactive sculpted human muscle model"/>
+  <div ref={host} hidden={status!=='ready'} style={{height:'clamp(330px,49vh,490px)',width:'100%',borderRadius:24,overflow:'hidden'}} role="img" aria-label="Interactive sculpted human muscle model"/>
   {status!=='ready'&&children}
   <small className="block text-center mb-3">{status==='ready'?'Drag to rotate · Pinch to zoom · Tap a muscle':status==='loading'?'Loading 3D…':'2D view · Human 3D unavailable'}</small>
   {status==='ready'&&regionLabel&&<small className="block text-center">Selected region: {regionLabel} · Training data grouped by muscle</small>}
