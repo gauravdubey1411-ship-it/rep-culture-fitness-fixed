@@ -196,10 +196,10 @@ html[data-finish] #root#root#root .reference-shell .rep-page-scroll{
   min-width:0;
 }
 
-/* Body Lab only: reserve a separate content clearance above the fixed dock.
-   Do not change the finalized header, control pills, or bottom navigation. */
+/* Body Lab only: fit the selected muscle label above the floating dock.
+   The dock, header and existing pill styling are intentionally untouched. */
 html[data-finish] #root#root#root .reference-shell[data-page="body"] .rep-page-scroll{
- height:calc(100dvh - 104px - env(safe-area-inset-bottom,0px))!important;
+ height:calc(100dvh - max(calc(104px + env(safe-area-inset-bottom,0px)),var(--rep-body-dock-reserve,104px)))!important;
  padding-bottom:32px!important;
  scroll-padding-block-end:32px;
 }
@@ -209,18 +209,31 @@ html[data-finish] #root#root#root .reference-body .rep-body-selected{
  scroll-margin-block-end:32px;
  overflow-wrap:anywhere;
 }
-html[data-finish] #root#root#root .reference-body .rep-body-model-pending{
- display:grid;
- align-content:center;
- justify-items:center;
- gap:8px;
- text-align:center;
- min-height:140px;
- padding:24px 12px;
+html[data-finish] #root#root#root .reference-body .rep-body-model{
+ position:relative;
+ width:100%;
+ height:var(--rep-body-map-height,clamp(142px,calc(100dvh - 470px),430px));
+ min-height:142px;
+ margin-block:4px 8px;
+ overflow:hidden;
 }
-html[data-finish] #root#root#root .reference-body .rep-body-model-pending p{
- max-width:32ch;
- margin:0;
- font-size:12px;
- line-height:1.5;
+html[data-finish] #root#root#root .reference-body .rep-body-svg{
+ display:block;
+ width:100%;
+ height:100%;
+ overflow:hidden;
+ touch-action:pan-y;
+}
+html[data-finish] #root#root#root .reference-body .rep-body-svg [data-muscle]:focus-visible{
+ outline:2px solid #7daec9;
+}
+html[data-finish] #root#root#root .reference-body .rep-body-glb{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+}
+html[data-finish] #root#root#root .reference-body .rep-body-model[data-viewer="svg"] .rep-body-glb{
+ visibility:hidden;
+ pointer-events:none;
 }
