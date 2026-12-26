@@ -41,9 +41,33 @@ export async function buildExerciseHuman(T,parent){
  }
  geom.setAttribute('position',new T.BufferAttribute(p,3));geom.setAttribute('normal',new T.BufferAttribute(n,3))
  geom.setAttribute('skinIndex',new T.BufferAttribute(si,4));geom.setAttribute('skinWeight',new T.BufferAttribute(sw,4))
+ // Morph the actual hand surface around a cylindrical grip. No replacement
+ // primitive fingers; the rest mesh is retained for unweighted exercises.
+ const handAxes={},morphs=[];
+ for(const side of [-1,1]){
+  const w=rest[lookup['hand'+side]].a,forward=rest[lookup['hand'+side]].b.clone().sub(w).normalize();
+  const width=V(side*-.540619,.652322,.531231);width.addScaledVector(forward,-width.dot(forward)).normalize();
+  const palm=V(side*-.754066,-.655711,.037786);palm.addScaledVector(forward,-palm.dot(forward)).addScaledVector(width,-palm.dot(width)).normalize();
+  handAxes[side]={forward,width,palm};
+  const delta=new Float32Array(p.length);
+  for(let i=0;i<d.vertexCount;i++){
+   if(p[i*3]*side<.47||p[i*3+1]<.80||p[i*3+1]>1.18)continue;
+   const v=V(p[i*3],p[i*3+1],p[i*3+2]).sub(w),u=v.dot(forward),a=v.dot(width),b=v.dot(palm);
+   if(u<.027||u>.20||Math.abs(a)>.095||Math.abs(b)>.085)continue;
+   const thumb=Math.abs(a)>.039&&u<.095,hinge=thumb?.042:.069,rad=thumb?.032:.028;
+   const dist=Math.max(0,u-hinge),angle=Math.min(2.85,dist/rad);
+   const amount=smooth(.023,.059,u);
+   const target=w.clone().addScaledVector(forward,hinge+rad*Math.sin(angle)).addScaledVector(width,a*(1-.18*amount)).addScaledVector(palm,b+rad*(1-Math.cos(angle)));
+   const original=v.add(w);if(u>hinge){target.sub(original).multiplyScalar(amount);delta[i*3]=target.x;delta[i*3+1]=target.y;delta[i*3+2]=target.z}
+  }
+  morphs.push(new T.BufferAttribute(delta,3));
+ }
+ geom.morphTargetsRelative=true;geom.morphAttributes.position=morphs;
+ let soleY=Infinity;for(const i of indices.trainerSole||[]){soleY=Math.min(soleY,p[i*3+1])}
+ const groundAnkle=.067-(Number.isFinite(soleY)?soleY:-.099);
  const surfaces=[['body',0x93969a],['eyes',0x53565b],['shorts',0x23252a],['shortsTrim',0x373a40],['trainerUpper',0x373b42],['trainerSole',0x24262a],['trainerTrim',0x46494d]]
  const all=[],materials=[]
- for(const [name,color] of surfaces){const a=indices[name];if(!a?.length)continue;geom.addGroup(all.length,a.length,materials.length);for(const i of a)all.push(i);materials.push(new T.MeshStandardMaterial({color,roughness:.53,metalness:.045,side:T.DoubleSide}))}
+ for(const [name,color] of surfaces){const a=indices[name];if(!a?.length)continue;geom.addGroup(all.length,a.length,materials.length);for(const i of a)all.push(i);materials.push(new T.MeshStandardMaterial({color,roughness:.86,metalness:0,side:T.DoubleSide}))}
  geom.setIndex(new T.BufferAttribute(new Uint16Array(all),1))
  const mesh=new T.SkinnedMesh(geom,materials);mesh.frustumCulled=false;root.add(mesh);root.updateMatrixWorld(true)
  const skeleton=new T.Skeleton(bones);mesh.bind(skeleton)
@@ -52,12 +76,19 @@ export async function buildExerciseHuman(T,parent){
  function aim(name,a,b){const i=lookup[name],bone=bones[i],r=rest[i];const old=r.b.clone().sub(r.a).normalize().applyQuaternion(rotation),next=b.clone().sub(a).normalize()
   bone.position.copy(a);bone.quaternion.setFromUnitVectors(old,next).multiply(rotation)
  }
- function limb(s,hip,knee,ankle,shoulder,elbow,wrist,footFollows=false){
+ function limb(s,hip,knee,ankle,shoulder,elbow,wrist,footFollows=false,gripping=false,handleAxis=V(1,0,0)){
   aim('thigh'+s,hip,knee);aim('shin'+s,knee,ankle)
   const foot=bones[lookup['foot'+s]];foot.position.copy(ankle)
   if(footFollows)foot.quaternion.copy(bones[lookup['shin'+s]].quaternion);else foot.quaternion.identity()
   aim('upper'+s,shoulder,elbow);aim('fore'+s,elbow,wrist)
-  const hand=bones[lookup['hand'+s]];hand.position.copy(wrist);hand.quaternion.copy(bones[lookup['fore'+s]].quaternion)
+  const hand=bones[lookup['hand'+s]],axes=handAxes[s];hand.position.copy(wrist);
+  const direction=wrist.clone().sub(elbow).normalize(),orient=new T.Quaternion().setFromUnitVectors(axes.forward,direction);
+  const actualWidth=axes.width.clone().applyQuaternion(orient),wanted=handleAxis.clone().addScaledVector(direction,-handleAxis.dot(direction));
+  if(wanted.lengthSq()>1e-6){wanted.normalize();if(wanted.dot(actualWidth)<0)wanted.negate();const twist=Math.atan2(direction.dot(actualWidth.clone().cross(wanted)),actualWidth.dot(wanted));orient.premultiply(new T.Quaternion().setFromAxisAngle(direction,twist))}
+  hand.quaternion.copy(orient);
+  mesh.morphTargetInfluences[s===-1?0:1]=gripping?1:0;
+  const grip=wrist.clone().addScaledVector(direction,.072).addScaledVector(axes.palm.clone().applyQuaternion(orient),.028);
+  return {center:grip,axis:axes.width.clone().applyQuaternion(orient).normalize()};
  }
- return {body,limb,dispose(){skeleton.dispose();geom.dispose();materials.forEach(m=>m.dispose());parent.remove(root)}}
+ return {body,limb,groundAnkle,dispose(){skeleton.dispose();geom.dispose();materials.forEach(m=>m.dispose());parent.remove(root)}}
 }
