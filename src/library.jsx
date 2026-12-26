@@ -1,7 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {Bookmark,BookOpen,ChevronDown} from 'lucide-react'
-import upper from './studio-upper.png'
-import lower from './studio-lower.png'
 import {muscleActivity} from './muscle-activity.js'
 import {exerciseSearchText} from './exercise-expansion.js'
 // A single anatomical exercise avatar, reused for the complete catalog.
@@ -64,8 +62,8 @@ function motionSpec(ex){
  if(is(/leg press calf/)){kind='calfpress';position='recline'}
  return {kind,position,variant,animated:kind!=='still',bar:/barbell|ez bar|smith/i.test(eq),db:/dumbbell/i.test(eq),cable:/cable/i.test(eq),band:/resistance band/i.test(eq),machine:/machine/i.test(eq),plate:/weight plates/i.test(eq),kettle:/kettlebell/i.test(eq),single:!!ex.unilateral||is(/single.arm|single.leg|suitcase|concentration|meadows/),alternate:is(/alternating|walking|bird dog|dead bug/),frontSquat:is(/front squat|goblet/),wide:is(/wide.grip/),neutral:is(/neutral|hammer/),primary:ex.primary,name:n}
 }
-function Motion({exercise}){
- const host=useRef(),ctrl=useRef({play:!matchMedia('(prefers-reduced-motion: reduce)').matches,rate:1,yaw:-.72})
+function Motion({exercise,thumbnail=false,onThumbnail}){
+ const host=useRef(),ctrl=useRef({play:!thumbnail&&!matchMedia('(prefers-reduced-motion: reduce)').matches,rate:1,yaw:-.72})
  const [error,E]=useState(false),[loading,L]=useState(true),[,update]=useState(0)
  const c=ctrl.current, spec=motionSpec(exercise)
  useEffect(()=>{
@@ -78,9 +76,9 @@ function Motion({exercise}){
  clean=()=>human.dispose()
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1.18,1.18,1.12,-1.12,.1,20),renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'})
  const dark=document.documentElement.dataset.finish==='oled'
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(600,566,false);renderer.setClearColor(dark?0x131619:0xe8e7eb)
+ renderer.setPixelRatio(thumbnail?1:Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(thumbnail?144:600,thumbnail?144:566,false);renderer.setClearColor(dark?0x131619:0xe8e7eb)
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.16
- renderer.domElement.dataset.repExerciseRenderer='true';host.current.appendChild(renderer.domElement)
+ if(!thumbnail)renderer.domElement.dataset.repExerciseRenderer='true';host.current.appendChild(renderer.domElement)
  scene.add(rig)
  scene.add(new T.HemisphereLight(0xffffff,0x77747a,2.0))
  for(const [x,y,z,intensity] of [[3,5,4,3],[-3,2,1,1.6],[1,3,-4,2.5]]){const l=new T.DirectionalLight(0xffffff,intensity);l.position.set(x,y,z);scene.add(l)}
@@ -103,11 +101,11 @@ function Motion({exercise}){
  function rod(key,a,b,r,mat='metal'){const m=mesh(key,cylinder,mat),v=b.clone().sub(a);m.position.copy(a).lerp(b,.5);m.quaternion.setFromUnitVectors(up,v.clone().normalize());m.scale.set(r,v.length(),r);return m}
  function block(key,p,scale,mat='cloth'){const m=mesh(key,box,mat);m.position.copy(p);m.scale.set(...scale);m.quaternion.identity();return m}
  const off=(p,...d)=>p.clone().add(V(...d)),{sin,cos,PI}=Math
- let t=0,prev=0,frame,drawnYaw=NaN,drawn=false,visible=true
- const io=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(es=>{visible=es[0]?.isIntersecting!==false}):null;io?.observe(host.current)
+ let t=thumbnail?1.45:0,prev=0,frame,drawnYaw=NaN,drawn=false,visible=true
+ const io=!thumbnail&&typeof IntersectionObserver!=='undefined'?new IntersectionObserver(es=>{visible=es[0]?.isIntersecting!==false}):null;io?.observe(host.current)
  function paint(now){
- frame=requestAnimationFrame(paint)
- if(document.hidden||!visible){prev=now;return}
+ if(!thumbnail)frame=requestAnimationFrame(paint)
+ if(!thumbnail&&(document.hidden||!visible)){prev=now;return}
  if((!c.play||!spec.animated)&&drawn&&drawnYaw===c.yaw){prev=now;return}
  if(c.play&&spec.animated)t+=Math.min(50,Math.max(0,now-prev))*.0018*c.rate
  prev=now;drawn=true;drawnYaw=c.yaw;rig.rotation.y=c.yaw
@@ -239,26 +237,44 @@ function Motion({exercise}){
  cam.zoom=(bench||spec.cable||spec.machine)?.83:.90;cam.updateProjectionMatrix()
  
  renderer.render(scene,cam)
+ if(thumbnail)onThumbnail?.(exercise.id,renderer.domElement.toDataURL('image/webp',.82))
  }
  clean=()=>{cancelAnimationFrame(frame);io?.disconnect();human.dispose();geometries.forEach(g=>g.dispose());Object.values(materials).forEach(m=>m.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove()}
  paint(0);L(false)
- }).catch(()=>{clean?.();clean=undefined;if(!disposed){E(true);L(false)}})
+ }).catch(()=>{clean?.();clean=undefined;if(!disposed){E(true);L(false);if(thumbnail)onThumbnail?.(exercise.id,null)}})
  return ()=>{disposed=true;clean?.()}
- },[exercise.id])
+ },[exercise.id,thumbnail])
+ if(thumbnail)return <div ref={host} aria-hidden="true" style={{position:'fixed',left:-10000,top:0,width:144,height:144,pointerEvents:'none'}}/>;
  return error?<p>3D unavailable on this device.</p>:<><div className="rc-form" ref={host} aria-label="Interactive sculpted human exercise model" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);c.x=e.clientX}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)){c.yaw+=(e.clientX-c.x)*.014;c.x=e.clientX}}}/>{loading&&<p role="status">Loading human model…</p>}{!loading&&spec.animated&&<div className="rc-segs"><button onClick={()=>{c.play=!c.play;update(x=>x+1)}}>{c.play?'Pause':'Play'}</button><button onClick={()=>{c.rate=c.rate===1?.5:1;update(x=>x+1)}}>{c.rate}× speed</button></div>}<small>{spec.animated?'Sculpted 3D human · motion and form provisional':'Personal movement · animation unavailable'} · Drag to rotate</small></>
+}
+const thumbnailCache=new Map();
+function ExerciseThumb({exercise,request,src}){
+ const ref=useRef(null),supported=motionSpec(exercise).animated;
+ useEffect(()=>{
+  if(exercise.photo||!supported||thumbnailCache.has(exercise.id))return;
+  const node=ref.current;if(!node)return;
+  if(typeof IntersectionObserver==='undefined'){request(exercise);return}
+  const io=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){request(exercise);io.disconnect()}},{rootMargin:'100px'});io.observe(node);return()=>io.disconnect();
+ },[exercise,request,supported]);
+ const image=exercise.photo||src;
+ return <i ref={ref} data-exercise-thumb={exercise.id} data-thumbnail-ready={image?'true':'false'} aria-hidden="true" style={{backgroundImage:image?'url('+JSON.stringify(image)+')':'none',backgroundSize:'cover',backgroundPosition:'center',backgroundColor:'var(--edge)'}}/>;
 }
 export function LibraryPanel({db,storageKey,history,ids,onCreate,onEdit}){
  const key=storageKey+':bookmarks'
  const [open,O]=useState(false),[query,Q]=useState(''),[filter,F]=useState('All'),[focus,A]=useState(''),[saved,S]=useState(()=>{try{const v=JSON.parse(localStorage.getItem(key));return Array.isArray(v)?v:[]}catch{return []}})
+ const [pending,setPending]=useState([]),[,refreshThumbs]=useState(0);
+ const request=React.useCallback(ex=>{if(!thumbnailCache.has(ex.id))setPending(p=>p.some(x=>x.id===ex.id)?p:[...p,ex])},[]);
+ const receive=React.useCallback((id,image)=>{thumbnailCache.set(id,image);setPending(p=>p.filter(x=>x.id!==id));refreshThumbs(n=>n+1)},[]);
+ const worker=pending[0];
  const list=db.filter(x=>(filter==='All'||(filter==='3D'&&motionSpec(x).animated)||(filter==='Mine'?x.personal:(filter==='Today'?ids:saved).includes(x.id)))&&exerciseSearchText(x).includes(query.trim().toLowerCase()))
  return <section className="glass-panel rc-studio p-4" data-prism-static={open?'list':undefined}><button aria-expanded={open} onClick={()=>O(!open)}><BookOpen size={19}/>Exercise library · {db.length}<ChevronDown size={18}/></button>
  {open&&<><button className="glass-soft rounded-xl p-3 w-full" onClick={onCreate}>+ Create personal exercise</button><input type="search" placeholder="Exercise, muscle or equipment" value={query} onChange={e=>Q(e.target.value)}/><div className="rc-segs rep-library-filters">{['All','Today','3D','Saved','Mine'].map(v=><button key={v} aria-pressed={v===filter} onClick={()=>F(v)}>{v}</button>)}</div>
  {!list.length&&<p>No matching exercises</p>}
  {list.map(x=>{
- const n=Math.max(0,['Chest','Back','Shoulders','Biceps','Triceps','Quads','Hamstrings','Calves'].indexOf(x.primary)),marked=saved.includes(x.id),last=history.find(r=>!String(r.id).startsWith('seed_')&&r.exercises?.some(y=>y.exerciseId===x.id))
- return <div key={x.id}><div className="rc-entry"><button aria-expanded={focus===x.id} onClick={()=>A(focus===x.id?'':x.id)}><i style={{backgroundImage:'url('+(n<4?upper:lower)+')',backgroundPosition:(n%2?100:0)+'% '+(n%4>=2?100:0)+'%'}}/><span>{x.name}{x.personal?' · Personal':''}<small>{x.primary} · {x.tracking&&x.tracking!=='reps'?'Catalog only':x.repRange+' reps'} {motionSpec(x).animated?' · 3D':''}</small></span></button><button data-prism-static="repeated-list-control" aria-label={'Bookmark '+x.name} aria-pressed={marked} onClick={()=>{const v=marked?saved.filter(id=>id!==x.id):saved.concat(x.id);S(v);try{localStorage.setItem(key,JSON.stringify(v))}catch{}}}><Bookmark size={19} fill={marked?'currentColor':'none'}/></button></div>
+ const marked=saved.includes(x.id),last=history.find(r=>!String(r.id).startsWith('seed_')&&r.exercises?.some(y=>y.exerciseId===x.id))
+ return <div key={x.id}><div className="rc-entry"><button aria-expanded={focus===x.id} onClick={()=>A(focus===x.id?'':x.id)}><ExerciseThumb exercise={x} request={request} src={thumbnailCache.get(x.id)}/><span>{x.name}{x.personal?' · Personal':''}<small>{x.primary} · {x.tracking&&x.tracking!=='reps'?'Catalog only':x.repRange+' reps'} {motionSpec(x).animated?' · 3D':''}</small></span></button><button data-prism-static="repeated-list-control" aria-label={'Bookmark '+x.name} aria-pressed={marked} onClick={()=>{const v=marked?saved.filter(id=>id!==x.id):saved.concat(x.id);S(v);try{localStorage.setItem(key,JSON.stringify(v))}catch{}}}><Bookmark size={19} fill={marked?'currentColor':'none'}/></button></div>
  {focus===x.id&&<div className="rc-studio p-2">{x.photo&&<img src={x.photo} alt="Personal exercise reference" className="rounded-xl max-h-48 object-contain"/>}{x.personal&&<button className="glass-soft rounded-xl p-2" onClick={()=>onEdit?.(x)}>Edit personal exercise</button>}<Motion key={x.id} exercise={x}/><p>{x.cue}</p>{x.reviewRequired&&<p className="text-xs">Technique notes and procedural motion require review.</p>}{x.tracking&&x.tracking!=='reps'&&<p className="text-xs">Workout logging unavailable for this exercise until its tracking mode or setup is verified.</p>}<small>{(x.requiredEquipment||[x.equipment]).join(' + ')} · {x.restSec}s rest {last?' · Last '+new Date(last.date).toLocaleDateString():''}</small></div>}</div>
- })}</>}</section>
+ })}{worker&&<Motion key={'thumb:'+worker.id} exercise={worker} thumbnail onThumbnail={receive}/>}</>}</section>
 }
 export function Briefing({state,day,db,totals,navigate}){
  const activity=muscleActivity(state.history,db,Date.now()),targets=[...new Set(day.items.map(i=>db[i.exerciseId]?.primary).filter(Boolean))],protein=Math.max(0,Math.round(state.profile.proteinTarget-totals.protein))
