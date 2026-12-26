@@ -130,7 +130,28 @@ function OptionalBodyGlb({view,scope,group,onSelect,onReady}){
    if(!alive||!host.current)return;
    const scene=new T.Scene(),pivot=new T.Group(),model=new T.Group();
    scene.add(pivot);pivot.add(model);
-   const human=await buildHuman(T,model);
+   // Prefer the approved named-muscle GLB when supplied. The existing
+   // licensed sculpt remains an interim renderer, not the approved target.
+   let human=null,engine='bundled-sculpt';
+   try{
+    const response=await fetch(import.meta.env.BASE_URL+'models/body.glb',{signal:abort.signal});
+    if(response.ok){
+     const bytes=await response.arrayBuffer();
+     if(bytes.byteLength>=20&&new DataView(bytes).getUint32(0,true)===0x46546c67){
+      const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+      const gltf=await new GLTFLoader().parseAsync(bytes,import.meta.env.BASE_URL+'models/');
+      const meshes=[],regions=[],resources=new Set();
+      gltf.scene.traverse(o=>{if(!o.isMesh)return;meshes.push(o);resources.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){resources.add(m);for(const v of Object.values(m))if(v?.isTexture)resources.add(v)}const g=namedMuscleGroup(o);if(g){o.userData.region={group:g};regions.push(o)}});
+      const release=()=>{for(const o of resources)o?.dispose?.();model.remove(gltf.scene)};
+      if(BODY_GROUPS.every(g=>regions.some(o=>o.userData.region.group===g))){
+       for(const o of meshes){const mat=new T.MeshStandardMaterial({color:/short|garment|shoe/i.test(o.name)?0x30343a:0xaeb6be,roughness:.87,metalness:0});resources.add(mat);o.material=mat}
+       model.add(gltf.scene);human={meshes,regions,occluders:meshes,dispose:release};engine='segmented-glb';
+      }else release();
+     }
+    }
+   }catch(e){if(abort.signal.aborted)return}
+   if(!alive)return;
+   if(!human)human=await buildHuman(T,model);
    const cleanupModel=()=>human.dispose();
    dispose=cleanupModel;
    if(!alive||!host.current){cleanupModel();dispose=()=>{};return}
@@ -144,10 +165,10 @@ function OptionalBodyGlb({view,scope,group,onSelect,onReady}){
    const rim=new T.DirectionalLight(0xffffff,1.1);rim.position.set(-3,1,-3);scene.add(rim);
    const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
    const camera=new T.OrthographicCamera(-1,1,1.15,-1.15,.01,30);camera.position.z=6;
-   const canvas=renderer.domElement,element=host.current;canvas.dataset.engine='bundled-sculpt';element.appendChild(canvas);canvas.style.cssText='width:100%;height:100%;display:block;touch-action:pan-y';
+   const canvas=renderer.domElement,element=host.current;canvas.dataset.engine=engine;element.appendChild(canvas);canvas.style.cssText='width:100%;height:100%;display:block;touch-action:pan-y';
    let zoom=1,drag,ro;
    const draw=()=>renderer.render(scene,camera);
-   function paint(){const p=latest.current;for(const r of regions){r.material.color.set(0x91b8ce);r.material.opacity=r.group===p.group?1:0;r.material.emissive.set(0x000000);r.material.emissiveIntensity=0}draw()}
+   function paint(){const p=latest.current;for(const r of regions){const active=r.group===p.group;if(engine==='segmented-glb'){r.material.color.set(active?0x9bc9df:0xaeb6be);r.material.opacity=1}else{r.material.color.set(0x9bc9df);r.material.opacity=active?.82:0}r.material.emissive.set(0x000000);r.material.emissiveIntensity=0}draw()}
    function resize(){const w=element.clientWidth,h=element.clientHeight;if(!w||!h)return;const p=latest.current,span=p.scope==='full'?1.13:.63;const half=Math.max(span,1.0*h/w);camera.left=-half*w/h;camera.right=half*w/h;camera.top=half;camera.bottom=-half;camera.position.y=p.scope==='upper'?.48:p.scope==='lower'?-.48:0;camera.zoom=zoom;camera.updateProjectionMatrix();renderer.setSize(w,h,false);draw()}
    function orient(){pivot.rotation.y=({front:0,side:Math.PI/2,back:Math.PI})[latest.current.view];zoom=1;resize();paint()}
    const down=e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,yaw:pivot.rotation.y}};
@@ -192,7 +213,7 @@ export function BodyMap({view,scope,group,onSelect,onView,onScope}){
  },[view,scope,group,glb]);
 
  return <>
-  <div className="pro-tabs rep-body-scope-tabs" style={{display:'flex',gap:8,justifyContent:'space-between'}}>{[['full','Full body'],['upper','Upper body'],['lower','Lower body']].map(([v,n])=><button type="button" key={v} aria-pressed={scope===v} style={{padding:"10px 12px",borderRadius:999,flex:1,minWidth:0,whiteSpace:"nowrap"}} onClick={()=>onScope(v)}>{n}</button>)}</div>
+  <div className="pro-tabs rep-body-scope-tabs" style={{display:'flex',gap:8,justifyContent:'space-between'}}>{[['full','Full body'],['upper','Upper body'],['lower','Lower body']].map(([v,n])=><button type="button" key={v} aria-pressed={scope===v} style={{padding:"10px clamp(6px,2vw,12px)",borderRadius:999,flex:1,minWidth:0,whiteSpace:"nowrap",boxSizing:"border-box",fontSize:"clamp(11px,3.3vw,14px)"}} onClick={()=>onScope(v)}>{n}</button>)}</div>
   <div ref={viewer} className="rep-body-model" data-viewer={glb?'glb':'svg'}>
    {!glb&&<AnatomySvg view={view} scope={scope} group={group} onSelect={onSelect}/>}
    <OptionalBodyGlb view={view} scope={scope} group={group} onSelect={onSelect} onReady={setGlb}/>
