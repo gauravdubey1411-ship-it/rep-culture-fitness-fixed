@@ -105,8 +105,8 @@ function Motion({exercise}){
  const box=addGeo(new RoundedBoxGeometry(1,1,1,3,.065))
  const floor=new T.Mesh(addGeo(new T.PlaneGeometry(30,30)),new T.MeshStandardMaterial({color:dark?0x202327:0xd5d2d7,roughness:.86}))
  materials.floor=floor.material;floor.rotation.x=-Math.PI/2;floor.position.y=-.016;floor.receiveShadow=true;scene.add(floor)
- function mesh(key,geometry,mat){let m=parts.get(key);if(!m){m=new T.Mesh(geometry,materials[mat]);m.castShadow=true;m.receiveShadow=true;rig.add(m);parts.set(key,m)}m.visible=true;return m}
- function rod(key,a,b,r,mat='metal',geometry=cylinder){const m=mesh(key,geometry,mat),v=b.clone().sub(a);m.position.copy(a).lerp(b,.5);m.quaternion.setFromUnitVectors(up,v.clone().normalize());m.scale.set(r,v.length(),r);return m}
+ function mesh(key,geometry,mat,parent=rig){let m=parts.get(key);if(!m){m=new T.Mesh(geometry,materials[mat]);m.castShadow=true;m.receiveShadow=true;parts.set(key,m)}if(m.parent!==parent)parent.add(m);m.visible=true;return m}
+ function rod(key,a,b,r,mat='metal',geometry=cylinder,parent=rig){const m=mesh(key,geometry,mat,parent),v=b.clone().sub(a);m.position.copy(a).lerp(b,.5);m.quaternion.setFromUnitVectors(up,v.clone().normalize());m.scale.set(r,v.length(),r);return m}
  function block(key,p,scale,mat='cloth'){const m=mesh(key,box,mat);m.position.copy(p);m.scale.set(...scale);m.quaternion.identity();return m}
  const off=(p,...d)=>p.clone().add(V(...d)),{sin,cos,PI}=Math
  let t=0,prev=0,frame,drawnYaw=NaN,drawn=false,visible=true
@@ -209,13 +209,21 @@ function Motion({exercise}){
   if(side===1){const center=ankle.clone().lerp(knee,.16);rod('legcurl-roller',off(center,-.105,0,-.045),off(center,.105,0,-.045),.055,'rubber');rod('legcurl-arm',V(.39,knee.y,knee.z),off(center,.17,0,-.045),.024)}
  }
  hands.push(hand)
- if((spec.db||spec.kettle)&&spec.animated&&!push&&(!spec.single||side===1)){
- const a=off(hand,-.10,0,0),b=off(hand,.10,0,0)
- rod('handle'+key,a,b,.017)
- rod('weighta'+key,off(a,-.048,0,0),off(a,.038,0,0),.078,'rubber',disc)
- rod('weightb'+key,off(b,-.038,0,0),off(b,.048,0,0),.078,'rubber',disc)
- rod('capa'+key,off(a,-.050,0,0),off(a,-.046,0,0),.046,'metal',disc)
- rod('capb'+key,off(b,.046,0,0),off(b,.050,0,0),.046,'metal',disc)
+ if(spec.db&&spec.animated&&!push&&(!spec.single||side===1)){
+ // Model each dumbbell in palm-local coordinates. All components inherit the
+ // hand bone transform rather than sliding in world space during movement.
+ const grip=human.handGrip(side),a=V(-.10,0,0),b=V(.10,0,0)
+ rod('handle'+key,a,b,.017,'metal',cylinder,grip)
+ rod('weighta'+key,off(a,-.048,0,0),off(a,.038,0,0),.078,'rubber',disc,grip)
+ rod('weightb'+key,off(b,-.038,0,0),off(b,.048,0,0),.078,'rubber',disc,grip)
+ rod('capa'+key,off(a,-.050,0,0),off(a,-.046,0,0),.046,'metal',disc,grip)
+ rod('capb'+key,off(b,.046,0,0),off(b,.050,0,0),.046,'metal',disc,grip)
+ }else if(spec.kettle&&spec.animated&&!push&&(!spec.single||side===1)){
+ // Provisional kettlebell representation; geometry and grip need review.
+ const grip=human.handGrip(side)
+ rod('kettle-handle'+key,V(-.055,0,0),V(.055,0,0),.013,'metal',cylinder,grip)
+ for(const d of [-1,1])rod('kettle-upright'+key+d,V(d*.055,0,0),V(d*.04,-.08,0),.013,'metal',cylinder,grip)
+ rod('kettle-body'+key,V(0,-.175,0),V(0,-.075,0),.075,'rubber',disc,grip)
  }
  }
  if(spec.bar&&spec.animated&&!push&&hands.length===2&&!spec.single){
@@ -257,7 +265,7 @@ function Motion({exercise}){
  }).catch(()=>{clean?.();clean=undefined;if(!disposed){E(true);L(false)}})
  return ()=>{disposed=true;clean?.()}
  },[exercise.id])
- return error?<p>3D unavailable on this device.</p>:<><div className="rc-form" ref={host} aria-label="Interactive sculpted human exercise model" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);c.x=e.clientX}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)){c.yaw+=(e.clientX-c.x)*.014;c.x=e.clientX}}}/>{loading&&<p role="status">Loading human model…</p>}{!loading&&spec.animated&&<div className="rc-segs"><button onClick={()=>{c.play=!c.play;update(x=>x+1)}}>{c.play?'Pause':'Play'}</button><button onClick={()=>{c.rate=c.rate===1?.5:1;update(x=>x+1)}}>{c.rate}× speed</button></div>}<small>{spec.animated?'Sculpted 3D human · motion and form provisional':'Personal movement · animation unavailable'} · Drag to rotate</small></>
+ return error?<p>3D unavailable on this device.</p>:<><div className="rc-form" ref={host} aria-label="Interactive sculpted human exercise model" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);c.x=e.clientX}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)){c.yaw+=(e.clientX-c.x)*.014;c.x=e.clientX}}}/>{loading&&<p role="status">Loading human model…</p>}{!loading&&spec.animated&&<div className="rc-segs"><button onClick={()=>{c.play=!c.play;update(x=>x+1)}}>{c.play?'Pause':'Play'}</button><button onClick={()=>{c.rate=c.rate===1?.5:1;update(x=>x+1)}}>{c.rate}× speed</button></div>}<small>{spec.animated?'3D exercise preview · technique not yet verified':'Personal movement · animation unavailable'} · Drag to rotate</small></>
 }
 export function LibraryPanel({db,storageKey,history,ids,onCreate,onEdit}){
  const key=storageKey+':bookmarks'
