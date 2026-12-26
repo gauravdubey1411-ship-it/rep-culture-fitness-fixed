@@ -194,7 +194,7 @@ export function BodyMap({view,scope,group,onSelect,onView,onScope}){
   };
   fit();const obs=typeof ResizeObserver==='undefined'?null:new ResizeObserver(fit);obs?.observe(scroll);obs?.observe(label);if(dock)obs?.observe(dock);window.addEventListener('resize',fit);
   return()=>{cancelAnimationFrame(frame);obs?.disconnect();window.removeEventListener('resize',fit);scroll.style.removeProperty('--rep-body-dock-reserve')};
- },[]);
+ },[view,scope,group,glb]);
 
  return <>
   <div className="pro-tabs" style={{display:'flex',gap:8,justifyContent:'space-between'}}>{[['full','Full body'],['upper','Upper body'],['lower','Lower body']].map(([v,n])=><button type="button" key={v} aria-pressed={scope===v} onClick={()=>onScope(v)}>{n}</button>)}</div>
