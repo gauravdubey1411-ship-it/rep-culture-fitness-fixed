@@ -4,7 +4,8 @@ import hashlib
 
 def verify_media(files):
     hashes={hashlib.sha256(data).hexdigest() for data in files}
-    original=['athletes.png','training-hd.png','fuel-hd.png','studio-upper.png','studio-lower.png','start.wav','rest.wav','pace.wav','finish.wav','artwork/sprint.webp']
+    # The retired studio sheets remain in source control, but exercise cards now render movement-specific previews.
+    original=['athletes.png','training-hd.png','fuel-hd.png','start.wav','rest.wav','pace.wav','finish.wav','artwork/sprint.webp']
     required=original+['walk-hero.png'] if Path('src/walk-hero.png').is_file() else original
     missing=[name for name in required if hashlib.sha256(Path('src',name).read_bytes()).hexdigest() not in hashes]
     assert not missing, 'Required media not bundled: '+', '.join(missing)
