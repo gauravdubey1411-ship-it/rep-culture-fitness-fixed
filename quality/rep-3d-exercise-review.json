@@ -1,0 +1,1784 @@
+{
+  "schemaVersion": 1,
+  "baseline": "Build 282 exercise library",
+  "requiredChecks": [
+    "realistic character and materials",
+    "exercise-specific equipment",
+    "correct grip and contact",
+    "joint alignment and range",
+    "full cycle or hold",
+    "no unintended clipping",
+    "front/side/back runtime render",
+    "real-device playback"
+  ],
+  "exercises": [
+    {
+      "id": "incline_db_press",
+      "name": "Incline Dumbbell Press",
+      "primary": "Chest",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "flat_bb_bench",
+      "name": "Flat Barbell Bench Press",
+      "primary": "Chest",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "flat_db_press",
+      "name": "Flat Dumbbell Press",
+      "primary": "Chest",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "smith_incline_press",
+      "name": "Smith Incline Press",
+      "primary": "Chest",
+      "equipment": "Smith",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "machine_chest_press",
+      "name": "Machine Chest Press",
+      "primary": "Chest",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "cable_fly",
+      "name": "Cable Chest Fly",
+      "primary": "Chest",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "pec_deck",
+      "name": "Pec Deck Fly",
+      "primary": "Chest",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "pushups",
+      "name": "Push-Ups (optional added load)",
+      "primary": "Chest",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "lat_pulldown",
+      "name": "Lat Pulldown",
+      "primary": "Back",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "pullups",
+      "name": "Pull-Ups",
+      "primary": "Back",
+      "equipment": "Pull-up bar",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "seated_cable_row",
+      "name": "Seated Cable Row",
+      "primary": "Back",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "chest_supported_row",
+      "name": "Chest-Supported DB Row",
+      "primary": "Back",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "bb_row",
+      "name": "Barbell Bent-Over Row",
+      "primary": "Back",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "machine_row",
+      "name": "Plate-Loaded High Row",
+      "primary": "Back",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "straight_arm_pulldown",
+      "name": "Straight-Arm Pulldown",
+      "primary": "Back",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "db_shoulder_press",
+      "name": "Seated DB Shoulder Press",
+      "primary": "Shoulders",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "machine_ohp",
+      "name": "Machine Shoulder Press",
+      "primary": "Shoulders",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "smith_ohp",
+      "name": "Smith Overhead Press",
+      "primary": "Shoulders",
+      "equipment": "Smith",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "db_lateral_raise",
+      "name": "Dumbbell Lateral Raise",
+      "primary": "Shoulders",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "cable_lateral_raise",
+      "name": "Cable Lateral Raise",
+      "primary": "Shoulders",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "face_pull",
+      "name": "Rope Face Pull",
+      "primary": "Shoulders",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "rear_delt_fly",
+      "name": "Rear Delt Dumbbell Fly",
+      "primary": "Shoulders",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "db_curl",
+      "name": "Alternating DB Curl",
+      "primary": "Biceps",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "incline_db_curl",
+      "name": "Incline DB Curl",
+      "primary": "Biceps",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "cable_curl",
+      "name": "EZ-Bar Cable Curl",
+      "primary": "Biceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "hammer_curl",
+      "name": "Hammer Curl",
+      "primary": "Biceps",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "bb_curl",
+      "name": "Barbell Curl",
+      "primary": "Biceps",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "tricep_pushdown",
+      "name": "Cable Triceps Pushdown",
+      "primary": "Triceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "overhead_tri_ext",
+      "name": "Overhead Cable Extension",
+      "primary": "Triceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "db_overhead_ext",
+      "name": "DB Overhead Triceps Ext",
+      "primary": "Triceps",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "dips",
+      "name": "Parallel Bar Dips",
+      "primary": "Triceps",
+      "equipment": "Dip bars",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "bb_squat",
+      "name": "Barbell Back Squat",
+      "primary": "Quads",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "leg_press",
+      "name": "45° Leg Press",
+      "primary": "Quads",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "smith_squat",
+      "name": "Smith Squat",
+      "primary": "Quads",
+      "equipment": "Smith",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "bulgarian_split_squat",
+      "name": "DB Bulgarian Split Squat",
+      "primary": "Quads",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "leg_extension",
+      "name": "Leg Extension",
+      "primary": "Quads",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "rdl",
+      "name": "Romanian Deadlift",
+      "primary": "Hamstrings",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "db_rdl",
+      "name": "Dumbbell RDL",
+      "primary": "Hamstrings",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "leg_curl",
+      "name": "Seated / Lying Leg Curl",
+      "primary": "Hamstrings",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "hip_thrust",
+      "name": "Hip Thrust / Glute Bridge",
+      "primary": "Glutes",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "standing_calf_raise",
+      "name": "Standing Calf Raise",
+      "primary": "Calves",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "db_calf_raise",
+      "name": "Single-Leg DB Calf Raise",
+      "primary": "Calves",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "cable_crunch",
+      "name": "Cable Rope Crunch",
+      "primary": "Abs",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "hanging_leg_raise",
+      "name": "Hanging Knee / Leg Raise",
+      "primary": "Abs",
+      "equipment": "Pull-up bar",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "floor_db_press",
+      "name": "Dumbbell Floor Press",
+      "primary": "Chest",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "db_row",
+      "name": "Bent-Over Dumbbell Row",
+      "primary": "Back",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "db_floor_fly",
+      "name": "Dumbbell Floor Fly",
+      "primary": "Chest",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "goblet_squat",
+      "name": "Goblet Squat",
+      "primary": "Quads",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "db_glute_bridge",
+      "name": "Dumbbell Glute Bridge",
+      "primary": "Glutes",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "db_ham_walkout",
+      "name": "Hamstring Bridge Walkout",
+      "primary": "Hamstrings",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "air_squat",
+      "name": "Bodyweight Squat",
+      "primary": "Quads",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "reverse_lunge",
+      "name": "Bodyweight Reverse Lunge",
+      "primary": "Quads",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "glute_bridge_bw",
+      "name": "Floor Glute Bridge",
+      "primary": "Glutes",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "hip_hinge_bw",
+      "name": "Bodyweight Hip Hinge",
+      "primary": "Hamstrings",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "calf_bw",
+      "name": "Bodyweight Calf Raise",
+      "primary": "Calves",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "crunch_bw",
+      "name": "Floor Crunch",
+      "primary": "Abs",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "reverse_crunch",
+      "name": "Reverse Crunch",
+      "primary": "Abs",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "close_pushup",
+      "name": "Close-Grip Push-Up",
+      "primary": "Triceps",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "pike_pushup",
+      "name": "Pike Push-Up",
+      "primary": "Shoulders",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "prone_w",
+      "name": "Prone W Raise",
+      "primary": "Shoulders",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "band_row",
+      "name": "Seated Band Row",
+      "primary": "Back",
+      "equipment": "Resistance bands",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "band_press",
+      "name": "Band Chest Press",
+      "primary": "Chest",
+      "equipment": "Resistance bands",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "band_fly",
+      "name": "Band Fly",
+      "primary": "Chest",
+      "equipment": "Resistance bands",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "band_curl",
+      "name": "Standing Band Curl",
+      "primary": "Biceps",
+      "equipment": "Resistance bands",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "band_tri",
+      "name": "Band Overhead Triceps Extension",
+      "primary": "Triceps",
+      "equipment": "Resistance bands",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "band_raise",
+      "name": "Band Lateral Raise",
+      "primary": "Shoulders",
+      "equipment": "Resistance bands",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "band_squat",
+      "name": "Band Squat",
+      "primary": "Quads",
+      "equipment": "Resistance bands",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "band_hinge",
+      "name": "Band Romanian Deadlift",
+      "primary": "Hamstrings",
+      "equipment": "Resistance bands",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "band_glute",
+      "name": "Band Glute Bridge",
+      "primary": "Glutes",
+      "equipment": "Resistance bands",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "band_calf",
+      "name": "Band Calf Raise",
+      "primary": "Calves",
+      "equipment": "Resistance bands",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "band_abs",
+      "name": "Band Resisted Crunch",
+      "primary": "Abs",
+      "equipment": "Resistance bands",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_001",
+      "name": "Incline barbell bench press",
+      "primary": "Chest",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_002",
+      "name": "Decline barbell bench press",
+      "primary": "Chest",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_003",
+      "name": "Decline dumbbell press",
+      "primary": "Chest",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_004",
+      "name": "Flat dumbbell fly",
+      "primary": "Chest",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_005",
+      "name": "Incline dumbbell fly",
+      "primary": "Chest",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_006",
+      "name": "Decline dumbbell fly",
+      "primary": "Chest",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_007",
+      "name": "Low-to-high cable fly",
+      "primary": "Chest",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_008",
+      "name": "High-to-low cable fly",
+      "primary": "Chest",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_009",
+      "name": "Single-arm standing cable fly",
+      "primary": "Chest",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_010",
+      "name": "Single-arm standing cable chest press",
+      "primary": "Chest",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_011",
+      "name": "Dual-cable standing chest press",
+      "primary": "Chest",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_012",
+      "name": "Chest-biased leaning dip",
+      "primary": "Chest",
+      "equipment": "Dip bars",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_013",
+      "name": "Incline push-up",
+      "primary": "Chest",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_014",
+      "name": "Decline push-up",
+      "primary": "Chest",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_015",
+      "name": "Dumbbell squeeze press",
+      "primary": "Chest",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_016",
+      "name": "Neutral-grip lat pulldown",
+      "primary": "Back",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_017",
+      "name": "Underhand lat pulldown",
+      "primary": "Back",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_018",
+      "name": "Wide-grip lat pulldown",
+      "primary": "Back",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_019",
+      "name": "Single-arm kneeling lat pulldown",
+      "primary": "Back",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_020",
+      "name": "Half-kneeling single-arm cable row",
+      "primary": "Back",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_021",
+      "name": "Single-arm bench-supported dumbbell row",
+      "primary": "Back",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_022",
+      "name": "Wide-grip cable row",
+      "primary": "Back",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_023",
+      "name": "Reverse-grip barbell row",
+      "primary": "Back",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_024",
+      "name": "Pendlay row",
+      "primary": "Back",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_025",
+      "name": "Chest-supported T-bar row",
+      "primary": "Back",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_026",
+      "name": "Landmine T-bar row",
+      "primary": "Back",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_027",
+      "name": "Meadows row",
+      "primary": "Back",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_028",
+      "name": "Dumbbell pullover",
+      "primary": "Back",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_029",
+      "name": "Cable pullover on bench",
+      "primary": "Back",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_030",
+      "name": "Chin-up",
+      "primary": "Back",
+      "equipment": "Pull-up bar",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_031",
+      "name": "Neutral-grip pull-up",
+      "primary": "Back",
+      "equipment": "Pull-up bar",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_032",
+      "name": "Assisted pull-up machine",
+      "primary": "Back",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_033",
+      "name": "Inverted row",
+      "primary": "Back",
+      "equipment": "Pull-up bar",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_034",
+      "name": "Single-arm machine row",
+      "primary": "Back",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_035",
+      "name": "Seal row",
+      "primary": "Back",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_036",
+      "name": "Standing barbell overhead press",
+      "primary": "Shoulders",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_037",
+      "name": "Standing dumbbell overhead press",
+      "primary": "Shoulders",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_038",
+      "name": "Arnold press",
+      "primary": "Shoulders",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_039",
+      "name": "Single-arm landmine press",
+      "primary": "Shoulders",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_040",
+      "name": "Machine lateral raise",
+      "primary": "Shoulders",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_041",
+      "name": "Lean-away cable lateral raise",
+      "primary": "Shoulders",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_042",
+      "name": "Behind-body cable lateral raise",
+      "primary": "Shoulders",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_043",
+      "name": "Seated dumbbell lateral raise",
+      "primary": "Shoulders",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_044",
+      "name": "Side-lying dumbbell lateral raise",
+      "primary": "Shoulders",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_045",
+      "name": "Dumbbell front raise",
+      "primary": "Shoulders",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_046",
+      "name": "Cable front raise",
+      "primary": "Shoulders",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_047",
+      "name": "Reverse pec deck",
+      "primary": "Shoulders",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_048",
+      "name": "Cross-body cable rear-delt fly",
+      "primary": "Shoulders",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_049",
+      "name": "Chest-supported rear-delt raise",
+      "primary": "Shoulders",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_050",
+      "name": "Cable external rotation",
+      "primary": "Shoulders",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_051",
+      "name": "Supine high-pulley straight-bar cable curl",
+      "primary": "Biceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_052",
+      "name": "Bayesian cable curl",
+      "primary": "Biceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_053",
+      "name": "Single-arm low-pulley cable curl",
+      "primary": "Biceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_054",
+      "name": "Dual high-cable curl",
+      "primary": "Biceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_055",
+      "name": "Rope hammer curl",
+      "primary": "Biceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_056",
+      "name": "Cross-body dumbbell hammer curl",
+      "primary": "Biceps",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_057",
+      "name": "Incline hammer curl",
+      "primary": "Biceps",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_058",
+      "name": "Dumbbell preacher curl",
+      "primary": "Biceps",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_059",
+      "name": "EZ-bar preacher curl",
+      "primary": "Biceps",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_060",
+      "name": "Cable preacher curl",
+      "primary": "Biceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_061",
+      "name": "Machine preacher curl",
+      "primary": "Biceps",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_062",
+      "name": "Dumbbell concentration curl",
+      "primary": "Biceps",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_063",
+      "name": "Dumbbell spider curl",
+      "primary": "Biceps",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_064",
+      "name": "EZ-bar spider curl",
+      "primary": "Biceps",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_065",
+      "name": "Standing EZ-bar curl",
+      "primary": "Biceps",
+      "equipment": "EZ bar",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_066",
+      "name": "Barbell drag curl",
+      "primary": "Biceps",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_067",
+      "name": "Dumbbell drag curl",
+      "primary": "Biceps",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_068",
+      "name": "Zottman curl",
+      "primary": "Biceps",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_069",
+      "name": "Reverse EZ-bar curl",
+      "primary": "Biceps",
+      "equipment": "EZ bar",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_070",
+      "name": "Seated high-cable curl",
+      "primary": "Biceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_071",
+      "name": "Rope pushdown",
+      "primary": "Triceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_072",
+      "name": "V-bar pushdown",
+      "primary": "Triceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_073",
+      "name": "Reverse-grip straight-bar pushdown",
+      "primary": "Triceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_074",
+      "name": "Single-arm cable pushdown",
+      "primary": "Triceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_075",
+      "name": "Cross-body cable triceps extension",
+      "primary": "Triceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_076",
+      "name": "Single-arm overhead cable extension",
+      "primary": "Triceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_077",
+      "name": "Lying cable triceps extension",
+      "primary": "Triceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_078",
+      "name": "EZ-bar skull crusher",
+      "primary": "Triceps",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_079",
+      "name": "Dumbbell skull crusher",
+      "primary": "Triceps",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_080",
+      "name": "Incline EZ-bar triceps extension",
+      "primary": "Triceps",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_081",
+      "name": "Close-grip barbell bench press",
+      "primary": "Triceps",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_082",
+      "name": "Dumbbell triceps kickback",
+      "primary": "Triceps",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_083",
+      "name": "Cable triceps kickback",
+      "primary": "Triceps",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_084",
+      "name": "Machine triceps extension",
+      "primary": "Triceps",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_085",
+      "name": "Tate press",
+      "primary": "Triceps",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_086",
+      "name": "Seated dumbbell wrist curl",
+      "primary": "Forearms",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_087",
+      "name": "Reverse dumbbell wrist curl",
+      "primary": "Forearms",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_088",
+      "name": "Behind-back barbell wrist curl",
+      "primary": "Forearms",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_089",
+      "name": "Cable wrist curl",
+      "primary": "Forearms",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_090",
+      "name": "Cable reverse wrist curl",
+      "primary": "Forearms",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_091",
+      "name": "Wrist roller",
+      "primary": "Forearms",
+      "equipment": "Wrist roller",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_092",
+      "name": "Plate pinch hold",
+      "primary": "Forearms",
+      "equipment": "Weight plates",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_093",
+      "name": "Farmer carry",
+      "primary": "Forearms",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_094",
+      "name": "Towel dead hang",
+      "primary": "Forearms",
+      "equipment": "Pull-up bar",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_095",
+      "name": "Dumbbell forearm pronation and supination",
+      "primary": "Forearms",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_096",
+      "name": "Barbell front squat",
+      "primary": "Quads",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_097",
+      "name": "Hack squat machine",
+      "primary": "Quads",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_098",
+      "name": "Pendulum squat",
+      "primary": "Quads",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_099",
+      "name": "Belt squat",
+      "primary": "Quads",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_100",
+      "name": "Safety-bar squat",
+      "primary": "Quads",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_101",
+      "name": "Smith front squat",
+      "primary": "Quads",
+      "equipment": "Smith",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_102",
+      "name": "Cyclist squat",
+      "primary": "Quads",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_103",
+      "name": "Dumbbell walking lunge",
+      "primary": "Quads",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_104",
+      "name": "Dumbbell forward lunge",
+      "primary": "Quads",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_105",
+      "name": "Dumbbell reverse lunge",
+      "primary": "Quads",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_106",
+      "name": "Dumbbell lateral lunge",
+      "primary": "Quads",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_107",
+      "name": "Dumbbell step-up",
+      "primary": "Quads",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_108",
+      "name": "Single-leg leg press",
+      "primary": "Quads",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_109",
+      "name": "Single-leg leg extension",
+      "primary": "Quads",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_110",
+      "name": "Spanish squat",
+      "primary": "Quads",
+      "equipment": "Resistance bands",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_111",
+      "name": "Single-leg dumbbell Romanian deadlift",
+      "primary": "Hamstrings",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_112",
+      "name": "B-stance dumbbell Romanian deadlift",
+      "primary": "Hamstrings",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_113",
+      "name": "Barbell good morning",
+      "primary": "Hamstrings",
+      "equipment": "Barbell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_114",
+      "name": "Nordic hamstring curl",
+      "primary": "Hamstrings",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_115",
+      "name": "Glute-ham raise",
+      "primary": "Hamstrings",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_116",
+      "name": "Slider hamstring curl",
+      "primary": "Hamstrings",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_117",
+      "name": "Stability-ball hamstring curl",
+      "primary": "Hamstrings",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_118",
+      "name": "Single-leg standing machine curl",
+      "primary": "Hamstrings",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_119",
+      "name": "Standing cable leg curl with ankle cuff",
+      "primary": "Hamstrings",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_120",
+      "name": "Kettlebell Romanian deadlift",
+      "primary": "Hamstrings",
+      "equipment": "Kettlebell",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_121",
+      "name": "Smith hip thrust",
+      "primary": "Glutes",
+      "equipment": "Smith",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_122",
+      "name": "Single-leg bodyweight hip thrust",
+      "primary": "Glutes",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_123",
+      "name": "Cable glute kickback",
+      "primary": "Glutes",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_124",
+      "name": "Cable hip abduction",
+      "primary": "Abductors",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_125",
+      "name": "Seated hip abduction machine",
+      "primary": "Abductors",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_126",
+      "name": "Seated hip adduction machine",
+      "primary": "Adductors",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_127",
+      "name": "Cable hip adduction",
+      "primary": "Adductors",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_128",
+      "name": "Lateral band walk",
+      "primary": "Abductors",
+      "equipment": "Resistance bands",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_129",
+      "name": "Banded clamshell",
+      "primary": "Abductors",
+      "equipment": "Resistance bands",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_130",
+      "name": "Cable pull-through",
+      "primary": "Glutes",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_131",
+      "name": "Seated calf raise machine",
+      "primary": "Calves",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_132",
+      "name": "Leg press calf raise",
+      "primary": "Calves",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_133",
+      "name": "Smith machine calf raise",
+      "primary": "Calves",
+      "equipment": "Smith",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_134",
+      "name": "Donkey calf raise",
+      "primary": "Calves",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_135",
+      "name": "Tibialis raise",
+      "primary": "Tibialis",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_136",
+      "name": "Forearm plank",
+      "primary": "Abs",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_137",
+      "name": "Side plank",
+      "primary": "Abs",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_138",
+      "name": "Dead bug",
+      "primary": "Abs",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_139",
+      "name": "Bird dog",
+      "primary": "Abs",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_140",
+      "name": "Ab wheel rollout",
+      "primary": "Abs",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_141",
+      "name": "Stability-ball rollout",
+      "primary": "Abs",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_142",
+      "name": "Pallof press",
+      "primary": "Abs",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_143",
+      "name": "Cable woodchop high-to-low",
+      "primary": "Abs",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_144",
+      "name": "Cable woodchop low-to-high",
+      "primary": "Abs",
+      "equipment": "Cables",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_145",
+      "name": "Dumbbell side bend",
+      "primary": "Abs",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_146",
+      "name": "Suitcase carry",
+      "primary": "Abs",
+      "equipment": "Dumbbells",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_147",
+      "name": "Weighted sit-up",
+      "primary": "Abs",
+      "equipment": "Weight plates",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_148",
+      "name": "Decline bench sit-up",
+      "primary": "Abs",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_149",
+      "name": "Captain's chair knee raise",
+      "primary": "Abs",
+      "equipment": "Machines",
+      "status": "unverified",
+      "passedChecks": []
+    },
+    {
+      "id": "repv_150",
+      "name": "Hollow body hold",
+      "primary": "Abs",
+      "equipment": "Bodyweight",
+      "status": "unverified",
+      "passedChecks": []
+    }
+  ]
+}
