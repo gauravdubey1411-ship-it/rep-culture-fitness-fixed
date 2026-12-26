@@ -195,3 +195,32 @@ html[data-finish] #root#root#root .reference-shell .rep-page-scroll{
   flex-shrink:0;
   min-width:0;
 }
+
+/* Body Lab only: reserve a separate content clearance above the fixed dock.
+   Do not change the finalized header, control pills, or bottom navigation. */
+html[data-finish] #root#root#root .reference-shell[data-page="body"] .rep-page-scroll{
+ height:calc(100dvh - 104px - env(safe-area-inset-bottom,0px))!important;
+ padding-bottom:32px!important;
+ scroll-padding-block-end:32px;
+}
+html[data-finish] #root#root#root .reference-body .rep-body-selected{
+ margin-block-start:16px!important;
+ padding-block-end:8px;
+ scroll-margin-block-end:32px;
+ overflow-wrap:anywhere;
+}
+html[data-finish] #root#root#root .reference-body .rep-body-model-pending{
+ display:grid;
+ align-content:center;
+ justify-items:center;
+ gap:8px;
+ text-align:center;
+ min-height:140px;
+ padding:24px 12px;
+}
+html[data-finish] #root#root#root .reference-body .rep-body-model-pending p{
+ max-width:32ch;
+ margin:0;
+ font-size:12px;
+ line-height:1.5;
+}
