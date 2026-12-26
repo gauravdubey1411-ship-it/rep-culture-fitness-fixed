@@ -76,7 +76,7 @@ export async function buildExerciseHuman(T,parent){
  function aim(name,a,b){const i=lookup[name],bone=bones[i],r=rest[i];const old=r.b.clone().sub(r.a).normalize().applyQuaternion(rotation),next=b.clone().sub(a).normalize()
   bone.position.copy(a);bone.quaternion.setFromUnitVectors(old,next).multiply(rotation)
  }
- function limb(s,hip,knee,ankle,shoulder,elbow,wrist,footFollows=false,gripping=false,handleAxis=V(1,0,0)){
+ function limb(s,hip,knee,ankle,shoulder,elbow,wrist,footFollows=false,gripping=false,handleAxis=V(1,0,0),reverseGrip=false){
   aim('thigh'+s,hip,knee);aim('shin'+s,knee,ankle)
   const foot=bones[lookup['foot'+s]];foot.position.copy(ankle)
   if(footFollows)foot.quaternion.copy(bones[lookup['shin'+s]].quaternion);else foot.quaternion.identity()
@@ -85,6 +85,7 @@ export async function buildExerciseHuman(T,parent){
   const direction=wrist.clone().sub(elbow).normalize(),orient=new T.Quaternion().setFromUnitVectors(axes.forward,direction);
   const actualWidth=axes.width.clone().applyQuaternion(orient),wanted=handleAxis.clone().addScaledVector(direction,-handleAxis.dot(direction));
   if(wanted.lengthSq()>1e-6){wanted.normalize();if(wanted.dot(actualWidth)<0)wanted.negate();const twist=Math.atan2(direction.dot(actualWidth.clone().cross(wanted)),actualWidth.dot(wanted));orient.premultiply(new T.Quaternion().setFromAxisAngle(direction,twist))}
+  if(gripping&&reverseGrip)orient.premultiply(new T.Quaternion().setFromAxisAngle(direction,Math.PI));
   hand.quaternion.copy(orient);
   mesh.morphTargetInfluences[s===-1?0:1]=gripping?1:0;
   const grip=wrist.clone().addScaledVector(direction,.072).addScaledVector(axes.palm.clone().applyQuaternion(orient),.028);
