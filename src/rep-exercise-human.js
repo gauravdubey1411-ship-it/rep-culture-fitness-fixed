@@ -41,7 +41,7 @@ export async function buildExerciseHuman(T,parent){
  }
  geom.setAttribute('position',new T.BufferAttribute(p,3));geom.setAttribute('normal',new T.BufferAttribute(n,3))
  geom.setAttribute('skinIndex',new T.BufferAttribute(si,4));geom.setAttribute('skinWeight',new T.BufferAttribute(sw,4))
- const surfaces=[['body',0xa97d66],['eyes',0x74635a],['shorts',0x1b1c20],['shortsTrim',0x282a30],['trainerUpper',0x25272b],['trainerSole',0x94969a],['trainerTrim',0x3d4045]]
+ const surfaces=[['body',0xb9b9bc],['eyes',0x828288],['shorts',0x1b1c20],['shortsTrim',0x282a30],['trainerUpper',0x25272b],['trainerSole',0x94969a],['trainerTrim',0x3d4045]]
  const all=[],materials=[]
  for(const [name,color] of surfaces){const a=indices[name];if(!a?.length)continue;geom.addGroup(all.length,a.length,materials.length);for(const i of a)all.push(i);materials.push(new T.MeshPhysicalMaterial({color,roughness:name==='body'?.72:name.startsWith('shorts')?.9:.77,metalness:0,clearcoat:name==='body'?.055:0,clearcoatRoughness:.72,side:T.DoubleSide}))}
  geom.setIndex(new T.BufferAttribute(new Uint16Array(all),1))
@@ -59,5 +59,17 @@ export async function buildExerciseHuman(T,parent){
   aim('upper'+s,shoulder,elbow);aim('fore'+s,elbow,wrist)
   const hand=bones[lookup['hand'+s]];hand.position.copy(wrist);hand.quaternion.copy(bones[lookup['fore'+s]].quaternion)
  }
- return {body,limb,dispose(){skeleton.dispose();geom.dispose();materials.forEach(m=>m.dispose());parent.remove(root)}}
+ // Local palm attachment follows the same hand bone as the skinned mesh.
+ // The present hand geometry still lacks independent finger joints.
+ const gripAnchors=new Map()
+ for(const side of [-1,1]){
+  const index=lookup['hand'+side],bone=bones[index],r=rest[index]
+  const palm=r.b.clone().sub(r.a).multiplyScalar(.52)
+  const along=r.b.clone().sub(r.a).normalize()
+  const across=V(1,0,0).addScaledVector(along,-along.x).normalize()
+  const anchor=new T.Group();anchor.name='dumbbell-grip-'+side
+  anchor.position.copy(palm);anchor.quaternion.setFromUnitVectors(V(1,0,0),across)
+  bone.add(anchor);gripAnchors.set(side,anchor)
+ }
+ return {body,limb,handGrip:side=>gripAnchors.get(side),dispose(){skeleton.dispose();geom.dispose();materials.forEach(m=>m.dispose());parent.remove(root)}}
 }
