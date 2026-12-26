@@ -1,5 +1,4 @@
 import React,{useEffect,useLayoutEffect,useId,useRef,useState} from 'react';
-import {muscleColor} from './muscle-activity.js';
 
 // Authored 2D anatomical illustration; each selectable path is a separate muscle region.
 // The halves use mirrored paths, not rectangular overlays or a 3D primitive figure.
@@ -177,23 +176,33 @@ export function BodyMap({view,scope,group,onSelect,onView,onScope}){
  // Keep the entire selection row in the usable viewport on ordinary phones.
  // On exceptionally short screens the scroll container still reserves the dock.
  useLayoutEffect(()=>{
-  const node=viewer.current,scroll=node?.closest('.rep-page-scroll'),dock=document.querySelector('.rep-prism-dock');if(!node||!scroll)return;
-  const fit=()=>{const h=scroll.clientHeight,scrollTop=scroll.getBoundingClientRect().top,dockTop=dock?.getBoundingClientRect().top??scrollTop+h;
-   const safe=Math.max(0,scrollTop+h-dockTop+12);scroll.style.setProperty('--rep-body-dock-overlap',safe+'px');
-   // Use positions in content coordinates, not current scroll position.
-   const top=node.getBoundingClientRect().top-scrollTop+scroll.scrollTop;
-   const available=h-safe-top-112;node.style.setProperty('--rep-body-map-height',Math.max(156,Math.min(430,available))+'px');
+  const node=viewer.current,scroll=node?.closest('.rep-page-scroll'),dock=document.querySelector('.rep-prism-dock'),label=node?.closest('.reference-body')?.querySelector('.rep-body-selected');
+  if(!node||!scroll||!label)return;
+  let frame=0,initial=true;
+  const fit=()=>{
+   const dockRect=dock?.getBoundingClientRect(),reserve=dockRect?.height>0?Math.max(104,Math.ceil(window.innerHeight-dockRect.top+12)):104;
+   scroll.style.setProperty('--rep-body-dock-reserve',reserve+'px');
+   const scrollRect=scroll.getBoundingClientRect(),mapRect=node.getBoundingClientRect(),labelRect=label.getBoundingClientRect();
+   const top=mapRect.top-scrollRect.top+scroll.scrollTop,tail=labelRect.bottom-mapRect.bottom;
+   const available=Math.floor(scroll.clientHeight-top-tail-12),height=Math.max(142,Math.min(430,available));
+   node.style.setProperty('--rep-body-map-height',height+'px');
+   if(initial){initial=false;frame=requestAnimationFrame(()=>{
+    const bottom=Math.min(scroll.getBoundingClientRect().bottom,(dock?.getBoundingClientRect().top??Infinity)-12);
+    const overflow=label.getBoundingClientRect().bottom-bottom+12;
+    if(overflow>0&&scroll.scrollTop<2)scroll.scrollTop+=overflow;
+   })}
   };
-  fit();const obs=new ResizeObserver(fit);obs.observe(scroll);if(dock)obs.observe(dock);window.addEventListener('resize',fit);
-  return()=>{obs.disconnect();window.removeEventListener('resize',fit);scroll.style.removeProperty('--rep-body-dock-overlap')};
+  fit();const obs=typeof ResizeObserver==='undefined'?null:new ResizeObserver(fit);obs?.observe(scroll);obs?.observe(label);if(dock)obs?.observe(dock);window.addEventListener('resize',fit);
+  return()=>{cancelAnimationFrame(frame);obs?.disconnect();window.removeEventListener('resize',fit);scroll.style.removeProperty('--rep-body-dock-reserve')};
  },[]);
+
  return <>
   <div className="pro-tabs" style={{display:'flex',gap:8,justifyContent:'space-between'}}>{[['full','Full body'],['upper','Upper body'],['lower','Lower body']].map(([v,n])=><button type="button" key={v} aria-pressed={scope===v} onClick={()=>onScope(v)}>{n}</button>)}</div>
   <div ref={viewer} className="rep-body-model" data-viewer={glb?'glb':'svg'}>
    {!glb&&<AnatomySvg view={view} scope={scope} group={group} onSelect={onSelect}/>}
    <OptionalBodyGlb view={view} scope={scope} group={group} onSelect={onSelect} onReady={setGlb}/>
   </div>
-  <small className="block text-center mb-3">{glb?'Drag to rotate · Tap a muscle':'Tap a muscle · Anatomical illustration'}</small>
+  <small className="block text-center mb-3">{glb?'Drag to rotate · Tap a muscle':BODY_VIEW_GROUPS[view].includes(group)?'Tap a muscle · Anatomical illustration':group+' is not visible from this view · Change view'}</small>
   <div className="prism-line">{['front','side','back'].map(v=><button type="button" key={v} className="glass-soft" style={{minHeight:44}} aria-pressed={view===v} onClick={()=>onView(v)}>{v}</button>)}</div>
  </>;
 }
