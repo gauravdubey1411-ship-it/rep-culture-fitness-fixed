@@ -119,40 +119,35 @@ export function namedMuscleGroup(mesh){
  const name=String(mesh?.name||'').toLowerCase().replace(/[. -]+/g,'_').replace(/^(left|right|l|r)_/,'').replace(/_(left|right|l|r|\d+)$/,'');
  return groupByName[name]||null;
 }
-// The SVG is always available, even while the optional asset is being checked.
-// Only a self-contained GLB with all ten named muscle groups is accepted.
+// Load the packaged sculpted surface first; retain the SVG only for WebGL failure.
 function OptionalBodyGlb({view,scope,group,onSelect,onReady}){
  const host=useRef(null),api=useRef(null),latest=useRef({view,scope,group,onSelect,onReady});
  latest.current={view,scope,group,onSelect,onReady};
  useEffect(()=>{
   let alive=true,dispose=()=>{};const abort=new AbortController();
   async function start(){
-   const response=await fetch(import.meta.env.BASE_URL+'models/body.glb',{signal:abort.signal});
-   if(!response.ok)return;
-   const bytes=await response.arrayBuffer();
-   if(bytes.byteLength<20||new DataView(bytes).getUint32(0,true)!==0x46546c67||!alive)return;
-   const [T,{GLTFLoader}]=await Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js')]);
-   if(!alive)return;
-   const gltf=await new GLTFLoader().parseAsync(bytes,import.meta.env.BASE_URL+'models/');
-   const model=gltf.scene,regions=[],allMeshes=[],resources=new Set();
-   model.traverse(o=>{if(!o.isMesh)return;allMeshes.push(o);resources.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){resources.add(m);for(const v of Object.values(m))if(v?.isTexture)resources.add(v)}const g=namedMuscleGroup(o);if(g)regions.push({mesh:o,group:g})});
-   const cleanupModel=()=>{for(const x of resources)x?.dispose?.()};
+   const [T,{buildHuman}]=await Promise.all([import('three'),import('./rep-human-mesh.js')]);
+   if(!alive||!host.current)return;
+   const scene=new T.Scene(),pivot=new T.Group(),model=new T.Group();
+   scene.add(pivot);pivot.add(model);
+   const human=await buildHuman(T,model);
+   const cleanupModel=()=>human.dispose();
    dispose=cleanupModel;
-   if(!alive||!host.current||BODY_GROUPS.some(g=>!regions.some(r=>r.group===g))){dispose();dispose=()=>{};return}
-   const scene=new T.Scene(),pivot=new T.Group();scene.add(pivot);pivot.add(model);
+   if(!alive||!host.current){cleanupModel();dispose=()=>{};return}
+   const allMeshes=human.meshes,regions=human.regions.map(mesh=>({mesh,group:mesh.userData.region.group,material:mesh.material}));
+   if(BODY_GROUPS.some(g=>!regions.some(r=>r.group===g)))throw Error('Missing muscle group');
    const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
-   if(!(size.y>0&&Number.isFinite(size.y))){dispose();dispose=()=>{};return}
+   if(!(size.y>0&&Number.isFinite(size.y)))throw Error('Invalid human bounds');
    model.position.sub(center);pivot.scale.setScalar(2/size.y);
-   scene.add(new T.HemisphereLight(0xffffff,0x9ca3af,2));
-   const light=new T.DirectionalLight(0xffffff,2);light.position.set(3,4,5);scene.add(light);
-   const rim=new T.DirectionalLight(0xffffff,.8);rim.position.set(-3,1,-3);scene.add(rim);
-   for(const o of allMeshes){const g=regions.find(r=>r.mesh===o),cloth=/short|garment|shoe/i.test(o.name);const mat=new T.MeshStandardMaterial({color:cloth?0x30343a:0xc5cbd2,roughness:.88,metalness:0});resources.add(mat);o.material=mat;if(g)g.material=mat}
+   scene.add(new T.HemisphereLight(0xffffff,0x7c828e,1.6));
+   const light=new T.DirectionalLight(0xffffff,2.4);light.position.set(3,4,5);scene.add(light);
+   const rim=new T.DirectionalLight(0xffffff,1.1);rim.position.set(-3,1,-3);scene.add(rim);
    const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
    const camera=new T.OrthographicCamera(-1,1,1.15,-1.15,.01,30);camera.position.z=6;
-   const canvas=renderer.domElement,element=host.current;element.appendChild(canvas);canvas.style.cssText='width:100%;height:100%;display:block;touch-action:pan-y';
+   const canvas=renderer.domElement,element=host.current;canvas.dataset.engine='bundled-sculpt';element.appendChild(canvas);canvas.style.cssText='width:100%;height:100%;display:block;touch-action:pan-y';
    let zoom=1,drag,ro;
    const draw=()=>renderer.render(scene,camera);
-   function paint(){const p=latest.current;for(const r of regions){r.material.color.set(r.group===p.group?0xb9e2f5:0xc5cbd2);r.material.emissive.set(r.group===p.group?0x608ba4:0x000000);r.material.emissiveIntensity=r.group===p.group?.12:0}draw()}
+   function paint(){const p=latest.current;for(const r of regions){r.material.color.set(0x91b8ce);r.material.opacity=r.group===p.group?1:0;r.material.emissive.set(0x000000);r.material.emissiveIntensity=0}draw()}
    function resize(){const w=element.clientWidth,h=element.clientHeight;if(!w||!h)return;const p=latest.current,span=p.scope==='full'?1.13:.63;const half=Math.max(span,1.0*h/w);camera.left=-half*w/h;camera.right=half*w/h;camera.top=half;camera.bottom=-half;camera.position.y=p.scope==='upper'?.48:p.scope==='lower'?-.48:0;camera.zoom=zoom;camera.updateProjectionMatrix();renderer.setSize(w,h,false);draw()}
    function orient(){pivot.rotation.y=({front:0,side:Math.PI/2,back:Math.PI})[latest.current.view];zoom=1;resize();paint()}
    const down=e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,yaw:pivot.rotation.y}};
@@ -197,7 +192,7 @@ export function BodyMap({view,scope,group,onSelect,onView,onScope}){
  },[view,scope,group,glb]);
 
  return <>
-  <div className="pro-tabs" style={{display:'flex',gap:8,justifyContent:'space-between'}}>{[['full','Full body'],['upper','Upper body'],['lower','Lower body']].map(([v,n])=><button type="button" key={v} aria-pressed={scope===v} onClick={()=>onScope(v)}>{n}</button>)}</div>
+  <div className="pro-tabs rep-body-scope-tabs" style={{display:'flex',gap:8,justifyContent:'space-between'}}>{[['full','Full body'],['upper','Upper body'],['lower','Lower body']].map(([v,n])=><button type="button" key={v} aria-pressed={scope===v} style={{padding:"10px 12px",borderRadius:999,flex:1,minWidth:0,whiteSpace:"nowrap"}} onClick={()=>onScope(v)}>{n}</button>)}</div>
   <div ref={viewer} className="rep-body-model" data-viewer={glb?'glb':'svg'}>
    {!glb&&<AnatomySvg view={view} scope={scope} group={group} onSelect={onSelect}/>}
    <OptionalBodyGlb view={view} scope={scope} group={group} onSelect={onSelect} onReady={setGlb}/>
