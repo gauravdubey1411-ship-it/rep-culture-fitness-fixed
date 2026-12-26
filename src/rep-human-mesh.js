@@ -34,13 +34,13 @@ export async function buildHuman(T,group){
   if(!attrs.has(offset))attrs.set(offset,positionFor(offset));
   const geo=new T.BufferGeometry();geo.setAttribute('position',attrs.get(offset));geo.setAttribute('normal',norm);geo.setIndex(new T.BufferAttribute(list,1));
   geo.computeBoundingSphere();
-  const mat=new T.MeshPhysicalMaterial({color,side:T.DoubleSide,roughness:region?.group==='Glutes'?.72:.46,metalness:.07,clearcoat:.18,clearcoatRoughness:.5,transparent:!!region,opacity:region?0:1,depthWrite:!region});
+  const mat=new T.MeshPhysicalMaterial({color,side:T.DoubleSide,roughness:region?.group==='Glutes'?.85:.72,metalness:0,clearcoat:.055,clearcoatRoughness:.72,transparent:!!region,opacity:region?0:1,depthWrite:!region});
   const mesh=new T.Mesh(geo,mat);mesh.renderOrder=region?2:0;
   if(region){mesh.name=region.group;mesh.userData.region=region;regions.push(mesh)}else occluders.push(mesh);
   meshes.push(mesh);group.add(mesh);
  }
  // No shirt. Shorts and shoes are the original authored fitted garment surfaces.
- part(indices.body,0x777b83,0);part(indices.eyes,0x686c73,.001);
+ part(indices.body,0xa97d66,0);part(indices.eyes,0x74635a,.001);
  part(indices.shorts,0x15171c,.006);part(indices.shortsTrim,0x23252b,.008);
  part(indices.trainerSole,0x25272d,.001);part(indices.trainerUpper,0x32353a,.002);part(indices.trainerTrim,0x3b3e44,.003);
  for(const k of data.groupOrder){
