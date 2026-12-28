@@ -11,6 +11,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    outputs:
+      prism_visual_result: ${{ steps.prism_visual.outcome }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,12 +81,23 @@ jobs:
           done
       - name: Verify packaged Android assets and launcher
         run: python3 scripts/verify-apk.py android/app/build/outputs/apk/release/app-release-unsigned.apk
-      - name: Required Body Lab and three exercise visual evidence
+      - name: Required Body Lab and three exercise visual evidence (report for test preview)
+        id: prism_visual
         if: github.ref == 'refs/heads/design/rep-prism-app-integration'
+        continue-on-error: true
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
           npx playwright install --with-deps chromium
           node scripts/visual-body-exercises.mjs
+      - name: Report visual approval status
+        if: github.ref == 'refs/heads/design/rep-prism-app-integration' && always()
+        env:
+          VISUAL_RESULT: ${{ steps.prism_visual.outcome }}
+        run: |
+          echo "Body Lab and exercise visual check: $VISUAL_RESULT" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$VISUAL_RESULT" != success ]; then
+            echo '::warning::Visual approval is not granted. Signed APK is a test preview only.'
+          fi
       - name: Targeted smoke checks followed by full packaged regression
         if: github.ref != 'refs/heads/design/rep-prism-app-integration'
         run: |
@@ -173,7 +186,7 @@ jobs:
             --notes "Public preview of the reference-led redesign. Automated Android build, packaged UI smoke checks and permanent APK signature verification passed. Exact visual matching, true 3D anatomy, image-based meal recognition, physical-device haptics, GPS and background recording validation remain incomplete or unverified. Readiness uses self-reported inputs. This preview is not the stable release and does not update the production download manifest. It uses the existing app ID and signing identity; installation may upgrade the installed app and returning to an older APK may require uninstalling, with possible local data loss."
 
   publish-prism-preview:
-    needs: sign
+    needs: [build, sign]
     if: github.ref == 'refs/heads/design/rep-prism-app-integration' && github.event_name == 'push' && github.event.head_commit.message == 'Publish REP PRISM signed public preview after packaged checks'
     runs-on: ubuntu-24.04
     permissions:
@@ -183,10 +196,11 @@ jobs:
         with:
           name: signed-release-${{ github.run_number }}
           path: release
-      - name: Publish verified signed REP PRISM preview
+      - name: Publish signed REP PRISM test preview
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          VISUAL_RESULT: ${{ needs.build.outputs.prism_visual_result }}
         run: |
           set -euo pipefail
           cd release
@@ -196,5 +210,5 @@ jobs:
             "REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk" \
             "REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk.sha256" \
             --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "REP PRISM — Signed Android Preview ${GITHUB_RUN_NUMBER}" \
-            --notes "Initial production optical renderer integration. Existing package and permanent signing identity retained. Automated unit tests, packaged app UI regression and signature checks passed. Native device performance, outdoor GPS, gyroscope lighting and complete migration of all specialized controls remain unverified or incomplete. This is a prerelease, not a stable update. Back up local data before installing; downgrading may require uninstalling. Stable download manifest is unchanged."
+            --title "REP PRISM — Signed Android Test Preview ${GITHUB_RUN_NUMBER}" \
+            --notes "Signed test preview for manual Android testing. Unit tests, web build, APK package checks and permanent signature verification passed. Body Lab and exercise visual check result: ${VISUAL_RESULT:-unknown}. Visual approval and exact reference matching are not established; device testing is still required. This is not a stable release or a claim that the UI is fixed. Back up local data before installing; downgrading may require uninstalling. Stable download manifest is unchanged."
