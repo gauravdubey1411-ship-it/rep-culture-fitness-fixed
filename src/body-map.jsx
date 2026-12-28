@@ -213,7 +213,7 @@ export function BodyMap({view,scope,group,onSelect,onView,onScope}){
  },[view,scope,group,glb]);
 
  return <>
-  <div className="pro-tabs rep-body-scope-tabs" style={{display:'flex',gap:8,justifyContent:'space-between'}}>{[['full','Full body'],['upper','Upper body'],['lower','Lower body']].map(([v,n])=><button type="button" key={v} aria-pressed={scope===v} style={{padding:"10px clamp(6px,2vw,12px)",borderRadius:999,flex:1,minWidth:0,whiteSpace:"nowrap",boxSizing:"border-box",fontSize:"clamp(11px,3.3vw,14px)"}} onClick={()=>onScope(v)}>{n}</button>)}</div>
+  <div className="pro-tabs rep-body-scope-tabs" style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:4,width:'100%',minWidth:0,boxSizing:'border-box'}}>{[['full','Full body'],['upper','Upper body'],['lower','Lower body']].map(([v,n])=><button type="button" key={v} aria-pressed={scope===v} style={{padding:"10px 8px",borderRadius:999,width:'100%',minWidth:0,minHeight:44,whiteSpace:"normal",overflowWrap:"normal",boxSizing:"border-box",fontSize:"clamp(11px,3vw,12px)",lineHeight:1.2,textAlign:'center'}} onClick={()=>onScope(v)}>{n}</button>)}</div>
   <div ref={viewer} className="rep-body-model" data-viewer={glb?'glb':'svg'}>
    {!glb&&<AnatomySvg view={view} scope={scope} group={group} onSelect={onSelect}/>}
    <OptionalBodyGlb view={view} scope={scope} group={group} onSelect={onSelect} onReady={setGlb}/>
