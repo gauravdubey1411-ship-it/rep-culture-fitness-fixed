@@ -2,17 +2,17 @@ import React,{useEffect,useRef,useState} from 'react';
 import {scrollRepPage} from './rep-scroll.js';
 import {GlassTabBar} from '@/components/liquid-glass/glass-tab-bar';
 import {prismOptics} from './prism-optics';
-// REP PRISM navigation glyphs: one optical grid, consistent rounded line weight,
-// no color fills or filters. The upstream glass tab bar owns all motion.
+// REP PRISM — CEO-approved option 10: Luxury Minimal.
+// Exact approved silhouettes, rounded 1.55 stroke, adaptive monochrome.
 function RepNavIcon({name}){
  const glyphs={
-  home:<><path d="M3.5 10.5 10.7 4.3a2 2 0 0 1 2.6 0l7.2 6.2v8a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2z"/><path d="M9 20.5v-6.2a1.3 1.3 0 0 1 1.3-1.3h3.4a1.3 1.3 0 0 1 1.3 1.3v6.2"/></>,
-  workout:<><rect x="4.5" y="5" width="3.5" height="14" rx="1.5"/><rect x="16" y="5" width="3.5" height="14" rx="1.5"/><path d="M8 12h8M2 9.5v5M22 9.5v5"/></>,
-  run:<><circle cx="15.5" cy="4.5" r="2"/><path d="m5 10 4-2.5 4.2 1.7 3.3 3.3 4-1.5M13 9.2l-3 5.1 5 3v4M10 14.3l-3.3 5.2H2.8"/></>,
-  fuel:<><path d="M3 12h18c-.5 5-3.8 8-9 8s-8.5-3-9-8ZM7 21h10M12 12V8"/><path d="M12 8C12 4.5 15 2.5 19 3c0 3.7-2.5 6-7 5ZM12 9C8 9 5.5 7 5 4c3.5-.5 6.4 1 7 5Z"/></>,
-  progress:<><path d="M3.5 20.5h17M6 17v-3M12 17V9.5M18 17v-4"/><path d="m4 10 6-5 4 2.5 6-5M16.5 2.5H20V6"/></>
- };
- return <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{glyphs[name]}</svg>;
+  "home": "M3 11 12 3l9 8v9H3Z M9 20v-7h6v7",
+  "workout": "M5 5h3v14H5Z M16 5h3v14h-3Z M8 12h8 M2 9v6 M22 9v6",
+  "run": "M3 8l5 3 5-7 3 9 6 3v5H3Z M3 17h19 M10 9l5 3",
+  "fuel": "M3 12h18a9 9 0 0 1-18 0Z M8 22h8 M12 12V6Q12 2 18 2q0 6-6 6",
+  "progress": "M4 20h16 M5 16l5-7 5 3 5-9"
+};
+ return <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={glyphs[name]}/></svg>;
 }
 const items=[{value:'home',label:'Home',icon:<RepNavIcon name="home"/>},{value:'workout',label:'Train',icon:<RepNavIcon name="workout"/>},{value:'run',label:'Run',icon:<RepNavIcon name="run"/>},{value:'fuel',label:'Fuel',icon:<RepNavIcon name="fuel"/>},{value:'progress',label:'Progress',icon:<RepNavIcon name="progress"/>}];
 const center=r=>r.left+r.width/2;
