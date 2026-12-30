@@ -249,11 +249,11 @@ html[data-finish] #root#root#root .reference-body .rep-body-model[data-viewer="s
  --rep-independent-gap:var(--rep-space-2);--rep-control-gap:var(--rep-space-1);
 }
 html[data-finish=pearl]{--rep-ambient-a:#ffffff;--rep-ambient-b:#cdd3e133;--rep-depth-edge:#ffffffa0;--rep-depth-shadow:#252a3412}
-html[data-finish=oled]{--rep-ambient-a:#b9c6e012;--rep-ambient-b:#7586a30c;--rep-depth-edge:#e6edff26;--rep-depth-shadow:#0005}
+html[data-finish=oled]{--rep-ambient-a:transparent;--rep-ambient-b:transparent;--rep-depth-edge:#e6edff26;--rep-depth-shadow:#0005}
 
 /* Background illumination is static; do not add a filter, overlay or canvas.
    Keep the OLED base black outside the gentle localized light. */
-html[data-finish] #root#root#root .reference-shell:has(.rep-page-scroll):not([data-page=run]){
+html[data-finish=pearl] #root#root#root .reference-shell:has(.rep-page-scroll):not([data-page=run]){
  background-image:radial-gradient(ellipse 85% 38% at 20% 0%,var(--rep-ambient-a),transparent 78%),radial-gradient(ellipse 65% 42% at 100% 40%,var(--rep-ambient-b),transparent 80%)!important;
 }
 html[data-finish] #root#root#root .reference-shell .rep-page-scroll{
@@ -293,4 +293,80 @@ html[data-finish] #root#root#root .reference-shell :is(.glass-panel,.glass-panel
  border-color:var(--rep-edge)!important;
  box-shadow:inset 0 1px 0 var(--rep-depth-edge),0 8px 24px var(--rep-depth-shadow)!important;
  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+
+/* OLED means true black, not Obsidian. Keep all unoccupied canvas pixels
+   black; light belongs to the material edges or photographic content only. */
+html[data-finish=oled]{
+ --rep-base:#000000;--paper:#000000;--bg-base:#000000;
+ --bg-orb-1:transparent;--bg-orb-2:transparent;--bg-orb-3:transparent;
+ --rep-drawer-surface:#000000;--rep-material:rgba(255,255,255,.045);
+ color-scheme:dark;
+ background:#000000!important;
+}
+html[data-finish=oled] body,
+html[data-finish=oled] #root#root#root,
+html[data-finish=oled] #root#root#root :is(.rc-shell,.precision-onboarding,.precision-splash,.rep-auth-shell,.rep-run-page,.pearl-progress,.precision-workout,.reference-fuel,.prism-body),
+html[data-finish=oled] #root#root#root .reference-shell:has(.rep-page-scroll){
+ background:#000000!important;
+}
+html[data-finish=oled] #root#root#root .reference-shell .rep-page-scroll{
+ background:transparent!important;
+}
+html[data-finish=oled] #root#root#root .reference-shell::before{
+ background:none!important;
+}
+html[data-finish=oled] #root#root#root .reference-shell :is(.precision-stream,.rep-spectral-field,.cinematic-spotlight){
+ display:none!important;
+}
+
+/* Extend the shared spacing and type roles to training, progress, fuel,
+   Body Lab, settings and sheets. Map controls, exercise tables, optical
+   tab internals, and anatomy geometry retain their calibrated dimensions. */
+html[data-finish] #root#root#root .reference-shell .rep-page-scroll>main:is(.space-y-4,.space-y-3\.5)>:not([hidden])~:not([hidden]){
+ margin-block-start:var(--rep-space-2);
+}
+html[data-finish] #root#root#root .reference-shell :is(.reference-fuel,.reference-body,.precision-workout,.pearl-progress) :is(h3.text-sm,h3.text-base,h3.text-lg,h3.font-semibold){
+ font-size:var(--rep-type-heading)!important;line-height:1.25;overflow-wrap:anywhere;
+}
+html[data-finish] #root#root#root .reference-shell .rep-page-scroll>main>section>h3,
+html[data-finish] #root#root#root .reference-shell .rep-page-scroll>main>section>div>h3:not(.precision-exercise h3){
+ font-size:var(--rep-type-heading)!important;line-height:1.25;font-weight:650;overflow-wrap:anywhere;
+}
+html[data-finish] #root#root#root .reference-shell .precision-workout h2.text-xl{
+ font-size:var(--rep-type-display)!important;line-height:1.125;overflow-wrap:anywhere;
+}
+html[data-finish] #root#root#root .reference-shell :is(.reference-fuel,.reference-body)>header h2,
+html[data-finish] #root#root#root .reference-shell .reference-fuel>h2{
+ font-size:var(--rep-type-display)!important;line-height:1.125;overflow-wrap:anywhere;
+}
+html[data-finish] #root#root#root .reference-shell .reference-fuel :is(.reference-pearl,.reference-fuel-summary)>h3,
+html[data-finish] #root#root#root .reference-shell .run-sheet>h3,
+html[data-finish] #root#root#root .reference-shell .reference-body>section>h3{
+ font-size:var(--rep-type-heading)!important;line-height:1.25;overflow-wrap:anywhere;
+}
+html[data-finish] #root#root#root .reference-shell .rep-page-scroll>main :is(.prism-kicker,.precision-kicker){
+ font-size:var(--rep-type-label)!important;line-height:1.333;
+}
+html[data-finish] #root#root#root .reference-shell :is(.rep-split-actions,.rep-measurement-form)>button,
+html[data-finish] #root#root#root .reference-shell .rep-page-scroll>main>section>.btn-accent,
+html[data-finish] #root#root#root .reference-shell .rep-page-scroll>main>.btn-accent{
+ min-height:var(--rep-space-6);height:auto;padding-block:var(--rep-space-1);
+ font-size:var(--rep-type-body)!important;line-height:1.5;white-space:normal;overflow-wrap:anywhere;
+}
+html[data-finish] #root#root#root .reference-shell .rep-page-scroll>main>section.glass-panel:not(.cinematic-mission):is(.p-3,.p-4,.p-5):not([data-glass-host]){
+ padding:var(--rep-space-2);
+}
+html[data-finish] #root#root#root .reference-shell .rep-measurement-form{
+ gap:var(--rep-space-1);margin-top:var(--rep-space-2);
+}
+html[data-finish] #root#root#root .reference-shell .rep-measurement-form>button{margin:var(--rep-space-1) 0 0}
+html[data-finish] #root#root#root .reference-shell .rep-run-choice-stack{
+ gap:var(--rep-space-2);margin-bottom:var(--rep-space-2);
+}
+
+/* Ambient lighting for OLED is confined to static glass fallback edges.
+   Never paint a backdrop over a ready optical canvas or any dock lens. */
+html[data-finish=oled] #root#root#root .reference-shell :is(.glass-panel,.glass-panel-strong)[data-rep-prism]:not([data-glass-ready]):not(.cinematic-mission):not(.prism-menu):not(.prism-header){
+ box-shadow:inset 0 1px 0 #e6edff30,inset 0 -1px 0 #ffffff0a,0 8px 24px #0008!important;
 }
