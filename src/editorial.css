@@ -108,10 +108,14 @@
  /* Full-height scrolling uses the safe-area end padding in prism-production.
     Keep the fixed navigation host transparent around the glass capsule. */
  .reference-shell .rep-prism-dock .rep-expanding-nav {
-   background:var(--rc-glass)!important;
+   background:color-mix(in srgb,var(--rc-glass) 62%,transparent)!important;
    border-radius:999px!important;
-   backdrop-filter:blur(18px)!important;
-   -webkit-backdrop-filter:blur(18px)!important;
+   backdrop-filter:blur(10px)!important;
+   -webkit-backdrop-filter:blur(10px)!important;
+ }
+ /* The kit supplies a second fill. Keep just one translucent layer. */
+ .reference-shell .rep-prism-dock .rep-expanding-nav [role=tablist] {
+   background:transparent!important;
  }
  .reference-shell .rep-prism-dock [role=tab]:not([aria-selected=true]),
  .reference-shell .report-grid :is(b,small),.reference-shell .rc-entry button {
