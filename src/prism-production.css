@@ -237,3 +237,60 @@ html[data-finish] #root#root#root .reference-body .rep-body-model[data-viewer="s
  visibility:hidden;
  pointer-events:none;
 }
+
+
+/* PRISM five-principle foundation — optically rendered surfaces, navigation
+   geometry, safe-area math, imagery and tracking logic remain authoritative.
+   Compact anatomical/chart/segmented controls are documented exceptions. */
+:root{
+ --rep-space-1:8px;--rep-space-2:16px;--rep-space-3:24px;
+ --rep-space-4:32px;--rep-space-5:40px;--rep-space-6:48px;--rep-space-8:64px;
+ --rep-type-label:.75rem;--rep-type-body:1rem;--rep-type-heading:1.5rem;--rep-type-display:2rem;
+ --rep-independent-gap:var(--rep-space-2);--rep-control-gap:var(--rep-space-1);
+}
+html[data-finish=pearl]{--rep-ambient-a:#ffffff;--rep-ambient-b:#cdd3e133;--rep-depth-edge:#ffffffa0;--rep-depth-shadow:#252a3412}
+html[data-finish=oled]{--rep-ambient-a:#b9c6e012;--rep-ambient-b:#7586a30c;--rep-depth-edge:#e6edff26;--rep-depth-shadow:#0005}
+
+/* Background illumination is static; do not add a filter, overlay or canvas.
+   Keep the OLED base black outside the gentle localized light. */
+html[data-finish] #root#root#root .reference-shell:has(.rep-page-scroll):not([data-page=run]){
+ background-image:radial-gradient(ellipse 85% 38% at 20% 0%,var(--rep-ambient-a),transparent 78%),radial-gradient(ellipse 65% 42% at 100% 40%,var(--rep-ambient-b),transparent 80%)!important;
+}
+html[data-finish] #root#root#root .reference-shell .rep-page-scroll{
+ padding-inline:var(--rep-space-2);
+}
+html[data-finish] #root#root#root .reference-shell .approved-dashboard>section+section{
+ margin-block-start:var(--rep-space-2);
+}
+html[data-finish] #root#root#root .reference-shell .approved-dashboard .cinematic-mission{
+ padding:var(--rep-space-2);
+}
+html[data-finish] #root#root#root .reference-shell :is(.approved-greeting,.precision-heading,.prism-body)>h2{
+ font-size:var(--rep-type-display)!important;line-height:1.125;font-weight:750;overflow-wrap:anywhere;
+}
+html[data-finish] #root#root#root .reference-shell .approved-dashboard .cinematic-mission h2{
+ font-size:var(--rep-type-heading)!important;line-height:1.25;font-weight:750;
+}
+html[data-finish] #root#root#root .reference-shell .approved-dashboard .cinematic-mission .btn-accent{
+ font-size:var(--rep-type-body)!important;min-height:var(--rep-space-6);height:auto;padding:var(--rep-space-1) var(--rep-space-2);white-space:normal;
+}
+html[data-finish] #root#root#root .reference-shell .approved-dashboard .cinematic-mission .btn-accent span{
+ font-size:inherit;overflow-wrap:anywhere;
+}
+html[data-finish] #root#root#root .reference-shell .approved-dashboard .cinematic-mission .precision-ready,
+html[data-finish] #root#root#root .reference-shell :is(.approved-greeting,.precision-heading) .prism-kicker{
+ font-size:var(--rep-type-label)!important;line-height:1.333;
+}
+html[data-finish] #root#root#root .reference-shell .approved-dashboard .cinematic-mission .grid-cols-3{
+ gap:var(--rep-space-1);margin-block:var(--rep-space-2);
+}
+html[data-finish] #root#root#root .reference-shell .approved-dashboard .cinematic-mission .grid-cols-3>.glass-soft{
+ padding:var(--rep-space-1);
+}
+/* Layered static fallback only: no changes to ready WebGL glass hosts,
+   their transparent canvases, hit regions, or the floating optical dock. */
+html[data-finish] #root#root#root .reference-shell :is(.glass-panel,.glass-panel-strong)[data-rep-prism]:not([data-glass-ready]):not(.cinematic-mission):not(.prism-menu):not(.prism-header){
+ border-color:var(--rep-edge)!important;
+ box-shadow:inset 0 1px 0 var(--rep-depth-edge),0 8px 24px var(--rep-depth-shadow)!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
