@@ -99,21 +99,15 @@
    --rc-ink:#15181e;
    --rc-muted:#49515e;
    --rc-glass:rgb(249 250 252 / 82%);
-   --rc-reserve:calc(96px + env(safe-area-inset-bottom,0px));
  }
  html[data-finish=oled] .reference-shell {
    --rc-ink:#f5f6fa;
    --rc-muted:#c1c6ce;
    --rc-glass:rgb(19 20 24 / 82%);
  }
- /* Reserve an actual viewport below the scroll area while the dock is visible. */
- .reference-shell:has(.rep-prism-dock):not([data-page=body]):not(:has(.tracking,.review,.prism-backdrop,.prism-menu-overlay)) .rep-page-scroll {
-   height:calc(100dvh - var(--rc-reserve))!important;
-   align-self:flex-start;
-   padding-bottom:12px!important;
-   scroll-padding-bottom:20px!important;
- }
- .reference-shell .rep-prism-dock {
+ /* Full-height scrolling uses the safe-area end padding in prism-production.
+    Keep the fixed navigation host transparent around the glass capsule. */
+ .reference-shell .rep-prism-dock .rep-expanding-nav {
    background:var(--rc-glass)!important;
    border-radius:999px!important;
    backdrop-filter:blur(18px)!important;

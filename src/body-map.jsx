@@ -200,7 +200,7 @@ export function BodyMap({view,scope,group,onSelect,onView,onScope}){
    scroll.style.setProperty('--rep-body-dock-reserve',reserve+'px');
    const scrollRect=scroll.getBoundingClientRect(),mapRect=node.getBoundingClientRect(),labelRect=label.getBoundingClientRect();
    const top=mapRect.top-scrollRect.top+scroll.scrollTop,tail=labelRect.bottom-mapRect.bottom;
-   const available=Math.floor(scroll.clientHeight-top-tail-12),height=Math.max(142,Math.min(430,available));
+   const available=Math.floor(scroll.clientHeight-reserve-top-tail-12),height=Math.max(142,Math.min(430,available));
    node.style.setProperty('--rep-body-map-height',height+'px');
    if(initial){initial=false;frame=requestAnimationFrame(()=>{
     const bottom=Math.min(scroll.getBoundingClientRect().bottom,(dock?.getBoundingClientRect().top??Infinity)-12);

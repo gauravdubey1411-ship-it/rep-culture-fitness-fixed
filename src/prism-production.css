@@ -199,9 +199,9 @@ html[data-finish] #root#root#root .reference-shell .rep-page-scroll{
 /* Body Lab only: fit the selected muscle label above the floating dock.
    The dock, header and existing pill styling are intentionally untouched. */
 html[data-finish] #root#root#root .reference-shell[data-page="body"] .rep-page-scroll{
- height:calc(100dvh - max(calc(104px + env(safe-area-inset-bottom,0px)),var(--rep-body-dock-reserve,104px)))!important;
- padding-bottom:32px!important;
- scroll-padding-block-end:32px;
+ --body-clearance:max(calc(104px + env(safe-area-inset-bottom,0px)),var(--rep-body-dock-reserve,104px));
+ padding-bottom:calc(var(--body-clearance) + 32px)!important;
+ scroll-padding-block-end:var(--body-clearance);
 }
 html[data-finish] #root#root#root .reference-body .rep-body-selected{
  margin-block-start:16px!important;
