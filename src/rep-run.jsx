@@ -809,7 +809,7 @@ export default function RunPanel({
         )}
       </div>
       {!active && (
-        <div className="run-card"><h3>Last 7 days</h3><div className="run-stats">{[[runs.filter(x=>Date.now()-new Date(x.date).getTime()>=0&&Date.now()-new Date(x.date).getTime()<7*86400000).length,"Activities"],[(runs.filter(x=>Date.now()-new Date(x.date).getTime()>=0&&Date.now()-new Date(x.date).getTime()<7*86400000).reduce((n,x)=>n+(Number(x.metres)||0),0)/1000).toFixed(1),"Distance km"],[clock(runs.filter(x=>Date.now()-new Date(x.date).getTime()>=0&&Date.now()-new Date(x.date).getTime()<7*86400000).reduce((n,x)=>n+(Number(x.seconds)||0),0)),"Active time"]].map(([v,k])=><div key={k}><strong>{v}</strong><small>{k}</small></div>)}</div></div>
+        <div className="rc-flow"><h3>Last 7 days</h3><div className="run-stats">{[[runs.filter(x=>Date.now()-new Date(x.date).getTime()>=0&&Date.now()-new Date(x.date).getTime()<7*86400000).length,"Activities"],[(runs.filter(x=>Date.now()-new Date(x.date).getTime()>=0&&Date.now()-new Date(x.date).getTime()<7*86400000).reduce((n,x)=>n+(Number(x.metres)||0),0)/1000).toFixed(1),"Distance km"],[clock(runs.filter(x=>Date.now()-new Date(x.date).getTime()>=0&&Date.now()-new Date(x.date).getTime()<7*86400000).reduce((n,x)=>n+(Number(x.seconds)||0),0)),"Active time"]].map(([v,k])=><div key={k}><strong>{v}</strong><small>{k}</small></div>)}</div></div>
       )}
       {!active && (
         <details>
@@ -822,7 +822,7 @@ export default function RunPanel({
               {x.points?.length > 0 && <><HistoryMap points={x.points} />{x.points.length>1&&<RouteReview points={x.points}/>}</>}
             </details>
           ))}
-          <div className="run-card"><h3>This month</h3><div className="run-stats"><div><strong>{monthRuns.length}</strong><small>Activities</small></div><div><strong>{(monthRuns.reduce((n,x)=>n+(Number(x.metres)||0),0)/1000).toFixed(1)}</strong><small>Distance km</small></div><div><strong>{clock(monthRuns.reduce((n,x)=>n+(Number(x.seconds)||0),0))}</strong><small>Active time</small></div></div></div>
+          <div className="rc-flow"><h3>This month</h3><div className="run-stats"><div><strong>{monthRuns.length}</strong><small>Activities</small></div><div><strong>{(monthRuns.reduce((n,x)=>n+(Number(x.metres)||0),0)/1000).toFixed(1)}</strong><small>Distance km</small></div><div><strong>{clock(monthRuns.reduce((n,x)=>n+(Number(x.seconds)||0),0))}</strong><small>Active time</small></div></div></div>
         </details>
       )}
     </section>

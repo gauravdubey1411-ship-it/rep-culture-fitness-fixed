@@ -1,3 +1,4 @@
+import '@fontsource/barlow-condensed/latin-700.css';
 import '@fontsource-variable/manrope';
 const ControlAnnouncement = React.lazy(()=>import('./control-center.jsx'));
 function DeferredAnnouncement(){
@@ -22,6 +23,7 @@ import './cinematic.css';
 import './reference-glass.css';
 import './flagship.css';
 import './prism-production.css';
+import './editorial.css';
 const light=e=>{if(document.documentElement.dataset.prismFlashlight==='true'){document.documentElement.style.setProperty('--light-x',e.clientX+'px');document.documentElement.style.setProperty('--light-y',e.clientY+'px')}};window.addEventListener('pointermove',light,{passive:true});window.addEventListener('pointerdown',light,{passive:true});
 
 ReactDOM.createRoot(document.getElementById('root')).render(

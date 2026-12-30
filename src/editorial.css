@@ -1,0 +1,95 @@
+/* Named layer gives these scoped rules priority over legacy unlayered !important
+   skins. Leave the dock, live glass renderer, photo backgrounds and themes alone. */
+@layer editorial {
+ .reference-shell main {
+   --reading: 'Manrope Variable', sans-serif;
+   --rule: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+   font: 500 1rem/1.5 var(--reading) !important;
+ }
+ .reference-shell main :is(button,input,select,textarea,p,h2,h3,strong,b) {
+   font-family: var(--reading) !important;
+ }
+ .reference-shell main button { font-weight: 500 !important }
+ .reference-shell main :is(.btn-accent,.run-start) { font-size: 1rem !important }
+ .reference-shell main :is(.rc-flow,.rc-stat,.rc-list-row,.rc-workout-fact,
+   .report-grid>div,.rc-entry,.reference-macros>div,.rc-trio>div,.rc-live-grid>div,.run-stats>div) {
+   min-width: 0;
+   border: 0 !important;
+   border-radius: 0 !important;
+   background: transparent !important;
+   box-shadow: none !important;
+   backdrop-filter: none !important;
+   padding: 0 !important;
+ }
+ .reference-shell main .rc-flow {
+   margin-block-start: 24px !important;
+   padding-block-start: 20px !important;
+   border-block-start: var(--rule) !important;
+ }
+ .reference-shell main :is(.rc-entry,.rc-list-row) {
+   padding-block: 12px !important;
+   border-block-end: var(--rule) !important;
+ }
+ .reference-shell main .rc-studio>.rc-entry,
+ .reference-shell main .rc-entry button {
+   background: transparent !important;
+   box-shadow: none !important;
+   border: 0 !important;
+ }
+ .reference-shell main :is(.rc-flow,.reference-pearl,.prism-mission) :is(h2,h3),
+ .reference-shell main .rc-flow>h3 {
+   font: 700 1.5rem/1.2 var(--reading) !important;
+   letter-spacing: normal !important;
+   overflow-wrap: anywhere;
+ }
+ .reference-shell main .precision-exercise h3 {font-size:1.125rem !important}
+ .reference-shell main :is(.precision-heading,.reference-page-title,.reference-daily-heading) h2,
+ .reference-shell main .precision-heading h2 :is(em,span) {
+   font: 700 2.25rem/1.05 'Barlow Condensed',sans-serif !important;
+   letter-spacing: normal !important;
+   overflow-wrap:anywhere;
+ }
+ .reference-shell main :is(.precision-heading,.reference-page-title)>p:last-child {
+   font:500 1rem/1.45 var(--reading) !important;
+ }
+ .reference-shell main :is(.precision-metric-grid,:has(>.rc-stat)) {
+   gap: 20px 12px !important;
+ }
+ .reference-shell main :is(.rc-stat strong,.rc-stat .tabular-nums,.precision-weight-stat strong,
+    .report-grid b,.report-card h2,.report-card h3,.reference-macros strong,.rc-trio b,.run-stats strong,.rc-live-grid strong,.rc-workout-fact .tabular-nums) {
+   font: 800 1.5rem/1.2 var(--reading) !important;
+   font-variant-numeric: tabular-nums !important;
+   letter-spacing: normal !important;
+   overflow-wrap: anywhere;
+ }
+ .reference-shell main .rc-live-grid strong {font-size:clamp(1.5rem,7.5vw,2.25rem)!important}
+ .reference-shell main :is(.precision-metric-label,.rc-stat small,.rc-stat>.uppercase,
+    .rc-workout-fact>div:last-child,.run-stats small,.rc-live-grid small,.reference-macros small) {
+   font: 400 .75rem/1.4 var(--reading) !important;
+ }
+ .reference-shell main .precision-metric-main {flex-wrap:wrap;gap:4px}
+ .reference-shell main .precision-weight-chart {width:100%!important}
+ .reference-shell[data-page=profile] main .rc-profile-fields {row-gap:16px!important}
+}
+
+@layer editorial {
+ /* These metrics sit on dark photography in both finishes. */
+ .reference-shell main .rc-workout-fact > div {color:white!important}
+ .reference-shell main :is(.rc-goal,.rc-streak,.rc-trio) {
+   background: transparent!important;
+   border:0!important;
+   box-shadow:none!important;
+   padding-inline:0!important;
+   border-radius:0!important;
+ }
+ .reference-shell main .rc-trio {padding-block:12px!important}
+ .reference-shell main .rc-trio b {line-height:1.35!important}
+ .reference-shell main .rc-trio>div {height:auto!important;overflow:visible!important}
+ .reference-shell main .rc-flow>h3 {margin-block-end:12px}
+ .reference-shell main .rc-entry button:first-child {font-size:1rem!important}
+ .reference-shell main .reference-daily-pills strong {
+   font:800 1.125rem/1.2 var(--reading)!important;
+   font-variant-numeric:tabular-nums!important;
+ }
+ .reference-shell[data-page=profile] .rep-page-scroll>main {overflow-x:clip}
+}
