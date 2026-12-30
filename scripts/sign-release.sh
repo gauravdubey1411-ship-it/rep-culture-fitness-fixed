@@ -7,7 +7,7 @@ store=$(mktemp "$RUNNER_TEMP/rep-signing.XXXXXXXX")
 trap 'rm -f "$store"' EXIT
 printf '%s' "$REP_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$store"
 unset REP_KEYSTORE_B64
-apk="release/REP-CULTURE-5.1.0-${GITHUB_RUN_NUMBER}.apk"
+apk="release/REP-CULTURE-5.1.2-${GITHUB_RUN_NUMBER}.apk"
 mkdir -p release
 "$tools/apksigner" sign --ks "$store" --ks-type PKCS12 --ks-key-alias repculture \
   --ks-pass env:REP_KEYSTORE_PASSWORD --key-pass env:REP_KEYSTORE_PASSWORD \
