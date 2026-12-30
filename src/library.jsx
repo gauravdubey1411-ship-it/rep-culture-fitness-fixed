@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {Bookmark,BookOpen,ChevronDown} from 'lucide-react'
+import {Bookmark,BookOpen,ChevronDown,Dumbbell,Activity,PersonStanding,Footprints} from 'lucide-react'
 import {muscleActivity} from './muscle-activity.js'
 import {exerciseSearchText} from './exercise-expansion.js'
 // A single anatomical exercise avatar, reused for the complete catalog.
@@ -294,8 +294,14 @@ function ExerciseThumb({exercise,request,src}){
   if(typeof IntersectionObserver==='undefined'){request(exercise);return}
   const io=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){request(exercise);io.disconnect()}},{rootMargin:'100px'});io.observe(node);return()=>io.disconnect();
  },[exercise,request,supported]);
- const image=exercise.photo||src;
- return <i ref={ref} data-exercise-thumb={exercise.id} data-thumbnail-ready={image?'true':'false'} title={image?exercise.name+' movement preview':thumbnailCache.has(exercise.id)?'Unique movement thumbnail unavailable':'Preparing movement preview'} aria-hidden="true" style={{backgroundImage:image?'url('+JSON.stringify(image)+')':'none',backgroundSize:'cover',backgroundPosition:'center',backgroundColor:'var(--edge)'}}/>;
+ const [failed,setFailed]=useState([]);
+ const image=[exercise.photo,src].find(url=>url && !failed.includes(url));
+ const Fallback=/leg|squat|calf|lunge/i.test(exercise.name)?Footprints:
+   /stretch|mobility|yoga/i.test(exercise.name)?PersonStanding:
+   /cardio|run|walk|bike/i.test(exercise.name)?Activity:Dumbbell;
+ return <i ref={ref} data-exercise-thumb={exercise.id} data-thumbnail-ready={image?'true':'false'} aria-hidden="true">
+  {image?<img src={image} alt="" loading="lazy" onError={()=>setFailed(prev=>[...prev,image])} style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<Fallback/>}
+ </i>;
 }
 export function LibraryPanel({db,storageKey,history,ids,onCreate,onEdit}){
  const key=storageKey+':bookmarks'
