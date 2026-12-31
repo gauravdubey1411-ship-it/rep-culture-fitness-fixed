@@ -27,3 +27,6 @@ Run npm test. Preview module is not a complete MCP production implementation or 
 
 ## Security update
 The MCP default entrypoint is now protected by an OAuth resource-server gateway; see [authorization design](GOOGLE_CONNECT_AUTH.md). The authorization provider, live consent flow and account record access are not configured. The local/manual handoff remains unchanged.
+
+## Local review and save update
+The adult-only manual preview now displays recognized food items and editable portions, requires explicit confirmation of all four nutrition totals, and uses a stable ID per review to prevent duplicate saves/XP awards. The existing meal log labels imported entries as reviewed AI estimates. The record stores only the reviewed name, nutrient totals, date, time and provenance, not the photo or raw AI output. Portion edits do not recalculate totals; users must correct them before saving. This is local app functionality, not an automatic Google handoff or account-scoped cloud write.
