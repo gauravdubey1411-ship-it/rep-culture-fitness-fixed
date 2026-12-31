@@ -86,3 +86,17 @@ export function parseMeal(text){
  const raw=text.trim().replace(/^```(?:json)?\s*\n/i,"").replace(/\n```\s*$/,"");
  return normalizeMeal(JSON.parse(raw));
 }
+
+/** User-mediated handoff. Both raw model JSON and the MCP draft are untrusted. */
+export function parseMealHandoff(text){
+ if(typeof text!=="string"||text.length>12000)throw Error("Invalid or oversized meal response.");
+ const raw=text.trim().replace(/^```(?:json)?\s*\n/i,"").replace(/\n```\s*$/,"");
+ let input;try{input=JSON.parse(raw)}catch{throw Error("Paste the complete meal JSON response.");}
+ if(input?.requiresConfirmation===true&&input?.source==="google-ai-estimate"){
+   const keys=["name","calories","protein","carbs","fat","note","items","source","requiresConfirmation"];
+   if(Object.keys(input).length!==keys.length||keys.some(k=>!Object.prototype.hasOwnProperty.call(input,k)))throw Error("Unexpected meal draft fields.");
+   input={isMeal:true,name:input.name,calories:input.calories,protein:input.protein,carbs:input.carbs,fat:input.fat,items:input.items,note:typeof input.note==="string"?input.note.replace(/^AI estimate; review portions and ingredients\. /,""):input.note};
+ }
+ const result=normalizeMeal(input);
+ return {...result,source:"user-imported-ai-estimate"};
+}

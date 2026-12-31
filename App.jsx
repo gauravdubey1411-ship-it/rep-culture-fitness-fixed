@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {Capacitor} from '@capacitor/core';
 import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/camera';
 import {resizePhoto} from './src/online-ai.js';
+import GoogleMealHandoff from './src/google-meal-handoff.jsx';
 import {IntelligenceHero,IntelligenceTopics} from './src/rep-intelligence.jsx';
 import {LightStream, PrecisionHeading, ActivityOverview, RestDial, WorkoutArtwork, DashboardMetrics, WeightTrend, RecentMilestones} from './src/precision.jsx';
 import {CinematicOnboardingArt, MotionSurface, BUILD_LABEL} from './src/cinematic.jsx';
@@ -1749,7 +1750,7 @@ export default function App() {
           protein: pro,
           carbs: Number(mealDraft.carbs)||0,
           fat: Number(mealDraft.fat)||0,
-          source:'manual-or-text-estimate',
+          source:mealDraft.source==='user-imported-ai-estimate'?'user-imported-ai-estimate':'manual-or-text-estimate',
           time: timeStr
         },
         ...prev.meals
@@ -3355,6 +3356,7 @@ export default function App() {
 
           <div className="grid grid-cols-2 gap-2"><button disabled={photoBusy} className="glass-soft rc-mode" onClick={takeMealPhoto}><Camera className="w-4 h-4"/> Take photo</button><button disabled={photoBusy} className="glass-soft rc-mode" onClick={()=>photoInputRef.current?.click()}>Choose photo</button><input ref={photoInputRef} type="file" accept="image/*" onChange={handleMealPhotoPick} className="hidden"/><input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleMealPhotoPick} className="hidden"/></div>
           {mealPhotoUrl&&<div className="space-y-2"><img src={mealPhotoUrl} alt="Selected meal" className="w-full max-h-64 object-contain rounded-2xl"/><p className="text-xs">Photo is a private visual reference. The local coach cannot recognize ingredients from an image. Describe the meal and tap Estimate, then adjust the values.</p><button className="glass-soft prism-wide" disabled={photoBusy} onClick={clearPhoto}>Remove photo</button></div>}
+          {Number(state.profile?.age)>=18&&<GoogleMealHandoff disabled={photoBusy} onDraft={draft=>setMealDraft(draft)}/>}
           {photoError&&<p role="alert" className="rc-ai-error">{photoError}</p>}
           {mealDraft.note && (
             <div className="glass-soft rounded-xl p-2.5 text-[11px] flex items-start gap-1.5" style={{ color: 'var(--text-secondary)' }}>
