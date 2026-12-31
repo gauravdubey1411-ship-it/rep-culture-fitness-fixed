@@ -1,9 +1,46 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {scrollRepPage} from './rep-scroll.js';
-import {Home,Dumbbell,Footprints,Utensils,TrendingUp} from 'lucide-react';
 import {GlassTabBar} from '@/components/liquid-glass/glass-tab-bar';
 import {prismOptics} from './prism-optics';
-const items=[{value:'home',label:'Home',icon:<Home strokeWidth={1.8}/>},{value:'workout',label:'Train',icon:<Dumbbell strokeWidth={1.8}/>},{value:'run',label:'Run',icon:<Footprints strokeWidth={1.8}/>},{value:'fuel',label:'Fuel',icon:<Utensils strokeWidth={1.8}/>},{value:'progress',label:'Progress',icon:<TrendingUp strokeWidth={1.8}/>}];
+// REP PRISM — CEO-approved option 10: Luxury Minimal.
+// Exact approved silhouettes, rounded 1.55 stroke, adaptive monochrome.
+function RepNavIcon({name}){
+ const glyphs={
+  "home": "M3 11 12 3l9 8v9H3Z M9 20v-7h6v7",
+  "workout": "M5 5h3v14H5Z M16 5h3v14h-3Z M8 12h8 M2 9v6 M22 9v6",
+  "run": "M3 8l5 3 5-7 3 9 6 3v5H3Z M3 17h19 M10 9l5 3",
+  "fuel": "M3 12h18a9 9 0 0 1-18 0Z M8 22h8 M12 12V6Q12 2 18 2q0 6-6 6",
+  "progress": "M4 20h16 M5 16l5-7 5 3 5-9"
+};
+ return <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={glyphs[name]}/></svg>;
+}
+const items=[{value:'home',label:'Home',icon:<RepNavIcon name="home"/>},{value:'workout',label:'Train',icon:<RepNavIcon name="workout"/>},{value:'run',label:'Run',icon:<RepNavIcon name="run"/>},{value:'fuel',label:'Fuel',icon:<RepNavIcon name="fuel"/>},{value:'progress',label:'Progress',icon:<RepNavIcon name="progress"/>}];
+// The one existing optical capsule resizes; never add a footer or another lens.
+const scrollMotionCss=`
+html[data-finish] #root#root#root .reference-shell .rep-prism-dock[data-scroll-mode]{
+ transition:width 320ms cubic-bezier(.22,1,.36,1);
+}
+html[data-finish] #root#root#root .reference-shell .rep-prism-dock[data-scroll-mode="compact"]{
+ width:min(calc(100% - 24px),max(264px,76%))!important;
+}
+html[data-finish] #root#root#root .reference-shell .rep-prism-dock[data-scroll-mode] .rep-expanding-nav [role=tab]{
+ min-width:44px;min-height:44px;
+}
+html[data-finish] #root#root#root .reference-shell .rep-prism-dock[data-scroll-mode] .rep-expanding-nav [role=tab][aria-selected=true]>span:last-child{
+ max-width:80px;overflow:hidden;white-space:nowrap;opacity:1;
+ transition:max-width 290ms cubic-bezier(.22,1,.36,1),opacity 180ms ease,transform 290ms cubic-bezier(.22,1,.36,1)!important;
+}
+html[data-finish] #root#root#root .reference-shell .rep-prism-dock[data-scroll-mode="compact"] .rep-expanding-nav [role=tab][aria-selected=true]{
+ gap:0!important;
+}
+html[data-finish] #root#root#root .reference-shell .rep-prism-dock[data-scroll-mode="compact"] .rep-expanding-nav [role=tab][aria-selected=true]>span:last-child{
+ max-width:0!important;margin-inline:0!important;padding-inline:0!important;opacity:0;transform:translateX(-3px);
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-finish] #root#root#root .reference-shell .rep-prism-dock[data-scroll-mode],
+ html[data-finish] #root#root#root .reference-shell .rep-prism-dock[data-scroll-mode] .rep-expanding-nav [role=tab][aria-selected=true]>span:last-child{transition:none!important}
+}
+`;
 const center=r=>r.left+r.width/2;
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const nearest=(points,x)=>points.reduce((best,p)=>Math.abs(p.x-x)<Math.abs(best.x-x)?p:best,points[0]);
@@ -18,6 +55,33 @@ export default function BottomNav({tab,setTab,setShowRun,feedback,haptics}){
   document.addEventListener('pointerdown',pointer,true);
   return()=>{document.removeEventListener('keydown',keyboard,true);document.removeEventListener('pointerdown',pointer,true)};
  },[]);
+ // Adapt the actual content scroll viewport, not window.scrollY.
+ // Hysteresis accumulates directional travel, ignoring bounce and tiny reversals.
+ useEffect(()=>{
+  const el=dock.current,page=el?.closest('.reference-shell')?.querySelector('.rep-page-scroll');
+  if(!el||!page)return;
+  let frame=0,last=Math.max(0,page.scrollTop),travel=0,direction=0;
+  const setMode=mode=>{if(el.dataset.scrollMode!==mode)el.dataset.scrollMode=mode};
+  setMode('expanded');
+  const sample=()=>{
+   frame=0;
+   const max=Math.max(0,page.scrollHeight-page.clientHeight);
+   const y=clamp(page.scrollTop,0,max),delta=y-last;last=y;
+   if(gesture.current){travel=0;direction=0;return}
+   if(y<=12||max<=32){travel=0;direction=0;setMode('expanded');return}
+   if(Math.abs(delta)<1)return;
+   const nextDirection=Math.sign(delta);
+   if(nextDirection!==direction){travel=0;direction=nextDirection}
+   travel+=Math.abs(delta);
+   if(direction>0&&travel>=24){setMode('compact');travel=0}
+   if(direction<0&&travel>=16){setMode('expanded');travel=0}
+  };
+  const onScroll=()=>{if(!frame)frame=requestAnimationFrame(sample)};
+  const onKey=e=>{if(['Tab','ArrowLeft','ArrowRight','Home','End'].includes(e.key)&&el.contains(e.target)){setMode('expanded');travel=0;direction=0}};
+  page.addEventListener('scroll',onScroll,{passive:true});
+  el.addEventListener('keydown',onKey);
+  return()=>{page.removeEventListener('scroll',onScroll);el.removeEventListener('keydown',onKey);if(frame)cancelAnimationFrame(frame)};
+ },[tab]);
  const select=id=>{if(tab===id)return;feedback('selection',haptics);if(id==='run')setShowRun(true);setTab(id)};
  const restore=g=>{
   if(!g?.lens)return;
@@ -80,5 +144,5 @@ export default function BottomNav({tab,setTab,setShowRun,feedback,haptics}){
   const target=e.target.closest?.('[role=tab][aria-selected=true]');
   if(target&&items.find(i=>i.label===target.textContent.trim())?.value===tab)scrollRepPage({top:0,behavior:'auto'});
  };
- return <><style>{'html[data-finish] #root#root#root .reference-shell .rep-prism-dock .rep-expanding-nav [role=tab][aria-selected=true],.rep-prism-dock .rep-expanding-nav [role=tab][aria-selected=true]{touch-action:none!important}'}</style><nav ref={dock} data-input-mode="startup" className="fixed reference-floating-nav rep-prism-dock" aria-label="Main navigation" onPointerDownCapture={down} onPointerMoveCapture={move} onPointerUpCapture={e=>finish(e,true)} onPointerCancelCapture={e=>finish(e,false)} onLostPointerCapture={e=>finish(e,false)} onClickCapture={click}><GlassTabBar items={items} value={preview??tab} onValueChange={id=>{if(!gesture.current?.dragging)select(id)}} aria-label="REP CULTURE navigation" surface="liquid" lens="liquid" tint={.08} blur={0} live={false} optics={prismOptics} className="rep-expanding-nav" style={{width:'100%'}}/></nav></>;
+ return <><style>{scrollMotionCss}</style><style>{'html[data-finish] #root#root#root .reference-shell .rep-prism-dock .rep-expanding-nav [role=tab][aria-selected=true],.rep-prism-dock .rep-expanding-nav [role=tab][aria-selected=true]{touch-action:none!important}'}</style><nav ref={dock} data-scroll-mode="expanded" data-input-mode="startup" className="fixed reference-floating-nav rep-prism-dock" aria-label="Main navigation" onPointerDownCapture={down} onPointerMoveCapture={move} onPointerUpCapture={e=>finish(e,true)} onPointerCancelCapture={e=>finish(e,false)} onLostPointerCapture={e=>finish(e,false)} onClickCapture={click}><GlassTabBar items={items} value={preview??tab} onValueChange={id=>{if(!gesture.current?.dragging)select(id)}} aria-label="REP CULTURE navigation" surface="liquid" lens="liquid" tint={.08} blur={0} live={false} optics={prismOptics} className="rep-expanding-nav" style={{width:'100%'}}/></nav></>;
 }

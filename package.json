@@ -1,7 +1,7 @@
 {
   "name": "rep-culture-fitness-os",
   "private": true,
-  "version": "5.1.0",
+  "version": "5.1.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.0",
+    "@fontsource/barlow-condensed": "^6.0.2",
     "@capacitor-community/background-geolocation": "1.2.22",
     "@capacitor/android": "^6.2.0",
     "@capacitor/app": "6.0.3",

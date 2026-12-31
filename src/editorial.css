@@ -1,0 +1,269 @@
+/* Named layer gives these scoped rules priority over legacy unlayered !important
+   skins. Leave the dock, live glass renderer, photo backgrounds and themes alone. */
+@layer editorial {
+ .reference-shell main {
+   --reading: 'Manrope Variable', sans-serif;
+   --rule: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+   font: 500 1rem/1.5 var(--reading) !important;
+ }
+ .reference-shell main :is(button,input,select,textarea,p,h2,h3,strong,b) {
+   font-family: var(--reading) !important;
+ }
+ .reference-shell main button { font-weight: 500 !important }
+ .reference-shell main :is(.btn-accent,.run-start) { font-size: 1rem !important }
+ .reference-shell main :is(.rc-flow,.rc-stat,.rc-list-row,.rc-workout-fact,
+   .report-grid>div,.rc-entry,.reference-macros>div,.rc-trio>div,.rc-live-grid>div,.run-stats>div) {
+   min-width: 0;
+   border: 0 !important;
+   border-radius: 0 !important;
+   background: transparent !important;
+   box-shadow: none !important;
+   backdrop-filter: none !important;
+   padding: 0 !important;
+ }
+ .reference-shell main .rc-flow {
+   margin-block-start: 24px !important;
+   padding-block-start: 20px !important;
+   border-block-start: var(--rule) !important;
+ }
+ .reference-shell main :is(.rc-entry,.rc-list-row) {
+   padding-block: 12px !important;
+   border-block-end: var(--rule) !important;
+ }
+ .reference-shell main .rc-studio>.rc-entry,
+ .reference-shell main .rc-entry button {
+   background: transparent !important;
+   box-shadow: none !important;
+   border: 0 !important;
+ }
+ .reference-shell main :is(.rc-flow,.reference-pearl,.prism-mission) :is(h2,h3),
+ .reference-shell main .rc-flow>h3 {
+   font: 700 1.5rem/1.2 var(--reading) !important;
+   letter-spacing: normal !important;
+   overflow-wrap: anywhere;
+ }
+ .reference-shell main .precision-exercise h3 {font-size:1.125rem !important}
+ .reference-shell main :is(.precision-heading,.reference-page-title,.reference-daily-heading) h2,
+ .reference-shell main .precision-heading h2 :is(em,span) {
+   font: 700 2.25rem/1.05 'Barlow Condensed',sans-serif !important;
+   letter-spacing: normal !important;
+   overflow-wrap:anywhere;
+ }
+ .reference-shell main :is(.precision-heading,.reference-page-title)>p:last-child {
+   font:500 1rem/1.45 var(--reading) !important;
+ }
+ .reference-shell main :is(.precision-metric-grid,:has(>.rc-stat)) {
+   gap: 20px 12px !important;
+ }
+ .reference-shell main :is(.rc-stat strong,.rc-stat .tabular-nums,.precision-weight-stat strong,
+    .report-grid b,.report-card h2,.report-card h3,.reference-macros strong,.rc-trio b,.run-stats strong,.rc-live-grid strong,.rc-workout-fact .tabular-nums) {
+   font: 800 1.5rem/1.2 var(--reading) !important;
+   font-variant-numeric: tabular-nums !important;
+   letter-spacing: normal !important;
+   overflow-wrap: anywhere;
+ }
+ .reference-shell main .rc-live-grid strong {font-size:clamp(1.5rem,7.5vw,2.25rem)!important}
+ .reference-shell main :is(.precision-metric-label,.rc-stat small,.rc-stat>.uppercase,
+    .rc-workout-fact>div:last-child,.run-stats small,.rc-live-grid small,.reference-macros small) {
+   font: 400 .75rem/1.4 var(--reading) !important;
+ }
+ .reference-shell main .precision-metric-main {flex-wrap:wrap;gap:4px}
+ .reference-shell main .precision-weight-chart {width:100%!important}
+ .reference-shell[data-page=profile] main .rc-profile-fields {row-gap:16px!important}
+}
+
+@layer editorial {
+ /* These metrics sit on dark photography in both finishes. */
+ .reference-shell main .rc-workout-fact > div {color:white!important}
+ .reference-shell main :is(.rc-goal,.rc-streak,.rc-trio) {
+   background: transparent!important;
+   border:0!important;
+   box-shadow:none!important;
+   padding-inline:0!important;
+   border-radius:0!important;
+ }
+ .reference-shell main .rc-trio {padding-block:12px!important}
+ .reference-shell main .rc-trio b {line-height:1.35!important}
+ .reference-shell main .rc-trio>div {height:auto!important;overflow:visible!important}
+ .reference-shell main .rc-flow>h3 {margin-block-end:12px}
+ .reference-shell main .rc-entry button:first-child {font-size:1rem!important}
+ .reference-shell main .reference-daily-pills strong {
+   font:800 1.125rem/1.2 var(--reading)!important;
+   font-variant-numeric:tabular-nums!important;
+ }
+ .reference-shell[data-page=profile] .rep-page-scroll>main {overflow-x:clip}
+}
+
+@layer editorial {
+ html[data-finish] .reference-shell {
+   --rc-ink:#15181e;
+   --rc-muted:#49515e;
+   --rc-glass:rgb(249 250 252 / 82%);
+ }
+ html[data-finish=oled] .reference-shell {
+   --rc-ink:#f5f6fa;
+   --rc-muted:#c1c6ce;
+   --rc-glass:rgb(19 20 24 / 82%);
+ }
+ /* Full-height scrolling uses the safe-area end padding in prism-production.
+    Keep the fixed navigation host transparent around the glass capsule. */
+ .reference-shell .rep-prism-dock .rep-expanding-nav {
+   background:color-mix(in srgb,var(--rc-glass) 62%,transparent)!important;
+   border-radius:999px!important;
+   backdrop-filter:blur(10px)!important;
+   -webkit-backdrop-filter:blur(10px)!important;
+ }
+ /* The kit supplies a second fill. Keep just one translucent layer. */
+ .reference-shell .rep-prism-dock .rep-expanding-nav [role=tablist] {
+   background:transparent!important;
+ }
+ .reference-shell .rep-prism-dock [role=tab]:not([aria-selected=true]),
+ .reference-shell .report-grid :is(b,small),.reference-shell .rc-entry button {
+   color:var(--rc-ink)!important;
+ }
+ .reference-shell .report-grid svg {
+   color:var(--rc-ink)!important;
+   background:transparent!important;
+   box-shadow:none!important;
+   padding:2px!important;
+ }
+ .reference-shell .report-grid>div {align-items:center!important}
+ .reference-shell .rc-entry i[data-exercise-thumb] {
+   display:grid!important;place-items:center;color:var(--rc-muted)!important;overflow:hidden;
+ }
+ .reference-shell .rc-entry i[data-exercise-thumb] svg {width:26px;height:26px;color:inherit!important}
+ .reference-shell .reference-fuel header.hd-fuel {
+   background:linear-gradient(90deg,#f8f5ef 0 44%,transparent 78%),url('./fuel-hd.png') right center/auto 100% no-repeat,#f8f5ef!important;
+   overflow:hidden;
+ }
+ .reference-shell .reference-fuel header.hd-fuel :is(h2,p,small) {
+   color:#171d27!important;max-width:56%!important;text-wrap:balance;
+ }
+ .reference-shell .reference-macros {
+   display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important;
+ }
+ .reference-shell .reference-macros>div {display:grid!important;gap:6px;text-align:left}
+ .reference-shell .reference-macros strong {font-size:1.25rem!important}
+ .reference-shell .reference-macros meter {width:100%;height:6px;appearance:none;background:var(--edge);border-radius:6px}
+ .reference-macros meter::-webkit-meter-bar {background:transparent;border:0}
+ .reference-macros meter::-webkit-meter-optimum-value {background:var(--rc-ink)}
+ .reference-macros meter::-moz-meter-bar {background:var(--rc-ink)}
+}
+@layer editorial {
+ .rc-week {color:var(--rc-ink);padding:12px 4px}
+ .rc-week-heading,.rc-week-strip>span {display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .rc-week-heading>div {min-width:0}
+ .reference-shell main .rc-week-heading h2 {font:700 2.25rem/1.1 'Barlow Condensed',sans-serif!important;overflow-wrap:anywhere}
+ .rc-week-heading p,.rc-week-strip>span:first-child {color:var(--rc-muted);font-size:14px}
+ .rc-week-heading button {display:flex;align-items:center;gap:4px;min-height:44px;flex:none;font-size:14px}
+ .rc-week-strip {display:block;width:100%;margin-top:16px;font-variant-numeric:tabular-nums}
+ .rc-week-strip>span:last-child {margin-top:8px}
+ .rc-week-strip>span:last-child>span {display:grid;place-items:center;gap:6px;flex:1;font-size:12px;font-weight:700;padding-block:6px}
+ .rc-week-strip i {width:7px;height:7px;margin:4px;background:currentColor;opacity:.28;border-radius:50%}
+ .rc-week-strip [aria-current] {border-radius:20px;background:var(--rc-ink);color:var(--rc-glass)}
+ .rc-week-strip [aria-current] i {opacity:.8}
+ .rc-week-strip [data-done=true] svg {stroke-width:3}
+ .reference-shell .rc-week button {background:transparent!important;border:none!important;box-shadow:none!important;color:inherit!important}
+}
+
+/* Build 310 device feedback: native text and a single readable form plane.
+   Deliberately scoped to readiness and training; the optical dock is unchanged. */
+@layer editorial {
+ html[data-finish=oled] .reference-shell {
+   --rep-form-plane:#171719;--rep-form-control:#222225;--rep-form-ink:#f5f5f7;
+   --rep-form-muted:#c0c0c7;--rep-form-rule:#ffffff26;--rep-form-selected:#f5f5f7;--rep-form-selected-ink:#111113;
+ }
+ html[data-finish=pearl] .reference-shell {
+   --rep-form-plane:#f9f9fb;--rep-form-control:#efeff2;--rep-form-ink:#19191c;
+   --rep-form-muted:#515159;--rep-form-rule:#16161c26;--rep-form-selected:#222226;--rep-form-selected-ink:#fff;
+ }
+ .reference-shell .rep-readiness-sheet {
+   box-sizing:border-box;
+   background:var(--rep-form-plane)!important;color:var(--rep-form-ink)!important;
+   border:1px solid var(--rep-form-rule)!important;
+   box-shadow:inset 0 1px 0 #ffffff18,0 -12px 40px #0005!important;
+   padding:16px 20px calc(20px + env(safe-area-inset-bottom,0px))!important;
+   max-height:min(86dvh,100%)!important;overflow-y:auto!important;
+   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ .reference-shell .rep-readiness-sheet:before,.reference-shell .rep-readiness-sheet:after{pointer-events:none}
+ .reference-shell .rep-readiness-sheet h3 {font:750 1.25rem/1.2 'Manrope Variable',sans-serif!important;color:var(--rep-form-ink)!important}
+ .reference-shell .rep-readiness-sheet .reference-checkin{
+   background:transparent!important;border:0!important;border-radius:0!important;
+   box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+   color:var(--rep-form-ink)!important;display:grid;gap:16px;
+ }
+ .reference-shell .rep-readiness-sheet .reference-checkin>p{
+   color:var(--rep-form-muted)!important;font-size:.875rem;line-height:1.45;
+ }
+ .reference-shell .rep-readiness-sheet .reference-check-item h4{color:var(--rep-form-ink)!important;font-weight:700;font-size:.9375rem}
+ .reference-shell .rep-readiness-sheet .reference-rating{gap:8px}
+ .reference-shell .rep-readiness-sheet .reference-rating button{
+   min-height:44px;min-width:0;border-radius:12px!important;
+   background:var(--rep-form-control)!important;border:1px solid var(--rep-form-rule)!important;
+   color:var(--rep-form-ink)!important;box-shadow:none!important;backdrop-filter:none!important;
+ }
+ .reference-shell .rep-readiness-sheet .reference-rating button[aria-pressed=true]{
+   background:var(--rep-form-selected)!important;color:var(--rep-form-selected-ink)!important;
+   border-color:var(--rep-form-selected)!important;font-weight:750!important;
+ }
+ .reference-shell .rep-readiness-sheet .reference-rating-ends,
+ .reference-shell .rep-readiness-sheet .reference-rating-ends small{color:var(--rep-form-muted)!important}
+ .reference-shell .rep-readiness-sheet .reference-check-score{
+   background:transparent!important;border:0!important;border-top:1px solid var(--rep-form-rule)!important;
+   border-radius:0!important;padding:12px 0 0!important;color:var(--rep-form-ink)!important;
+ }
+ .reference-shell .rep-readiness-sheet .reference-primary{
+   min-height:48px;width:100%;border:1px solid var(--rep-form-selected)!important;
+   background:var(--rep-form-selected)!important;color:var(--rep-form-selected-ink)!important;
+   font-weight:700!important;box-shadow:none!important;
+ }
+ .reference-shell .rep-readiness-sheet .reference-primary:disabled{
+   opacity:1!important;background:var(--rep-form-control)!important;color:var(--rep-form-muted)!important;
+   border-color:var(--rep-form-rule)!important;
+ }
+ .reference-shell .precision-workout .precision-heading{margin-block-end:8px!important}
+ .reference-shell .precision-workout .rc-studio{margin-block-start:12px!important;padding-block-start:8px!important}
+ .reference-shell .precision-workout .rc-studio>button:first-child{min-height:44px;margin:0!important}
+ .reference-shell .precision-workout .rc-days{
+   mask-image:none!important;gap:8px!important;padding-inline-end:0!important;
+ }
+ .reference-shell .precision-workout .rc-days button{
+   flex:0 0 auto;min-height:44px;padding:8px 14px!important;
+   font-size:.875rem!important;line-height:1.2!important;white-space:nowrap;
+   background:transparent!important;color:var(--rep-form-muted)!important;
+   border:1px solid var(--rep-form-rule)!important;box-shadow:none!important;
+ }
+ .reference-shell .precision-workout .rc-days button[aria-pressed=true]{
+   background:var(--rep-form-selected)!important;color:var(--rep-form-selected-ink)!important;
+   border-color:var(--rep-form-selected)!important;font-weight:750!important;
+ }
+ .reference-shell .precision-workout .rep-session-actions{margin-block-start:16px!important;padding-block-start:16px!important}
+ .reference-shell .precision-workout .rep-session-action-grid{
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+ }
+ .reference-shell .precision-workout .rep-session-action-grid:has(.rep-discard-action){
+   grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr));
+ }
+ .reference-shell .precision-workout .rep-session-action-grid>button{
+   min-height:44px;height:auto!important;min-width:0;white-space:nowrap!important;
+   display:flex;align-items:center;justify-content:center;gap:5px;padding:8px 5px!important;
+   font-size:clamp(11px,3.1vw,14px)!important;line-height:1.2!important;
+   background:var(--rep-form-control)!important;color:var(--rep-form-ink)!important;
+   border:1px solid var(--rep-form-rule)!important;box-shadow:none!important;
+ }
+ .reference-shell .precision-workout .rep-session-action-grid>button svg{flex:none}
+ .reference-shell .precision-workout .rep-session-action-grid>.rep-session-primary{
+   grid-column:1/-1;min-height:48px!important;font-size:1rem!important;font-weight:750!important;
+   background:var(--rep-form-selected)!important;color:var(--rep-form-selected-ink)!important;
+   border-color:var(--rep-form-selected)!important;
+ }
+ .reference-shell .precision-workout .rep-session-primary span{color:inherit!important;white-space:nowrap!important}
+ .reference-shell .precision-workout .rep-session-dot{background:currentColor!important}
+ .reference-shell .precision-workout .reference-focus-top,
+ .reference-shell .precision-workout .reference-focus-top :is(span,svg){
+   color:var(--rep-form-muted)!important;opacity:1!important;
+ }
+ .reference-shell .precision-workout .reference-focus-top{font-size:.8125rem;font-weight:600}
+ @media(prefers-reduced-motion:reduce){.reference-shell .rep-session-dot{animation:none!important}}
+}

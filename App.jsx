@@ -30,7 +30,8 @@ import {CinematicOnboardingArt, MotionSurface, BUILD_LABEL} from './src/cinemati
 import {progressionAdvice,recoveryAdvice} from './src/local-coach.js';
 import {remainingSeconds,validSet,workoutStreak,validateDraft,validateBackup} from './src/reliability.js';
 import {storeSnapshot,appendUniqueRecord,splitSwapSets} from './src/save-safety.js';
-import { Menu, Scan, Footprints } from 'lucide-react';
+import {trainingWeek} from './src/training-week.js';
+import { Menu, Scan, Footprints, ChartNoAxesColumn, Dumbbell as LiftIcon, Plus as AddIcon } from 'lucide-react';
 import { MotionGate, ChromeMark, SideMenu, BodyLab, TrainingCalendar, Hydration, applyPrism, DEFAULT_PRISM, SplitEditor } from './src/prism.jsx';
 import {
   Home,
@@ -891,7 +892,7 @@ function SheetContent({ open, title, subtitle, onClose, children, variant='' }) 
       onClick={onClose}
     >
       <div
-        className={"glass-panel-strong animate-sheet w-full max-w-[460px] max-h-[86dvh] overflow-y-auto no-scrollbar rounded-[28px] p-5 pb-7 "+(variant==="calendar"?"reference-calendar-sheet":variant==="studio"?"reference-studio-sheet":personal?"rep-personal-sheet":"")}
+        className={"glass-panel-strong animate-sheet w-full max-w-[460px] max-h-[86dvh] overflow-y-auto no-scrollbar rounded-[28px] p-5 pb-7 "+(variant==="calendar"?"reference-calendar-sheet":variant==="studio"?"reference-studio-sheet":variant==="readiness"?"rep-readiness-sheet":personal?"rep-personal-sheet":"")}
         onClick={(e) => e.stopPropagation()}
       >
         <div className={"mx-auto mb-3 h-1 w-10 rounded-full bg-white/25"+(personal?" shrink-0":"")} />
@@ -1936,8 +1937,11 @@ function AthleteApp({account,storageKey}) {
   const liveOptions=state.liveOptions||{};
   const currentRow=sessionRows.find(r=>r.sets.some(s=>!s.done));
   const completedSetCount=sessionRows.reduce((n,r)=>n+r.sets.filter(s=>s.done).length,0);
-  const weekCount=useMemo(()=>{const weekStart=new Date(localDay+'T00:00:00');weekStart.setDate(weekStart.getDate()-(weekStart.getDay()+6)%7);return state.history.filter(h=>Date.parse(h.date)>=weekStart.getTime()).length},[state.history,localDay]);
-  useLiveSurfaces({uid:account.session.user.id,widgets:!!liveOptions.widgets&&state.onboardingCompleted,notifications:!!liveOptions.notifications,session:sessionActive?sessionStartMs:0,deadline:restDeadline,title:'REP LIFT · '+activeDay.name,detail:(EXERCISE_MAP[currentRow?.exerciseId]?.name||'Workout')+' · '+completedSetCount+' sets logged',training:activeDay.name,trainingDetail:activeDay.items.length+' exercises · Next session',nutrition:Math.round(macroTotals.calories)+' / '+state.profile.calorieTarget+' kcal',nutritionDetail:Math.round(macroTotals.protein)+' g protein · Last saved',week:weekCount+' sessions',onRoute:action=>{if(!state.onboardingCompleted)return;const route=action.route;if(['workout','rest_add','rest_skip'].includes(route)){setTab('workout');if(sessionActive&&action.session===sessionStartMs&&action.deadline===restDeadline&&restDeadline>Date.now()){if(route==='rest_add')adjustRest(15);if(route==='rest_skip')stopRest()}}else if(['run_pause','run_resume'].includes(route)){setShowRun(true);setTab('run');command(action)}else if(['run','walk','sprint'].includes(route)){setTab('run');if(!showRun){setRunInitialMode(route==='walk'?'Walking':route==='sprint'?'Sprint':'Outdoor run');setShowRun(true);setTab('run')}}else if(route==='nutrition'){setTab('fuel');setShowMealModal(true)}else if(route==='progress')setTab('progress')}});
+  const week=useMemo(()=>trainingWeek(state.history,localDay,state.split.days.length),[state.history,localDay,state.split.days.length]);
+  const metadata=account.session.user.user_metadata;
+  const athleteName=(state.profile.name?.trim()!=='Athlete' && state.profile.name?.trim()) || metadata?.full_name || metadata?.name || 'Athlete';
+
+  useLiveSurfaces({uid:account.session.user.id,widgets:!!liveOptions.widgets&&state.onboardingCompleted,notifications:!!liveOptions.notifications,session:sessionActive?sessionStartMs:0,deadline:restDeadline,title:'REP LIFT · '+activeDay.name,detail:(EXERCISE_MAP[currentRow?.exerciseId]?.name||'Workout')+' · '+completedSetCount+' sets logged',training:activeDay.name,trainingDetail:activeDay.items.length+' exercises · Next session',nutrition:Math.round(macroTotals.calories)+' / '+state.profile.calorieTarget+' kcal',nutritionDetail:Math.round(macroTotals.protein)+' g protein · Last saved',week:week.completed+' sessions',onRoute:action=>{if(!state.onboardingCompleted)return;const route=action.route;if(['workout','rest_add','rest_skip'].includes(route)){setTab('workout');if(sessionActive&&action.session===sessionStartMs&&action.deadline===restDeadline&&restDeadline>Date.now()){if(route==='rest_add')adjustRest(15);if(route==='rest_skip')stopRest()}}else if(['run_pause','run_resume'].includes(route)){setShowRun(true);setTab('run');command(action)}else if(['run','walk','sprint'].includes(route)){setTab('run');if(!showRun){setRunInitialMode(route==='walk'?'Walking':route==='sprint'?'Sprint':'Outdoor run');setShowRun(true);setTab('run')}}else if(route==='nutrition'){setTab('fuel');setShowMealModal(true)}else if(route==='progress')setTab('progress')}});
   if(state.storageReadError)return <div className="rc-shell p-5"><section className="glass-panel p-5 rounded-2xl max-w-lg mx-auto"><h1 className="text-xl font-bold">Local data could not be read</h1><p className="text-sm mt-3">Your stored record has not been overwritten. Save a copy before resetting.</p><button className="btn-accent prism-wide" onClick={()=>{try{const raw=localStorage.getItem(storageKey);if(raw===null){showToast('No readable record');return}const u=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='rep-culture-recovery.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch{showToast('Storage access failed')}}}>Export recovery copy</button><button className="glass-soft prism-wide" onClick={()=>location.reload()}>Retry reading data</button><button className="glass-soft prism-wide" onClick={()=>{if(confirm('Erase the unreadable local record? This cannot be undone.')){registerCustomExercises([]);setState(getDefaultState())}}}>Reset local data</button><Toast message={toast}/></section></div>;
   if (!state.onboardingCompleted) {
     return (
@@ -1962,27 +1966,27 @@ function AthleteApp({account,storageKey}) {
 
       <div className="rep-page-scroll w-full max-w-[460px] relative px-5 pt-4 pb-36">
         {/* Top Bar */}
-        <header className="prism-header"><GlassButton surface="liquid" material="clear" size="md" tint={0.16} blur={0} pull={true} className="rep-header-control" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={22}/></GlassButton><div className="prism-brand"><ChromeMark/><div><h1>REP CULTURE</h1><small>More than a workout.</small></div></div><GlassButton surface="liquid" material="clear" size="md" tint={0.16} blur={0} pull={true} className="rep-header-control" role="switch" aria-label="OLED dark theme" aria-checked={finishUI==='oled'} onClick={()=>applyFinish(finishUI==='oled'?'pearl':'oled')}>{finishUI==='oled'?<SunMode size={18}/>:<MoonMode size={18}/>}</GlassButton><GlassButton surface="liquid" material="clear" size="md" tint={0.16} blur={0} pull={true} className="rep-header-control" aria-label="Edit athlete profile"  onClick={()=>setTab('profile')}>{String(state.profile.name||'A').trim().slice(0,1).toUpperCase()}</GlassButton></header>
+        <header className="prism-header"><GlassButton surface="liquid" material="clear" size="md" tint={0.16} blur={0} pull={true} className="rep-header-control" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={22}/></GlassButton><div className="prism-brand"><ChromeMark/><div><h1>REP CULTURE</h1><small>More than a workout.</small></div></div><GlassButton surface="liquid" material="clear" size="md" tint={0.16} blur={0} pull={true} className="rep-header-control" role="switch" aria-label="OLED dark theme" aria-checked={finishUI==='oled'} onClick={()=>applyFinish(finishUI==='oled'?'pearl':'oled')}>{finishUI==='oled'?<SunMode size={18}/>:<MoonMode size={18}/>}</GlassButton><GlassButton surface="liquid" material="clear" size="md" tint={0.16} blur={0} pull={true} className="rep-header-control" aria-label="Edit athlete profile"  onClick={()=>setTab('profile')}>{String(athleteName).trim().slice(0,1).toUpperCase()}</GlassButton></header>
         <SideMenu tab={tab} open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==="body")setBodyStart("load");if(id==='ai'){setAiSubTab('coach');setTab('ai')}else if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('fuel')}else if(id==='creator')setShowShareModal(true);else if(id==='run'){setShowRun(true);setTab('run')}else if(id==='athletics')startBodyweight();else setTab(id)}}/>
 
-        <BottomSheet open={checkOpen} title="Daily readiness" onClose={()=>setCheckOpen(false)}><ReadinessCheck key={localDay} entry={state.readinessEntries?.[localDay]} onTick={()=>feedback('selection',haptics)} onSave={entry=>{setState(p=>({...p,readinessEntries:{...p.readinessEntries,[localDay]:entry}}));setCheckOpen(false);feedback('success',haptics);showToast('Readiness check-in saved')}}/></BottomSheet>
+        <BottomSheet variant="readiness" open={checkOpen} title="Daily readiness" onClose={()=>setCheckOpen(false)}><ReadinessCheck key={localDay} entry={state.readinessEntries?.[localDay]} onTick={()=>feedback('selection',haptics)} onSave={entry=>{setState(p=>({...p,readinessEntries:{...p.readinessEntries,[localDay]:entry}}));setCheckOpen(false);feedback('success',haptics);showToast('Readiness check-in saved')}}/></BottomSheet>
         <BottomSheet variant="calendar" open={calendarOpen} title="Training calendar" onClose={()=>setCalendarOpen(false)}><TrainingCalendar onTick={()=>feedback("selection",haptics)} history={state.history} split={state.split} activeIndex={state.activeDayIndex} plan={state.calendarPlan||{}} onPlan={(d,entry)=>setState(p=>{let next={...p.calendarPlan};if(entry)next[d]=entry;else delete next[d];return {...p,calendarPlan:next}})} onSelectDay={id=>{if(sessionActive){showToast('Finish your active workout first');return}let idx=state.split.days.findIndex(d=>d.id===id);if(idx<0){showToast('That split day no longer exists');return}setState(p=>({...p,activeDayIndex:idx}));setCalendarOpen(false);setTab('workout')}}/></BottomSheet>
         <BottomSheet open={splitEditorOpen} title="Edit Split" onClose={()=>{setPendingSplit(null);setSplitEditorOpen(false)}}>{splitEditorOpen&&<SplitEditor split={pendingSplit||state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setPendingSplit(null);setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
 
         <ScreenRecovery route="run" hidden={tab!=='run'}>
-        <main className="rep-run-page"  style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<React.Suspense fallback={<SecondaryLoading/>}><RunPanel command={runCommand} chimes={!!state.feedback?.chimes} onPlan={()=>{setAiSubTab('split');setTab('ai');scrollRepPage({top:0,left:0,behavior:'auto'})}} planName={state.split.name} minimize={()=>{setShowRun(true);setTab("home");scrollRepPage({top:0,left:0,behavior:'auto'})}} weeklyGoal={state.profile.trainingDaysPerWeek} visible={tab==="run"} weight={state.profile.bodyWeightKg} name={state.profile.name} draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={saveRunEntry} onClose={()=>{setShowRun(false);setTab("home")}}/></React.Suspense>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
+        <main className="rep-run-page"  style={{display:tab==='run'?'block':'none'}}>{(tab==='run'||showRun)&&<React.Suspense fallback={<SecondaryLoading/>}><RunPanel command={runCommand} chimes={!!state.feedback?.chimes} onPlan={()=>{setAiSubTab('split');setTab('ai');scrollRepPage({top:0,left:0,behavior:'auto'})}} planName={state.split.name} minimize={()=>{setShowRun(true);setTab("home");scrollRepPage({top:0,left:0,behavior:'auto'})}} weeklyGoal={state.profile.trainingDaysPerWeek} visible={tab==="run"} weight={state.profile.bodyWeightKg} name={athleteName} draftKey={storageKey+':active-run'} initialMode={runInitialMode} notifications={!!liveOptions.notifications} haptics={haptics} audio={audioBeta} onShare={()=>{setShowRun(false);setTab("home");setShareEdition('run');setShowShareModal(true)}} runs={Array.isArray(state.runs)?state.runs:[]} onSave={saveRunEntry} onClose={()=>{setShowRun(false);setTab("home")}}/></React.Suspense>}{tab==='run'&&<RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>}</main>
         </ScreenRecovery>
         <ScreenRecovery route={tab}>
         {/* ===================== TAB 1: HOME ===================== */}
         {tab === 'home' && (
           <main className="space-y-4 animate-enter approved-dashboard">
-            <DailyHero name={state.profile.name} entry={state.readinessEntries?.[localDay]} weekCount={weekCount} weekGoal={Number(state.profile.trainingDaysPerWeek)||4} streak={currentStreak} onCheck={()=>setCheckOpen(true)} onProgress={()=>setTab('progress')}/>
+            <DailyHero name={athleteName} entry={state.readinessEntries?.[localDay]} week={week} streak={currentStreak} onCheck={()=>setCheckOpen(true)} onProgress={()=>setTab('progress')}/>
             <section className="glass-panel rounded-[28px] p-5 prism-mission cinematic-mission"><WorkoutArtwork/><p className="precision-ready"><span/> {sessionActive?"IN SESSION":"NEXT SESSION"}</p>
               <div className="flex items-center justify-between text-[11px] font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                 <span className="uppercase tracking-[0.12em]">Up Next · {state.split.name}</span>
                 <span className="tabular-nums">
-                  Day {state.activeDayIndex + 1}/{state.split.days.length}
+                  {week.completed}/{week.goal} this week
                 </span>
               </div>
 
@@ -1995,15 +1999,15 @@ function AthleteApp({account,storageKey}) {
               </p>
 
               <div className="grid grid-cols-3 gap-2 my-4">
-                <div className="glass-soft rounded-2xl p-2.5 text-center">
+                <div className="rc-workout-fact text-center">
                   <div className="text-sm font-semibold tabular-nums">{crunchMeta.items.length}</div>
                   <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Exercises</div>
                 </div>
-                <div className="glass-soft rounded-2xl p-2.5 text-center">
+                <div className="rc-workout-fact text-center">
                   <div className="text-sm font-semibold tabular-nums">{crunchMeta.totalSets}</div>
                   <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Sets</div>
                 </div>
-                <div className="glass-soft rounded-2xl p-2.5 text-center">
+                <div className="rc-workout-fact text-center">
                   <div className="text-sm font-semibold tabular-nums">~{crunchMeta.estMinutes}m</div>
                   <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Est. Time</div>
                 </div>
@@ -2040,9 +2044,9 @@ function AthleteApp({account,storageKey}) {
                 </button>
               </div>
             </section>
-            <section className="approved-quick-grid" aria-label="Quick actions"><button onClick={()=>setTab('workout')}><span>↗</span>Workout</button><button onClick={()=>{setShowRun(true);setTab('run')}}><Footprints/>Run</button><button onClick={()=>setShowMealModal(true)}><span>＋</span>Nutrition</button><button onClick={()=>setTab('progress')}><span>▥</span>Progress</button></section>
+            <section className="approved-quick-grid" aria-label="Quick actions"><button onClick={()=>setTab('workout')}><LiftIcon/>Workout</button><button onClick={()=>{setShowRun(true);setTab('run')}}><Footprints/>Run</button><button onClick={()=>setShowMealModal(true)}><AddIcon/>Nutrition</button><button onClick={()=>setTab('progress')}><ChartNoAxesColumn/>Progress</button></section>
 
-            <section className="glass-panel rounded-3xl p-3 grid grid-cols-2 gap-2"><button className="glass-soft rounded-xl p-3 text-left" onClick={()=>{setRunInitialMode('Outdoor run');setShowRun(true);setTab('run')}}><strong>REP RUN</strong><p className="text-xs text-white/60">Track a run or walk</p></button><button className="glass-soft rounded-xl p-3 text-left" onClick={startBodyweight}><strong>REP ATHLETICS</strong><p className="text-xs text-white/60">Zero-equipment plan</p></button></section>
+            <section className="rc-flow rounded-3xl p-3 grid grid-cols-2 gap-2"><button className="glass-soft rounded-xl p-3 text-left" onClick={()=>{setRunInitialMode('Outdoor run');setShowRun(true);setTab('run')}}><strong>REP RUN</strong><p className="text-xs text-white/60">Track a run or walk</p></button><button className="glass-soft rounded-xl p-3 text-left" onClick={startBodyweight}><strong>REP ATHLETICS</strong><p className="text-xs text-white/60">Zero-equipment plan</p></button></section>
             <RepSteps uid={account.session.user.id} goal={state.stepGoal||8000} onGoal={stepGoal=>setState(p=>({...p,stepGoal}))}/>
             
 
@@ -2050,7 +2054,7 @@ function AthleteApp({account,storageKey}) {
             <ActivityOverview history={state.history}/>
             <RecentMilestones history={state.history} db={EXERCISE_MAP} unit={state.profile.unit} onView={()=>setTab('progress')}/>
             {/* XP & Gamification Strip */}
-            <section className="glass-panel rounded-[24px] p-4">
+            <section className="rc-flow rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <Award className="w-4 h-4" />
@@ -2068,7 +2072,7 @@ function AthleteApp({account,storageKey}) {
             </section>
 
             {/* Quick Nutrition Glass Card */}
-            <section className="glass-panel rounded-[24px] p-4">
+            <section className="rc-flow rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <Utensils className="w-4 h-4" />
@@ -2119,7 +2123,7 @@ function AthleteApp({account,storageKey}) {
 
             <WaterSurface goal={state.waterGoal||2000} value={state.hydration?.[todayISO()]||0} onChange={recordWater} onTick={()=>feedback("success",haptics)}/>
             {/* Weekly Fractional Volume Snapshot */}
-            <section className="glass-panel rounded-[24px] p-4">
+            <section className="rc-flow rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <Layers className="w-4 h-4" />
@@ -2176,6 +2180,7 @@ function AthleteApp({account,storageKey}) {
                       }
                       setState((prev) => ({ ...prev, activeDayIndex: idx }));
                     }}
+                    aria-pressed={active} data-prism-static="day-selector"
                     className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-medium transition ${
                       active ? 'btn-accent' : 'glass-soft'
                     }`}
@@ -2188,7 +2193,7 @@ function AthleteApp({account,storageKey}) {
 
             {activeDay.missing?.length>0&&<section className="glass-soft p-3 rounded-xl"><details><summary className="text-xs">Equipment adjustment · {activeDay.missing.length} omitted</summary><p className="text-xs mt-2">{activeDay.missing.join(' · ')}</p></details></section>}
             {/* Session status & action controls */}
-            <section className="glass-panel rounded-[24px] p-4">
+            <section className="rc-flow rep-session-actions rounded-[24px] p-4">
               <div className="flex items-start justify-between gap-2 mb-3">
                 <div>
                   <h2 className="text-xl font-bold tracking-tight">{activeDay.name}</h2>
@@ -2199,17 +2204,17 @@ function AthleteApp({account,storageKey}) {
                 </div>
                 {sessionActive && (
                   <div className="glass-soft rounded-full px-3 py-1 text-xs font-semibold tabular-nums flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="h-2 w-2 rounded-full rep-session-dot animate-pulse" aria-hidden="true" />
                     <span>{formatTimer(elapsedSec)}</span>
                   </div>
                 )}
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="rep-session-action-grid">
                 {!sessionActive ? (
                   <button
                     onClick={handleStartWorkout}
-                    className="btn-accent flex-1 h-10 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
+                    data-prism-static="session-action" className="btn-accent rep-session-primary rounded-xl flex items-center justify-center gap-1.5"
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
                     <span>Start Timer</span>
@@ -2217,16 +2222,16 @@ function AthleteApp({account,storageKey}) {
                 ) : (
                   <button
                     onClick={handleFinishWorkout}
-                    className="btn-accent flex-1 h-10 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
+                    data-prism-static="session-action" className="btn-accent rep-session-primary rounded-xl flex items-center justify-center gap-1.5"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>Finish & Save</span>
                   </button>
                 )}
 
-                {sessionActive&&<button type="button" className="glass-soft px-3 rounded-xl text-xs" onClick={discardWorkout}>Discard workout</button>}
+                {sessionActive&&<button type="button" data-prism-static="session-action" className="glass-soft rep-discard-action rounded-xl" onClick={discardWorkout}>Discard workout</button>}
                 <button
-                  onClick={() => setShowCrunchModal(true)}
+                  onClick={() => setShowCrunchModal(true)} data-prism-static="session-action"
                   className={`glass-soft h-10 px-3 rounded-xl text-xs font-medium flex items-center gap-1.5 ${
                     timeCrunchMode !== 'full' ? 'ring-1 ring-amber-400/60' : ''
                   }`}
@@ -2236,7 +2241,7 @@ function AthleteApp({account,storageKey}) {
                 </button>
 
                 <button
-                  onClick={() => setShowPlateModal(true)}
+                  onClick={() => setShowPlateModal(true)} data-prism-static="session-action"
                   className="glass-soft h-10 px-3 rounded-xl text-xs font-medium flex items-center gap-1.5"
                 >
                   <Calculator className="w-3.5 h-3.5" />
@@ -2252,7 +2257,7 @@ function AthleteApp({account,storageKey}) {
               const ex = EXERCISE_MAP[row.exerciseId];
               if (!ex) return null;
               return (
-                <section key={row.rowId} className="glass-panel precision-exercise p-4">
+                <section key={row.rowId} className="rc-flow precision-exercise p-4">
                   <div className="flex items-start justify-between gap-2 mb-1">
                     <div>
                       <div className="flex items-center gap-1.5 flex-wrap">
@@ -2598,21 +2603,21 @@ function AthleteApp({account,storageKey}) {
             <RecentMilestones history={state.history} db={EXERCISE_MAP} unit={state.profile.unit}/>
             {/* KPI cards */}
             <section className="grid grid-cols-2 gap-2.5">
-              <div className="glass-panel rounded-[22px] p-4">
+              <div className="rc-stat">
                 <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Workouts</div>
                 <div className="text-2xl font-bold tabular-nums mt-1">{state.history.length}</div>
               </div>
-              <div className="glass-panel rounded-[22px] p-4">
+              <div className="rc-stat">
                 <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Total PRs</div>
                 <div className="text-2xl font-bold tabular-nums mt-1">{totalPRs}</div>
               </div>
-              <div className="glass-panel rounded-[22px] p-4">
+              <div className="rc-stat">
                 <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Total Volume</div>
                 <div className="text-xl font-bold tabular-nums mt-1">
                   {Math.round(kgToDisplay(totalHistoryVolumeKg, state.profile.unit)).toLocaleString()} {state.profile.unit}
                 </div>
               </div>
-              <div className="glass-panel rounded-[22px] p-4 flex flex-col justify-between">
+              <div className="rc-stat flex flex-col justify-between">
                 <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Social Card</div>
                 <button
                   onClick={() => setShowShareModal(true)}
@@ -2625,7 +2630,7 @@ function AthleteApp({account,storageKey}) {
             </section>
 
             {/* Volume trend SVG */}
-            <section className="glass-panel rounded-[24px] p-4">
+            <section className="rc-flow rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <TrendingUp className="w-4 h-4" />
@@ -2637,7 +2642,7 @@ function AthleteApp({account,storageKey}) {
             </section>
 
             {/* Exercise 1RM tracker */}
-            <section className="glass-panel rounded-[24px] p-4">
+            <section className="rc-flow rounded-[24px] p-4">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <h3 className="text-sm font-semibold">Estimated 1RM</h3>
                 <select
@@ -2678,7 +2683,7 @@ function AthleteApp({account,storageKey}) {
             </section>
 
             {/* Workout History Log */}
-            <section className="glass-panel rounded-[24px] p-4">
+            <section className="rc-flow rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-semibold">Session History</h3>
                 {state.sampleSeeded && (
@@ -2694,7 +2699,7 @@ function AthleteApp({account,storageKey}) {
                   state.history.map((h) => {
                     const open = expandedHistoryId === h.id;
                     return (
-                      <div key={h.id} className="glass-soft rounded-2xl p-3">
+                      <div key={h.id} className="rc-list-row rounded-2xl p-3">
                         <button
                           onClick={() => setExpandedHistoryId(open ? null : h.id)}
                           className="w-full flex items-center justify-between text-left"
@@ -2750,13 +2755,13 @@ function AthleteApp({account,storageKey}) {
         {/* ===================== TAB 5: PROFILE ===================== */}
         {tab === 'profile' && (
           <main className="space-y-4 animate-enter">
-            <AthleteProfileHero profile={state.profile} history={state.history} runs={state.runs||[]} onBody={()=>{setBodyStart("measurements");setTab("body")}}/>
-            <section className="glass-panel p-4"><h3>Appearance</h3><GlassTabs surface="liquid" size="lg" aria-label="Appearance" className="rep-optical-segments" value={finishUI} options={[{value:'pearl',label:'Pearl'},{value:'oled',label:'OLED'}]} highlightClassName="rep-rest-lens" onValueChange={v=>{applyFinish(v);feedback('selection',haptics)}}/></section><AccountPanel account={account}/>
+            <AthleteProfileHero profile={{...state.profile,name:athleteName}} history={state.history} runs={state.runs||[]} onBody={()=>{setBodyStart("measurements");setTab("body")}}/>
+            <section className="rc-flow p-4"><h3>Appearance</h3><GlassTabs surface="liquid" size="lg" aria-label="Appearance" className="rep-optical-segments" value={finishUI} options={[{value:'pearl',label:'Pearl'},{value:'oled',label:'OLED'}]} highlightClassName="rep-rest-lens" onValueChange={v=>{applyFinish(v);feedback('selection',haptics)}}/></section><AccountPanel account={account}/>
             <LivePreferences settings={liveOptions} onChange={liveOptions=>setState(p=>({...p,liveOptions}))}/>
-            <section className="glass-panel rounded-2xl p-4 space-y-3"><h3 className="font-semibold">Training feedback</h3><div className="rep-native-switch-row"><RepSwitch label="Haptic feedback" description="Set completion, session milestones and timer alerts" labelSide="left" size="md" color="#85858a" theme={finishUI==='oled'?'dark':'light'} checked={haptics} onChange={enabled=>{setState(p=>({...p,feedback:{...p.feedback,haptics:enabled}}));feedback('tap',enabled)}}/></div><button type="button" className="glass-soft prism-wide" disabled={!haptics} onClick={async()=>{const result=await testHaptics(haptics);showToast(result.message)}}>Test haptic feedback</button><div className="rep-native-switch-row"><RepSwitch label="Workout sounds" description="Offline start, kilometre, rest and finish tones" labelSide="left" size="md" color="#85858a" theme={finishUI==='oled'?'dark':'light'} checked={!!state.feedback?.chimes} onChange={chimes=>{setState(p=>({...p,feedback:{...p.feedback,chimes}}));tone('start',chimes)}}/></div><div className="rep-native-switch-row"><RepSwitch label="Audio coaching · BETA" description="Optional local English voice prompts on supported devices. Off by default." labelSide="left" size="md" color="#85858a" theme={finishUI==='oled'?'dark':'light'} checked={audioBeta} onChange={enabled=>{setState(p=>({...p,feedback:{...p.feedback,audioBeta:enabled}}));if(enabled&&!announceBeta('REP audio coaching enabled',true))showToast('Local voice unavailable on this device. Audio may not play.')}}/></div></section>
-            <section className="glass-panel p-4"><p className="rc-build-label">{BUILD_LABEL}</p><h3 className="text-base font-semibold">Motion & accessibility</h3><p className="text-sm mt-2 text-[var(--text-secondary)]">One signature design. Adjust motion and rendering for your device.</p><div className="grid grid-cols-2 gap-3 mt-3">{[['motion','Motion',['full','reduced','off']],['performance','Performance',['full','balanced','lite']]].map(([key,label,opts])=><label key={key} className="prism-field">{label}<select value={state.prism?.[key]||DEFAULT_PRISM[key]} onChange={e=>setState(v=>({...v,prism:{...DEFAULT_PRISM,...v.prism,[key]:e.target.value}}))}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}</div></section>
+            <section className="rc-flow rounded-2xl p-4 space-y-3"><h3 className="font-semibold">Training feedback</h3><div className="rep-native-switch-row"><RepSwitch label="Haptic feedback" description="Set completion, session milestones and timer alerts" labelSide="left" size="md" color="#85858a" theme={finishUI==='oled'?'dark':'light'} checked={haptics} onChange={enabled=>{setState(p=>({...p,feedback:{...p.feedback,haptics:enabled}}));feedback('tap',enabled)}}/></div><button type="button" className="glass-soft prism-wide" disabled={!haptics} onClick={async()=>{const result=await testHaptics(haptics);showToast(result.message)}}>Test haptic feedback</button><div className="rep-native-switch-row"><RepSwitch label="Workout sounds" description="Offline start, kilometre, rest and finish tones" labelSide="left" size="md" color="#85858a" theme={finishUI==='oled'?'dark':'light'} checked={!!state.feedback?.chimes} onChange={chimes=>{setState(p=>({...p,feedback:{...p.feedback,chimes}}));tone('start',chimes)}}/></div><div className="rep-native-switch-row"><RepSwitch label="Audio coaching · BETA" description="Optional local English voice prompts on supported devices. Off by default." labelSide="left" size="md" color="#85858a" theme={finishUI==='oled'?'dark':'light'} checked={audioBeta} onChange={enabled=>{setState(p=>({...p,feedback:{...p.feedback,audioBeta:enabled}}));if(enabled&&!announceBeta('REP audio coaching enabled',true))showToast('Local voice unavailable on this device. Audio may not play.')}}/></div></section>
+            <section className="rc-flow p-4"><p className="rc-build-label">{BUILD_LABEL}</p><h3 className="text-base font-semibold">Motion & accessibility</h3><p className="text-sm mt-2 text-[var(--text-secondary)]">One signature design. Adjust motion and rendering for your device.</p><div className="grid grid-cols-2 gap-3 mt-3">{[['motion','Motion',['full','reduced','off']],['performance','Performance',['full','balanced','lite']]].map(([key,label,opts])=><label key={key} className="prism-field">{label}<select value={state.prism?.[key]||DEFAULT_PRISM[key]} onChange={e=>setState(v=>({...v,prism:{...DEFAULT_PRISM,...v.prism,[key]:e.target.value}}))}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}</div></section>
             {/* Athlete Settings */}
-            <section className="glass-panel rounded-[24px] p-4 space-y-3">
+            <section className="rc-flow rounded-[24px] p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Edit3 className="w-4 h-4" />
@@ -2831,7 +2836,7 @@ function AthleteApp({account,storageKey}) {
             </section>
 
             {/* Equipment Profile */}
-            <section className="glass-panel rounded-[24px] p-4">
+            <section className="rc-flow rounded-[24px] p-4">
               <h3 className="text-sm font-semibold mb-1">Equipment Access</h3>
               <p className="rc-equipment-help">
                 Select available equipment. Live Swap updates immediately, even during a workout. Existing rows and logged sets stay intact; use Swap for unavailable movements. Future routines adapt automatically. Select Bench, Pull-up bar or Dip bars separately.
@@ -2866,7 +2871,7 @@ function AthleteApp({account,storageKey}) {
             </section>
 
             {/* Today's Meals Log */}
-            <section className="glass-panel rounded-[24px] p-4">
+            <section className="rc-flow rounded-[24px] p-4">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-semibold">Today’s Meals</h3>
                 <button
@@ -2882,7 +2887,7 @@ function AthleteApp({account,storageKey}) {
               ) : (
                 <div className="space-y-2">
                   {todayMeals.map((m) => (
-                    <div key={m.id} className="glass-soft rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                    <div key={m.id} className="rc-list-row rounded-xl px-3 py-2 flex items-center justify-between gap-2">
                       <div>
                         <div className="text-xs font-medium">{m.name}</div>
                         <div className="text-[10px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
@@ -2908,7 +2913,7 @@ function AthleteApp({account,storageKey}) {
             </section>
 
             {/* Offline Backup & Reset */}
-            <section className="glass-panel rounded-[24px] p-4 space-y-2.5">
+            <section className="rc-flow rounded-[24px] p-4 space-y-2.5">
               <h3 className="text-sm font-semibold">Offline Data & Backup</h3>
               <div className="grid grid-cols-2 gap-2">
                 <button

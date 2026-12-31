@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {Bookmark,BookOpen,ChevronDown} from 'lucide-react'
+import {Bookmark,BookOpen,ChevronDown,Dumbbell,Activity,PersonStanding,Footprints} from 'lucide-react'
 import {muscleActivity} from './muscle-activity.js'
 import {exerciseSearchText} from './exercise-expansion.js'
 // A single anatomical exercise avatar, reused for the complete catalog.
@@ -294,8 +294,14 @@ function ExerciseThumb({exercise,request,src}){
   if(typeof IntersectionObserver==='undefined'){request(exercise);return}
   const io=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){request(exercise);io.disconnect()}},{rootMargin:'100px'});io.observe(node);return()=>io.disconnect();
  },[exercise,request,supported]);
- const image=exercise.photo||src;
- return <i ref={ref} data-exercise-thumb={exercise.id} data-thumbnail-ready={image?'true':'false'} title={image?exercise.name+' movement preview':thumbnailCache.has(exercise.id)?'Unique movement thumbnail unavailable':'Preparing movement preview'} aria-hidden="true" style={{backgroundImage:image?'url('+JSON.stringify(image)+')':'none',backgroundSize:'cover',backgroundPosition:'center',backgroundColor:'var(--edge)'}}/>;
+ const [failed,setFailed]=useState([]);
+ const image=[exercise.photo,src].find(url=>url && !failed.includes(url));
+ const Fallback=/leg|squat|calf|lunge/i.test(exercise.name)?Footprints:
+   /stretch|mobility|yoga/i.test(exercise.name)?PersonStanding:
+   /cardio|run|walk|bike/i.test(exercise.name)?Activity:Dumbbell;
+ return <i ref={ref} data-exercise-thumb={exercise.id} data-thumbnail-ready={image?'true':'false'} aria-hidden="true">
+  {image?<img src={image} alt="" loading="lazy" onError={()=>setFailed(prev=>[...prev,image])} style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<Fallback/>}
+ </i>;
 }
 export function LibraryPanel({db,storageKey,history,ids,onCreate,onEdit}){
  const key=storageKey+':bookmarks'
@@ -305,7 +311,7 @@ export function LibraryPanel({db,storageKey,history,ids,onCreate,onEdit}){
  const receive=React.useCallback((id,image)=>{const owner=image&&thumbnailOwners.get(image);if(image&&(!owner||owner===id)){thumbnailOwners.set(image,id);thumbnailCache.set(id,image)}else thumbnailCache.set(id,null);setPending(p=>p.filter(x=>x.id!==id));refreshThumbs(n=>n+1)},[]);
  const worker=pending[0];
  const list=db.filter(x=>(filter==='All'||(filter==='3D'&&motionSpec(x).animated)||(filter==='Mine'?x.personal:(filter==='Today'?ids:saved).includes(x.id)))&&exerciseSearchText(x).includes(query.trim().toLowerCase()))
- return <section className="glass-panel rc-studio p-4" data-prism-static={open?'list':undefined}><button aria-expanded={open} onClick={()=>O(!open)}><BookOpen size={19}/>Exercise library · {db.length}<ChevronDown size={18}/></button>
+ return <section className="rc-flow rc-studio p-4" data-prism-static={open?'list':undefined}><button aria-expanded={open} onClick={()=>O(!open)}><BookOpen size={19}/>Exercise library · {db.length}<ChevronDown size={18}/></button>
  {open&&<><button className="glass-soft rounded-xl p-3 w-full" onClick={onCreate}>+ Create personal exercise</button><input type="search" placeholder="Exercise, muscle or equipment" value={query} onChange={e=>Q(e.target.value)}/><div className="rc-segs rep-library-filters">{['All','Today','3D','Saved','Mine'].map(v=><button key={v} aria-pressed={v===filter} onClick={()=>F(v)}>{v}</button>)}</div>
  {!list.length&&<p>No matching exercises</p>}
  {list.map(x=>{
