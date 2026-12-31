@@ -165,3 +165,105 @@
  .rc-week-strip [data-done=true] svg {stroke-width:3}
  .reference-shell .rc-week button {background:transparent!important;border:none!important;box-shadow:none!important;color:inherit!important}
 }
+
+/* Build 310 device feedback: native text and a single readable form plane.
+   Deliberately scoped to readiness and training; the optical dock is unchanged. */
+@layer editorial {
+ html[data-finish=oled] .reference-shell {
+   --rep-form-plane:#171719;--rep-form-control:#222225;--rep-form-ink:#f5f5f7;
+   --rep-form-muted:#c0c0c7;--rep-form-rule:#ffffff26;--rep-form-selected:#f5f5f7;--rep-form-selected-ink:#111113;
+ }
+ html[data-finish=pearl] .reference-shell {
+   --rep-form-plane:#f9f9fb;--rep-form-control:#efeff2;--rep-form-ink:#19191c;
+   --rep-form-muted:#515159;--rep-form-rule:#16161c26;--rep-form-selected:#222226;--rep-form-selected-ink:#fff;
+ }
+ .reference-shell .rep-readiness-sheet {
+   box-sizing:border-box;
+   background:var(--rep-form-plane)!important;color:var(--rep-form-ink)!important;
+   border:1px solid var(--rep-form-rule)!important;
+   box-shadow:inset 0 1px 0 #ffffff18,0 -12px 40px #0005!important;
+   padding:16px 20px calc(20px + env(safe-area-inset-bottom,0px))!important;
+   max-height:min(86dvh,100%)!important;overflow-y:auto!important;
+   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ .reference-shell .rep-readiness-sheet:before,.reference-shell .rep-readiness-sheet:after{pointer-events:none}
+ .reference-shell .rep-readiness-sheet h3 {font:750 1.25rem/1.2 'Manrope Variable',sans-serif!important;color:var(--rep-form-ink)!important}
+ .reference-shell .rep-readiness-sheet .reference-checkin{
+   background:transparent!important;border:0!important;border-radius:0!important;
+   box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+   color:var(--rep-form-ink)!important;display:grid;gap:16px;
+ }
+ .reference-shell .rep-readiness-sheet .reference-checkin>p{
+   color:var(--rep-form-muted)!important;font-size:.875rem;line-height:1.45;
+ }
+ .reference-shell .rep-readiness-sheet .reference-check-item h4{color:var(--rep-form-ink)!important;font-weight:700;font-size:.9375rem}
+ .reference-shell .rep-readiness-sheet .reference-rating{gap:8px}
+ .reference-shell .rep-readiness-sheet .reference-rating button{
+   min-height:44px;min-width:0;border-radius:12px!important;
+   background:var(--rep-form-control)!important;border:1px solid var(--rep-form-rule)!important;
+   color:var(--rep-form-ink)!important;box-shadow:none!important;backdrop-filter:none!important;
+ }
+ .reference-shell .rep-readiness-sheet .reference-rating button[aria-pressed=true]{
+   background:var(--rep-form-selected)!important;color:var(--rep-form-selected-ink)!important;
+   border-color:var(--rep-form-selected)!important;font-weight:750!important;
+ }
+ .reference-shell .rep-readiness-sheet .reference-rating-ends,
+ .reference-shell .rep-readiness-sheet .reference-rating-ends small{color:var(--rep-form-muted)!important}
+ .reference-shell .rep-readiness-sheet .reference-check-score{
+   background:transparent!important;border:0!important;border-top:1px solid var(--rep-form-rule)!important;
+   border-radius:0!important;padding:12px 0 0!important;color:var(--rep-form-ink)!important;
+ }
+ .reference-shell .rep-readiness-sheet .reference-primary{
+   min-height:48px;width:100%;border:1px solid var(--rep-form-selected)!important;
+   background:var(--rep-form-selected)!important;color:var(--rep-form-selected-ink)!important;
+   font-weight:700!important;box-shadow:none!important;
+ }
+ .reference-shell .rep-readiness-sheet .reference-primary:disabled{
+   opacity:1!important;background:var(--rep-form-control)!important;color:var(--rep-form-muted)!important;
+   border-color:var(--rep-form-rule)!important;
+ }
+ .reference-shell .precision-workout .precision-heading{margin-block-end:8px!important}
+ .reference-shell .precision-workout .rc-studio{margin-block-start:12px!important;padding-block-start:8px!important}
+ .reference-shell .precision-workout .rc-studio>button:first-child{min-height:44px;margin:0!important}
+ .reference-shell .precision-workout .rc-days{
+   mask-image:none!important;gap:8px!important;padding-inline-end:0!important;
+ }
+ .reference-shell .precision-workout .rc-days button{
+   flex:0 0 auto;min-height:44px;padding:8px 14px!important;
+   font-size:.875rem!important;line-height:1.2!important;white-space:nowrap;
+   background:transparent!important;color:var(--rep-form-muted)!important;
+   border:1px solid var(--rep-form-rule)!important;box-shadow:none!important;
+ }
+ .reference-shell .precision-workout .rc-days button[aria-pressed=true]{
+   background:var(--rep-form-selected)!important;color:var(--rep-form-selected-ink)!important;
+   border-color:var(--rep-form-selected)!important;font-weight:750!important;
+ }
+ .reference-shell .precision-workout .rep-session-actions{margin-block-start:16px!important;padding-block-start:16px!important}
+ .reference-shell .precision-workout .rep-session-action-grid{
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+ }
+ .reference-shell .precision-workout .rep-session-action-grid:has(.rep-discard-action){
+   grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr));
+ }
+ .reference-shell .precision-workout .rep-session-action-grid>button{
+   min-height:44px;height:auto!important;min-width:0;white-space:nowrap!important;
+   display:flex;align-items:center;justify-content:center;gap:5px;padding:8px 5px!important;
+   font-size:clamp(11px,3.1vw,14px)!important;line-height:1.2!important;
+   background:var(--rep-form-control)!important;color:var(--rep-form-ink)!important;
+   border:1px solid var(--rep-form-rule)!important;box-shadow:none!important;
+ }
+ .reference-shell .precision-workout .rep-session-action-grid>button svg{flex:none}
+ .reference-shell .precision-workout .rep-session-action-grid>.rep-session-primary{
+   grid-column:1/-1;min-height:48px!important;font-size:1rem!important;font-weight:750!important;
+   background:var(--rep-form-selected)!important;color:var(--rep-form-selected-ink)!important;
+   border-color:var(--rep-form-selected)!important;
+ }
+ .reference-shell .precision-workout .rep-session-primary span{color:inherit!important;white-space:nowrap!important}
+ .reference-shell .precision-workout .rep-session-dot{background:currentColor!important}
+ .reference-shell .precision-workout .reference-focus-top,
+ .reference-shell .precision-workout .reference-focus-top :is(span,svg){
+   color:var(--rep-form-muted)!important;opacity:1!important;
+ }
+ .reference-shell .precision-workout .reference-focus-top{font-size:.8125rem;font-weight:600}
+ @media(prefers-reduced-motion:reduce){.reference-shell .rep-session-dot{animation:none!important}}
+}

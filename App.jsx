@@ -892,7 +892,7 @@ function SheetContent({ open, title, subtitle, onClose, children, variant='' }) 
       onClick={onClose}
     >
       <div
-        className={"glass-panel-strong animate-sheet w-full max-w-[460px] max-h-[86dvh] overflow-y-auto no-scrollbar rounded-[28px] p-5 pb-7 "+(variant==="calendar"?"reference-calendar-sheet":variant==="studio"?"reference-studio-sheet":personal?"rep-personal-sheet":"")}
+        className={"glass-panel-strong animate-sheet w-full max-w-[460px] max-h-[86dvh] overflow-y-auto no-scrollbar rounded-[28px] p-5 pb-7 "+(variant==="calendar"?"reference-calendar-sheet":variant==="studio"?"reference-studio-sheet":variant==="readiness"?"rep-readiness-sheet":personal?"rep-personal-sheet":"")}
         onClick={(e) => e.stopPropagation()}
       >
         <div className={"mx-auto mb-3 h-1 w-10 rounded-full bg-white/25"+(personal?" shrink-0":"")} />
@@ -1969,7 +1969,7 @@ function AthleteApp({account,storageKey}) {
         <header className="prism-header"><GlassButton surface="liquid" material="clear" size="md" tint={0.16} blur={0} pull={true} className="rep-header-control" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={22}/></GlassButton><div className="prism-brand"><ChromeMark/><div><h1>REP CULTURE</h1><small>More than a workout.</small></div></div><GlassButton surface="liquid" material="clear" size="md" tint={0.16} blur={0} pull={true} className="rep-header-control" role="switch" aria-label="OLED dark theme" aria-checked={finishUI==='oled'} onClick={()=>applyFinish(finishUI==='oled'?'pearl':'oled')}>{finishUI==='oled'?<SunMode size={18}/>:<MoonMode size={18}/>}</GlassButton><GlassButton surface="liquid" material="clear" size="md" tint={0.16} blur={0} pull={true} className="rep-header-control" aria-label="Edit athlete profile"  onClick={()=>setTab('profile')}>{String(athleteName).trim().slice(0,1).toUpperCase()}</GlassButton></header>
         <SideMenu tab={tab} open={menuOpen} onClose={()=>setMenuOpen(false)} onNavigate={id=>{setMenuOpen(false);if(id==="body")setBodyStart("load");if(id==='ai'){setAiSubTab('coach');setTab('ai')}else if(id==='calendar')setCalendarOpen(true);else if(id==='split'){setAiSubTab('split');setTab('ai')}else if(id==='crunch'){setTab('workout');setShowCrunchModal(true)}else if(id==='plates')setShowPlateModal(true);else if(id==='fuel'){setTab('fuel')}else if(id==='creator')setShowShareModal(true);else if(id==='run'){setShowRun(true);setTab('run')}else if(id==='athletics')startBodyweight();else setTab(id)}}/>
 
-        <BottomSheet open={checkOpen} title="Daily readiness" onClose={()=>setCheckOpen(false)}><ReadinessCheck key={localDay} entry={state.readinessEntries?.[localDay]} onTick={()=>feedback('selection',haptics)} onSave={entry=>{setState(p=>({...p,readinessEntries:{...p.readinessEntries,[localDay]:entry}}));setCheckOpen(false);feedback('success',haptics);showToast('Readiness check-in saved')}}/></BottomSheet>
+        <BottomSheet variant="readiness" open={checkOpen} title="Daily readiness" onClose={()=>setCheckOpen(false)}><ReadinessCheck key={localDay} entry={state.readinessEntries?.[localDay]} onTick={()=>feedback('selection',haptics)} onSave={entry=>{setState(p=>({...p,readinessEntries:{...p.readinessEntries,[localDay]:entry}}));setCheckOpen(false);feedback('success',haptics);showToast('Readiness check-in saved')}}/></BottomSheet>
         <BottomSheet variant="calendar" open={calendarOpen} title="Training calendar" onClose={()=>setCalendarOpen(false)}><TrainingCalendar onTick={()=>feedback("selection",haptics)} history={state.history} split={state.split} activeIndex={state.activeDayIndex} plan={state.calendarPlan||{}} onPlan={(d,entry)=>setState(p=>{let next={...p.calendarPlan};if(entry)next[d]=entry;else delete next[d];return {...p,calendarPlan:next}})} onSelectDay={id=>{if(sessionActive){showToast('Finish your active workout first');return}let idx=state.split.days.findIndex(d=>d.id===id);if(idx<0){showToast('That split day no longer exists');return}setState(p=>({...p,activeDayIndex:idx}));setCalendarOpen(false);setTab('workout')}}/></BottomSheet>
         <BottomSheet open={splitEditorOpen} title="Edit Split" onClose={()=>{setPendingSplit(null);setSplitEditorOpen(false)}}>{splitEditorOpen&&<SplitEditor split={pendingSplit||state.split} exercises={EXERCISE_DB.filter(ex=>exerciseAvailable(ex,state.equipment))} onSave={split=>{if(sessionActive){showToast('Finish the current workout first');return}setState(p=>({...p,split:adaptEquipment({...split,equipmentSource:split.days},p.equipment),activeDayIndex:0}));setPendingSplit(null);setSplitEditorOpen(false);showToast('Split saved')}}/>}</BottomSheet>
 
@@ -2180,6 +2180,7 @@ function AthleteApp({account,storageKey}) {
                       }
                       setState((prev) => ({ ...prev, activeDayIndex: idx }));
                     }}
+                    aria-pressed={active} data-prism-static="day-selector"
                     className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-medium transition ${
                       active ? 'btn-accent' : 'glass-soft'
                     }`}
@@ -2192,7 +2193,7 @@ function AthleteApp({account,storageKey}) {
 
             {activeDay.missing?.length>0&&<section className="glass-soft p-3 rounded-xl"><details><summary className="text-xs">Equipment adjustment · {activeDay.missing.length} omitted</summary><p className="text-xs mt-2">{activeDay.missing.join(' · ')}</p></details></section>}
             {/* Session status & action controls */}
-            <section className="rc-flow rounded-[24px] p-4">
+            <section className="rc-flow rep-session-actions rounded-[24px] p-4">
               <div className="flex items-start justify-between gap-2 mb-3">
                 <div>
                   <h2 className="text-xl font-bold tracking-tight">{activeDay.name}</h2>
@@ -2203,17 +2204,17 @@ function AthleteApp({account,storageKey}) {
                 </div>
                 {sessionActive && (
                   <div className="glass-soft rounded-full px-3 py-1 text-xs font-semibold tabular-nums flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="h-2 w-2 rounded-full rep-session-dot animate-pulse" aria-hidden="true" />
                     <span>{formatTimer(elapsedSec)}</span>
                   </div>
                 )}
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="rep-session-action-grid">
                 {!sessionActive ? (
                   <button
                     onClick={handleStartWorkout}
-                    className="btn-accent flex-1 h-10 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
+                    data-prism-static="session-action" className="btn-accent rep-session-primary rounded-xl flex items-center justify-center gap-1.5"
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
                     <span>Start Timer</span>
@@ -2221,16 +2222,16 @@ function AthleteApp({account,storageKey}) {
                 ) : (
                   <button
                     onClick={handleFinishWorkout}
-                    className="btn-accent flex-1 h-10 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
+                    data-prism-static="session-action" className="btn-accent rep-session-primary rounded-xl flex items-center justify-center gap-1.5"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>Finish & Save</span>
                   </button>
                 )}
 
-                {sessionActive&&<button type="button" className="glass-soft px-3 rounded-xl text-xs" onClick={discardWorkout}>Discard workout</button>}
+                {sessionActive&&<button type="button" data-prism-static="session-action" className="glass-soft rep-discard-action rounded-xl" onClick={discardWorkout}>Discard workout</button>}
                 <button
-                  onClick={() => setShowCrunchModal(true)}
+                  onClick={() => setShowCrunchModal(true)} data-prism-static="session-action"
                   className={`glass-soft h-10 px-3 rounded-xl text-xs font-medium flex items-center gap-1.5 ${
                     timeCrunchMode !== 'full' ? 'ring-1 ring-amber-400/60' : ''
                   }`}
@@ -2240,7 +2241,7 @@ function AthleteApp({account,storageKey}) {
                 </button>
 
                 <button
-                  onClick={() => setShowPlateModal(true)}
+                  onClick={() => setShowPlateModal(true)} data-prism-static="session-action"
                   className="glass-soft h-10 px-3 rounded-xl text-xs font-medium flex items-center gap-1.5"
                 >
                   <Calculator className="w-3.5 h-3.5" />
