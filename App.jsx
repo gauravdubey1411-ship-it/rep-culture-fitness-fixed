@@ -1,4 +1,5 @@
 import BottomNav from './src/BottomNav.jsx';
+import {useWhatsNew,WhatsNew} from './src/whats-new.jsx';
 import {scrollRepPage} from './src/rep-scroll.js';
 import {GlassButton} from '@/components/liquid-glass/glass-button';
 import {GlassTabs} from '@/components/liquid-glass/glass-tabs';
@@ -1934,6 +1935,8 @@ function AthleteApp({account,storageKey}) {
     }));
   };
 
+  const whatsNew=useWhatsNew({enabled:state.onboardingCompleted&&!state.storageReadError,existing:state.onboardingCompleted});
+  const openReleaseFeature=id=>{whatsNew.close();if(id==='coach'){setAiSubTab('coach');setTab('ai')}else if(id==='calendar'){setCalendarOpen(true)}else if(id==='run'){setShowRun(true);setTab('run')}else if(id==='body'){setBodyStart('load');setTab('body')}else setTab(id)};
   const liveOptions=state.liveOptions||{};
   const currentRow=sessionRows.find(r=>r.sets.some(s=>!s.done));
   const completedSetCount=sessionRows.reduce((n,r)=>n+r.sets.filter(s=>s.done).length,0);
@@ -1962,6 +1965,7 @@ function AthleteApp({account,storageKey}) {
   return (
     <div className="rc-shell cinematic-shell reference-shell flex justify-center" data-page={tab} data-build={BUILD_LABEL}><LightStream/><MotionSurface/>
       <Toast message={toast} />
+      <WhatsNew model={whatsNew} onContinue={()=>{whatsNew.close();setTab("home")}} onTry={openReleaseFeature}/>
       {storageError&&<div className="rc-storage-warning" role="alert">Unable to save locally. Keep the app open and export a backup before closing.</div>}
 
       <div className="rep-page-scroll w-full max-w-[460px] relative px-5 pt-4 pb-36">
@@ -2757,6 +2761,7 @@ function AthleteApp({account,storageKey}) {
           <main className="space-y-4 animate-enter">
             <AthleteProfileHero profile={{...state.profile,name:athleteName}} history={state.history} runs={state.runs||[]} onBody={()=>{setBodyStart("measurements");setTab("body")}}/>
             <section className="rc-flow p-4"><h3>Appearance</h3><GlassTabs surface="liquid" size="lg" aria-label="Appearance" className="rep-optical-segments" value={finishUI} options={[{value:'pearl',label:'Pearl'},{value:'oled',label:'OLED'}]} highlightClassName="rep-rest-lens" onValueChange={v=>{applyFinish(v);feedback('selection',haptics)}}/></section><AccountPanel account={account}/>
+            <button type="button" className="rc-flow rounded-2xl p-4 w-full flex justify-between items-center text-left" onClick={whatsNew.show}><span>What’s New in REP CULTURE</span><ChevronRight size={18}/></button>
             <LivePreferences settings={liveOptions} onChange={liveOptions=>setState(p=>({...p,liveOptions}))}/>
             <section className="rc-flow rounded-2xl p-4 space-y-3"><h3 className="font-semibold">Training feedback</h3><div className="rep-native-switch-row"><RepSwitch label="Haptic feedback" description="Set completion, session milestones and timer alerts" labelSide="left" size="md" color="#85858a" theme={finishUI==='oled'?'dark':'light'} checked={haptics} onChange={enabled=>{setState(p=>({...p,feedback:{...p.feedback,haptics:enabled}}));feedback('tap',enabled)}}/></div><button type="button" className="glass-soft prism-wide" disabled={!haptics} onClick={async()=>{const result=await testHaptics(haptics);showToast(result.message)}}>Test haptic feedback</button><div className="rep-native-switch-row"><RepSwitch label="Workout sounds" description="Offline start, kilometre, rest and finish tones" labelSide="left" size="md" color="#85858a" theme={finishUI==='oled'?'dark':'light'} checked={!!state.feedback?.chimes} onChange={chimes=>{setState(p=>({...p,feedback:{...p.feedback,chimes}}));tone('start',chimes)}}/></div><div className="rep-native-switch-row"><RepSwitch label="Audio coaching · BETA" description="Optional local English voice prompts on supported devices. Off by default." labelSide="left" size="md" color="#85858a" theme={finishUI==='oled'?'dark':'light'} checked={audioBeta} onChange={enabled=>{setState(p=>({...p,feedback:{...p.feedback,audioBeta:enabled}}));if(enabled&&!announceBeta('REP audio coaching enabled',true))showToast('Local voice unavailable on this device. Audio may not play.')}}/></div></section>
             <section className="rc-flow p-4"><p className="rc-build-label">{BUILD_LABEL}</p><h3 className="text-base font-semibold">Motion & accessibility</h3><p className="text-sm mt-2 text-[var(--text-secondary)]">One signature design. Adjust motion and rendering for your device.</p><div className="grid grid-cols-2 gap-3 mt-3">{[['motion','Motion',['full','reduced','off']],['performance','Performance',['full','balanced','lite']]].map(([key,label,opts])=><label key={key} className="prism-field">{label}<select value={state.prism?.[key]||DEFAULT_PRISM[key]} onChange={e=>setState(v=>({...v,prism:{...DEFAULT_PRISM,...v.prism,[key]:e.target.value}}))}>{opts.map(o=><option key={o}>{o}</option>)}</select></label>)}</div></section>
