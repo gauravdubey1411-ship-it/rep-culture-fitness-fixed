@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {Capacitor} from '@capacitor/core';
 import {Camera as NativeCamera,CameraResultType,CameraSource} from '@capacitor/camera';
 import {resizePhoto} from './src/online-ai.js';
+import GoogleMealHandoff from './src/google-meal-handoff.jsx';
+import {beginMealReview,reviewedMealRecord,applyReviewedMeal} from './src/google-meal-review.js';
 import {IntelligenceHero,IntelligenceTopics} from './src/rep-intelligence.jsx';
 import {LightStream, PrecisionHeading, ActivityOverview, RestDial, WorkoutArtwork, DashboardMetrics, WeightTrend, RecentMilestones} from './src/precision.jsx';
 import {CinematicOnboardingArt, MotionSurface, BUILD_LABEL} from './src/cinematic.jsx';
@@ -1727,6 +1729,19 @@ export default function App() {
 
   const handleSaveCustomMeal = () => {
     if(photoLock.current||mealSaveLock.current)return;
+    const imported=mealDraft.source==='user-imported-ai-estimate';
+    if(imported){
+      try{
+        const now=new Date();
+        const record=reviewedMealRecord(mealDraft,{age:state.profile?.age,date:todayISO(),time:`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`});
+        if(state.meals.some(m=>m.id===record.id)){showToast('This draft is already logged.');return;}
+        mealSaveLock.current=true;
+        setState(prev=>applyReviewedMeal(prev,record));
+        setMealText('');setMealPhotoName('');setMealPhotoUrl('');setPhotoError('');
+        setMealDraft({name:'',calories:'',protein:'',carbs:'',fat:'',note:''});setShowMealModal(false);
+        showToast('Reviewed meal saved (+15 XP)');setTimeout(()=>{mealSaveLock.current=false},500);return;
+      }catch(err){showToast(err.message);return;}
+    }
     if(String(mealDraft.calories).trim()===''||['calories','protein','carbs','fat'].some(k=>!Number.isFinite(Number(mealDraft[k]))||Number(mealDraft[k])<0||Number(mealDraft[k])>10000)){showToast('Enter valid, non-negative nutrition values');return;}
     const cals = Number(mealDraft.calories)||0;
     const pro = Number(mealDraft.protein)||0;
@@ -1749,7 +1764,7 @@ export default function App() {
           protein: pro,
           carbs: Number(mealDraft.carbs)||0,
           fat: Number(mealDraft.fat)||0,
-          source:'manual-or-text-estimate',
+          source:mealDraft.source==='user-imported-ai-estimate'?'user-imported-ai-estimate':'manual-or-text-estimate',
           time: timeStr
         },
         ...prev.meals
@@ -2981,6 +2996,7 @@ export default function App() {
                     <div key={m.id} className="glass-soft rounded-xl px-3 py-2 flex items-center justify-between gap-2">
                       <div>
                         <div className="text-xs font-medium">{m.name}</div>
+                        {m.source==='user-imported-ai-estimate'&&<span className="text-[10px]" style={{color:'var(--text-muted)'}}>AI estimate · reviewed</span>}
                         <div className="text-[10px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
                           {m.time} · {m.calories} kcal · {m.protein}g P · {m.carbs}g C · {m.fat}g F
                         </div>
@@ -3355,6 +3371,8 @@ export default function App() {
 
           <div className="grid grid-cols-2 gap-2"><button disabled={photoBusy} className="glass-soft rc-mode" onClick={takeMealPhoto}><Camera className="w-4 h-4"/> Take photo</button><button disabled={photoBusy} className="glass-soft rc-mode" onClick={()=>photoInputRef.current?.click()}>Choose photo</button><input ref={photoInputRef} type="file" accept="image/*" onChange={handleMealPhotoPick} className="hidden"/><input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleMealPhotoPick} className="hidden"/></div>
           {mealPhotoUrl&&<div className="space-y-2"><img src={mealPhotoUrl} alt="Selected meal" className="w-full max-h-64 object-contain rounded-2xl"/><p className="text-xs">Photo is a private visual reference. The local coach cannot recognize ingredients from an image. Describe the meal and tap Estimate, then adjust the values.</p><button className="glass-soft prism-wide" disabled={photoBusy} onClick={clearPhoto}>Remove photo</button></div>}
+          {Number(state.profile?.age)>=18&&<GoogleMealHandoff disabled={photoBusy} onDraft={draft=>setMealDraft(beginMealReview(draft,globalThis.crypto.randomUUID(),state.profile?.age))}/>}
+          {mealDraft.source==='user-imported-ai-estimate'&&<section className="space-y-2" aria-label="Review imported meal"><p className="text-xs font-semibold">AI estimate · Review before logging</p><p className="text-xs" style={{color:'var(--text-secondary)'}}>Check the recognized foods and portion estimates. Adjust the total calories and macros below; changing a portion here does not automatically recalculate nutrition.</p>{mealDraft.items.map((item,index)=><div key={index} className="grid grid-cols-2 gap-2"><label className="text-[10px]">Food<input aria-label={`Food ${index+1}`} maxLength={120} className="glass-soft w-full rounded-xl p-2 text-xs" value={item.name} onChange={e=>setMealDraft(d=>({...d,items:d.items.map((i,j)=>j===index?{...i,name:e.target.value}:i)}))}/></label><label className="text-[10px]">Portion<input aria-label={`Portion ${index+1}`} maxLength={120} className="glass-soft w-full rounded-xl p-2 text-xs" value={item.portion} onChange={e=>setMealDraft(d=>({...d,items:d.items.map((i,j)=>j===index?{...i,portion:e.target.value}:i)}))}/></label></div>)}</section>}
           {photoError&&<p role="alert" className="rc-ai-error">{photoError}</p>}
           {mealDraft.note && (
             <div className="glass-soft rounded-xl p-2.5 text-[11px] flex items-start gap-1.5" style={{ color: 'var(--text-secondary)' }}>
@@ -3414,7 +3432,7 @@ export default function App() {
             onClick={handleSaveCustomMeal} disabled={photoBusy}
             className="btn-accent w-full h-11 rounded-2xl text-xs font-semibold"
           >
-            Save Meal to Today
+            {mealDraft.source==='user-imported-ai-estimate'?'Confirm & log estimated meal':'Save Meal to Today'}
           </button>
         </div>
       </BottomSheet>
