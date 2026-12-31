@@ -24,3 +24,6 @@ Run npm test. Preview module is not a complete MCP production implementation or 
 - Configure user-delegated OAuth before any user-scoped record access; no shared credentials or unauthenticated write tools.
 - Google explicitly prohibits agent-to-agent integrations. Keep REP's connected service deterministic: nutrition draft validation and confirmed fitness record actions. Do not attempt to call AI Mode from another autonomous agent. See https://developers.google.com/connected-apps/connected-apps-policy and https://developers.google.com/connected-apps/gpc/prerequisites.
 - Interim import is optional, manual, and not the final user experience. No public launch without owner approval, Google eligibility and end-to-end testing.
+
+## Security update
+The MCP default entrypoint is now protected by an OAuth resource-server gateway; see [authorization design](GOOGLE_CONNECT_AUTH.md). The authorization provider, live consent flow and account record access are not configured. The local/manual handoff remains unchanged.

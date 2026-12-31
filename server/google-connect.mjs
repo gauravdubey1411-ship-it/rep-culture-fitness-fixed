@@ -1,4 +1,5 @@
 import {MEAL_SCHEMA,MEAL_PROMPT,normalizeMeal} from '../src/google-connect.js';
+import {createProtectedHandler} from './google-connect-auth.mjs';
 const tool={name:'draft_meal',description:'Prepare an estimated nutrition draft from a meal analysis already performed by Google. Does not save or access any user record. The user must review and confirm in REP CULTURE.',inputSchema:MEAL_SCHEMA,annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}};
 export function handleRPC(req){
  if(!req||typeof req!=='object'||Array.isArray(req)||req.jsonrpc!=='2.0'||typeof req.method!=='string')return {jsonrpc:'2.0',id:null,error:{code:-32600,message:'Invalid request'}};
@@ -15,8 +16,8 @@ export function handleRPC(req){
  }
  return error(-32601,'Method not found');
 }
-// Preview transport only: no account access, no persistent records, no deployment config.
-export default {async fetch(request){
+// Internal transport: no account access, no persistent records. Public entrypoint below requires authorization.
+export async function handleTransport(request){
  if(new URL(request.url).pathname!=='/mcp')return new Response('Not found',{status:404});
  if(request.method!=='POST')return new Response('Method not allowed',{status:405,headers:{Allow:'POST'}});
  if(!(request.headers.get('content-type')||'').toLowerCase().startsWith('application/json'))return new Response('Expected JSON',{status:415});
@@ -26,4 +27,5 @@ export default {async fetch(request){
  const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length}
  let body;try{body=JSON.parse(new TextDecoder().decode(bytes))}catch{return Response.json({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Parse error'}},{headers:{'Cache-Control':'no-store'}})}
  const result=handleRPC(body);return result===null?new Response(null,{status:202}):Response.json(result,{headers:{'Cache-Control':'no-store'}});
-}};
+}
+export default {fetch:createProtectedHandler(handleTransport)};
