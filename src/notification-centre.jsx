@@ -8,7 +8,7 @@ import {useProduct} from './control-center.jsx';
 import {officialApkUrl,releaseIsNewer} from './release-version.js';
 const Update=registerPlugin('RepUpdate');
 const native=Capacitor.getPlatform()==='android', LEGACY=183726491, BASE=183730000, LIMIT=1000000;
-const own=n=>n.id===LEGACY||(n.id>=BASE&&n.id<BASE+LIMIT);
+const own=n=>!!n&&(n.id===LEGACY||(n.id>=BASE&&n.id<BASE+LIMIT));
 const notificationId=key=>{let h=2166136261;for(const c of key){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return BASE+((h>>>0)%LIMIT)};
 let queue=Promise.resolve();
 const serial=fn=>{queue=queue.catch(()=>{}).then(fn);return queue};
@@ -28,26 +28,28 @@ function synchronize(reminders,uid,items,settings){if(!native)return Promise.res
  if(isQuiet(new Date(),settings))return;
  for(const n of items.filter(n=>!n.read&&settings.categories[n.category]&&['pr','goal','ai'].includes(n.category)&&Date.now()-n.createdAt<86400000)){if(ledger[n.key])continue;const id=notificationId(uid+':'+n.key),channelId=await channel(n.category);await LocalNotifications.schedule({notifications:[{id,title:n.title,body:n.body,channelId,extra:{...n,uid}}]});mark(n.key,Date.now())}
 })}
-function read(key){try{const v=JSON.parse(localStorage.getItem(key)||'{}');return {settings:prefs(v.settings),items:Array.isArray(v.items)?v.items:[]}}catch{return {settings:prefs(),items:[]}}}
+function read(key){try{const v=JSON.parse(localStorage.getItem(key)||'{}');return {settings:prefs(v.settings),items:Array.isArray(v.items)?v.items.filter(n=>n&&typeof n.key==='string'&&typeof n.category==='string'&&typeof n.route==='string'&&Number.isFinite(n.createdAt)):[]}}catch{return {settings:prefs(),items:[]}}}
 export function usePersonalNotifications({uid,enabled,history,calendar,protein,proteinTarget,mealCount,active,onRoute,profile,bodyLogs,calories,calorieTarget,water,waterGoal}){
  const key='rep.notifications.v1:'+uid;
  const release=useProduct('rep-web');const apk=officialApkUrl(release?.release_url);const releaseBuild=apk&&releaseIsNewer(release,import.meta.env.VITE_BUILD_ID)?Number(apk.match(/-(\d+)\.apk$/)?.[1]):null;
- const [data,setData]=useState(()=>read(key)),[now,setNow]=useState(()=>new Date()),[error,setError]=useState('');
+ const [data,setData]=useState(()=>read(key)),[now,setNow]=useState(()=>new Date()),[error,setError]=useState(''),[ready,setReady]=useState(false);
+ // Keep nonessential native work out of the initial athlete render. Cancel on unmount.
+ useEffect(()=>{if(!enabled){setReady(false);return}let timer=setTimeout(()=>setReady(true),5000);return()=>clearTimeout(timer)},[enabled,uid]);
  const route=useRef(onRoute);route.current=onRoute;
  useEffect(()=>{const refresh=()=>setNow(new Date());const t=setInterval(refresh,30000);let listener,disposed=false;document.addEventListener('visibilitychange',refresh);if(native)NativeApp.addListener('appStateChange',e=>{if(e.isActive)refresh()}).then(l=>{if(disposed)void l.remove();else listener=l}).catch(()=>{});return()=>{disposed=true;clearInterval(t);document.removeEventListener('visibilitychange',refresh);listener?.remove()}},[]);
- useEffect(()=>{if(!enabled)return;setData(prev=>{const items=deriveInbox({now,history,calendar,protein,proteinTarget,mealCount,settings:prev.settings,existing:prev.items,active,profile,bodyLogs,calories,calorieTarget,water,waterGoal,releaseBuild});return items.length===prev.items.length&&items.every((x,i)=>x===prev.items[i])?prev:{...prev,items}})},[enabled,now,history,calendar,protein,proteinTarget,mealCount,active,data.settings,profile,bodyLogs,calories,calorieTarget,water,waterGoal,releaseBuild]);
+ useEffect(()=>{if(!enabled||!ready)return;setData(prev=>{try{const items=deriveInbox({now,history,calendar,protein,proteinTarget,mealCount,settings:prev.settings,existing:prev.items,active,profile,bodyLogs,calories,calorieTarget,water,waterGoal,releaseBuild});return items.length===prev.items.length&&items.every((x,i)=>x===prev.items[i])?prev:{...prev,items}}catch(e){console.warn('REP notification calculation skipped',e);return prev}})},[enabled,ready,now,history,calendar,protein,proteinTarget,mealCount,active,data.settings,profile,bodyLogs,calories,calorieTarget,water,waterGoal,releaseBuild]);
  useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(data))}catch{setError('Notification preferences could not be saved.')}},[key,data]);
- useEffect(()=>{if(!native||!enabled)return;void Update.configure({enabled:!!data.settings.categories.update,endpoint:import.meta.env.VITE_CONTROL_SUPABASE_URL||'',key:import.meta.env.VITE_CONTROL_SUPABASE_ANON_KEY||'',quiet:data.settings.quiet,start:data.settings.quietStart,end:data.settings.quietEnd}).catch(()=>setError('Background update checks could not be scheduled.'))},[enabled,data.settings]);
- useEffect(()=>{if(!enabled){void clearPersonalNotifications();return}
- const reminders=scheduledNotifications({now,calendar,history,settings:data.settings,active,existing:data.items});
- void synchronize(reminders,uid,data.items,data.settings).catch(()=>setError('Android reminder scheduling failed. Check notification permissions and reopen REP CULTURE.'));
- },[enabled,uid,now,calendar,history,active,data.settings,data.items]);
- useEffect(()=>{if(!native||!enabled)return;let disposed=false,listener,received;
+ useEffect(()=>{if(!native||!enabled||!ready)return;let disposed=false;void (async()=>{const permission=await LocalNotifications.checkPermissions();if(disposed)return;await Update.configure({enabled:permission.display==='granted'&&!!data.settings.categories.update,endpoint:import.meta.env.VITE_CONTROL_SUPABASE_URL||'',key:import.meta.env.VITE_CONTROL_SUPABASE_ANON_KEY||'',quiet:data.settings.quiet,start:data.settings.quietStart,end:data.settings.quietEnd})})().catch(()=>{if(!disposed)setError('Background update checks could not be scheduled.')});return()=>{disposed=true}},[enabled,ready,data.settings,now]);
+ useEffect(()=>{if(!enabled){void clearPersonalNotifications();return}if(!ready)return;
+ try{const reminders=scheduledNotifications({now,calendar,history,settings:data.settings,active,existing:data.items});
+ void synchronize(reminders,uid,data.items,data.settings).catch(()=>setError('Android reminder scheduling failed. Check notification permissions and reopen REP CULTURE.'))}catch(e){console.warn('REP reminder calculation skipped',e);setError('Unable to schedule reminders from saved data.')}
+ },[enabled,ready,uid,now,calendar,history,active,data.settings,data.items]);
+ useEffect(()=>{if(!native||!enabled||!ready)return;let disposed=false,listener,received;
  const record=(n,open)=>{if(!own(n)||n.extra?.uid!==uid||!n.extra?.key)return;const x=n.extra;setData(p=>({...p,items:p.items.some(v=>v.key===x.key)?p.items.map(v=>v.key===x.key&&open?{...v,read:true}:v):[{key:x.key,category:x.category,title:n.title,body:n.body,route:x.route,createdAt:x.at||Date.now(),read:open},...p.items].slice(0,200)}));if(open)route.current(x.route)};
- LocalNotifications.addListener('localNotificationActionPerformed',e=>record(e.notification,true)).then(l=>{if(disposed)void l.remove();else listener=l}).catch(()=>{});
+ LocalNotifications.addListener('localNotificationActionPerformed',e=>record(e?.notification,true)).then(l=>{if(disposed)void l.remove();else listener=l}).catch(()=>{});
  LocalNotifications.addListener('localNotificationReceived',n=>record(n,false)).then(l=>{if(disposed)void l.remove();else received=l}).catch(()=>{});
- LocalNotifications.getDeliveredNotifications().then(v=>{if(!disposed)for(const n of v.notifications)record(n,false)}).catch(()=>{});
- return()=>{disposed=true;listener?.remove();received?.remove()}},[uid,enabled]);
+ LocalNotifications.getDeliveredNotifications().then(v=>{if(!disposed)for(const n of v?.notifications||[])record(n,false)}).catch(()=>{});
+ return()=>{disposed=true;listener?.remove();received?.remove()}},[uid,enabled,ready]);
  const enable=async()=>{if(!native)return;try{const p=await LocalNotifications.requestPermissions();if(p.display!=='granted'){setError('Android notifications are disabled. Enable permission in system settings.');return}setError('Android notification permission granted.');setNow(new Date())}catch{setError('Unable to request Android notification permission.')}};
  const test=async()=>{if(!native){setError('Test available on Android.');return}try{const p=await LocalNotifications.requestPermissions();if(p.display!=='granted'){setError('Android notifications are disabled.');return}const channelId=await channel('workout');await LocalNotifications.schedule({notifications:[{id:BASE-1,title:'REP CULTURE notification test',body:'Android notification delivery is enabled.',channelId,schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true}}]});setError('Test scheduled. You can close the app.');setNow(new Date())}catch{setError('Could not schedule test notification.')}};
  const change=async patch=>{setError('');if(Object.entries(patch.categories||{}).some(([k,v])=>v&&!data.settings.categories[k])&&native){try{const permission=await LocalNotifications.requestPermissions();if(permission.display!=='granted'){setError('Android notifications are disabled. Enable permission in system settings.');return}}catch{setError('Unable to request Android notification permission.');return}}
