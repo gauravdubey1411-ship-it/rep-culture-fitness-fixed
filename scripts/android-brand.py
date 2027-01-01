@@ -102,3 +102,5 @@ runpy.run_path('scripts/android-live.py',run_name='__main__')
 runpy.run_path('scripts/android-run-journal.py',run_name='__main__')
 
 runpy.run_path('scripts/android-update-job.py',run_name='__main__')
+
+runpy.run_path('scripts/android-apk-updater.py',run_name='__main__')
