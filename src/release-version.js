@@ -14,7 +14,7 @@ export function releaseIsNewer(release,currentBuild){
 export function officialApkUrl(value){
  try {
   const u=new URL(value);
-  const match=u.pathname.match(/^\/gauravdubey1411-ship-it\/rep-culture-fitness-fixed\/releases\/download\/v5\.1\.0-(?:build|liquid-glass-preview-)(\d+)\/REP-CULTURE-5\.1\.0-(\d+)\.apk$/);
-  return u.origin==='https://github.com'&&!u.username&&!u.password&&!u.search&&!u.hash&&match&&match[1]===match[2]?u.href:null;
+  const match=u.pathname.match(/^\/gauravdubey1411-ship-it\/rep-culture-fitness-fixed\/releases\/download\/v(\d+\.\d+\.\d+)-(?:build|liquid-glass-preview-)(\d+)\/REP-CULTURE-(\d+\.\d+\.\d+)-(\d+)\.apk$/);
+  return u.origin==='https://github.com'&&!u.username&&!u.password&&!u.search&&!u.hash&&match&&match[1]===match[3]&&match[2]===match[4]?u.href:null;
  }catch{return null}
 }
