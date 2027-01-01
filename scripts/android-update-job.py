@@ -24,8 +24,8 @@ public class RepUpdateJob extends JobService {
  static boolean allowed(Context c){return (Build.VERSION.SDK_INT<33||c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED)&&((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).areNotificationsEnabled();}
  static final Pattern APK=Pattern.compile("^/gauravdubey1411-ship-it/rep-culture-fitness-fixed/releases/download/v([0-9]+\\.[0-9]+\\.[0-9]+)-(?:build|liquid-glass-preview-)([0-9]+)/REP-CULTURE-([0-9]+\\.[0-9]+\\.[0-9]+)-([0-9]+)\\.apk$");
  static int candidate(String url)throws Exception{URI u=new URI(url);if(!"https".equals(u.getScheme())||!"github.com".equals(u.getHost())||u.getPort()!=-1||u.getRawUserInfo()!=null||u.getRawQuery()!=null||u.getRawFragment()!=null)return 0;Matcher m=APK.matcher(u.getRawPath());return m.matches()&&m.group(1).equals(m.group(3))&&m.group(2).equals(m.group(4))?Integer.parseInt(m.group(2)):0;}
- private boolean stopped=false;
- @Override public boolean onStartJob(JobParameters params){stopped=false;new Thread(()->{boolean retry=false;try{retry=check();}catch(Exception e){retry=true;}if(!stopped)jobFinished(params,retry);},"rep-update-check").start();return true;}
+ private volatile boolean stopped=false;
+ @Override public boolean onStartJob(JobParameters params){stopped=false;new Thread(()->{boolean retry=false;try{retry=check();}catch(Exception e){retry=true;}if(!stopped){try{jobFinished(params,retry);}catch(RuntimeException e){android.util.Log.w("RepUpdate","Unable to finish background check",e);}}},"rep-update-check").start();return true;}
  @Override public boolean onStopJob(JobParameters params){stopped=true;return true;}
  private boolean check()throws Exception{
   SharedPreferences p=store(this);if(!p.getBoolean("enabled",false)||!allowed(this)||quiet(p))return false;
@@ -58,13 +58,16 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name="RepUpdate")
 public class RepUpdatePlugin extends Plugin {
  @PluginMethod public void configure(PluginCall call){
+  try{configureSafely(call);}catch(RuntimeException e){android.util.Log.w("RepUpdate","Background scheduling unavailable",e);call.reject("Background update checks unavailable on this device");}
+ }
+ private void configureSafely(PluginCall call){
   Context c=getContext();boolean enabled=call.getBoolean("enabled",false);
   if(!enabled){synchronized(RepUpdateJob.class){RepUpdateJob.clear(c);}call.resolve();return;}
   android.content.SharedPreferences p=RepUpdateJob.store(c);
   p.edit().putBoolean("enabled",true).putString("endpoint",call.getString("endpoint","")).putString("key",call.getString("key","")).putBoolean("quiet",call.getBoolean("quiet",true)).putString("start",call.getString("start","22:00")).putString("end",call.getString("end","08:00")).apply();
-  JobScheduler js=RepUpdateJob.scheduler(c);ComponentName service=new ComponentName(c,RepUpdateJob.class);
+  JobScheduler js=RepUpdateJob.scheduler(c);if(js==null){call.reject("Android scheduler unavailable");return;}ComponentName service=new ComponentName(c,RepUpdateJob.class);
   if(js.getPendingJob(RepUpdateJob.PERIODIC)==null&&js.schedule(new JobInfo.Builder(RepUpdateJob.PERIODIC,service).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).setPeriodic(6*60*60*1000L).build())!=JobScheduler.RESULT_SUCCESS){call.reject("Could not schedule background update checks");return;}
-  if(js.getPendingJob(RepUpdateJob.ONCE)==null)js.schedule(new JobInfo.Builder(RepUpdateJob.ONCE,service).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(1000).build());
+  if(js.getPendingJob(RepUpdateJob.ONCE)==null)js.schedule(new JobInfo.Builder(RepUpdateJob.ONCE,service).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(30000).build());
   call.resolve();
  }
 }
