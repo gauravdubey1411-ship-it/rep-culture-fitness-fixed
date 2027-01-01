@@ -2,7 +2,7 @@ name: Build REP CULTURE APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, release/athlete-v6-stability, feature/rep-run-maplibre, design/reference-liquid-glass, release/recovery-227-stability, design/rep-prism-app-integration, design/prism-five-principles, feature/rep-personal-notifications]
+    branches: [main, release/athlete-v6-stability, feature/rep-run-maplibre, design/reference-liquid-glass, release/recovery-227-stability, design/rep-prism-app-integration, design/prism-five-principles, feature/rep-personal-notifications, release/notification-recovery]
 permissions:
   contents: read
 concurrency:
@@ -18,7 +18,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Verify recovery lineage and preserve media
-        if: github.ref == 'refs/heads/release/recovery-227-stability' || github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles' || github.ref == 'refs/heads/feature/rep-personal-notifications'
+        if: github.ref == 'refs/heads/release/recovery-227-stability' || github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles' || github.ref == 'refs/heads/feature/rep-personal-notifications' || github.ref == 'refs/heads/release/notification-recovery'
         run: |
           git merge-base --is-ancestor 33b0eb6628bf4e955cd5001564ed40871b404b4f HEAD
           python3 scripts/check-release-assets.py
@@ -28,7 +28,7 @@ jobs:
       - run: npm install
       - run: npm test
       - name: Fast targeted syntax checks for REP PRISM
-        if: github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles' || github.ref == 'refs/heads/feature/rep-personal-notifications'
+        if: github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles' || github.ref == 'refs/heads/feature/rep-personal-notifications' || github.ref == 'refs/heads/release/notification-recovery'
         run: |
           node --check scripts/visual-check.mjs
           node --check src/prism-budget.js
@@ -83,14 +83,14 @@ jobs:
         run: python3 scripts/verify-apk.py android/app/build/outputs/apk/release/app-release-unsigned.apk
       - name: Required Body Lab and three exercise visual evidence (report for test preview)
         id: prism_visual
-        if: github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles' || github.ref == 'refs/heads/feature/rep-personal-notifications'
+        if: github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles' || github.ref == 'refs/heads/feature/rep-personal-notifications' || github.ref == 'refs/heads/release/notification-recovery'
         continue-on-error: true
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
           npx playwright install --with-deps chromium
           node scripts/visual-body-exercises.mjs
       - name: Report visual approval status
-        if: (github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles' || github.ref == 'refs/heads/feature/rep-personal-notifications') && always()
+        if: (github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles' || github.ref == 'refs/heads/feature/rep-personal-notifications' || github.ref == 'refs/heads/release/notification-recovery') && always()
         env:
           VISUAL_RESULT: ${{ steps.prism_visual.outcome }}
         run: |
@@ -99,7 +99,7 @@ jobs:
             echo '::warning::Visual approval is not granted. Signed APK is a test preview only.'
           fi
       - name: Targeted smoke checks followed by full packaged regression
-        if: github.ref != 'refs/heads/design/rep-prism-app-integration' && github.ref != 'refs/heads/design/prism-five-principles' && github.ref != 'refs/heads/feature/rep-personal-notifications'
+        if: github.ref != 'refs/heads/design/rep-prism-app-integration' && github.ref != 'refs/heads/design/prism-five-principles' && github.ref != 'refs/heads/feature/rep-personal-notifications' && github.ref != 'refs/heads/release/notification-recovery'
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
           npx playwright install --with-deps chromium
@@ -125,7 +125,7 @@ jobs:
 
   sign:
     needs: build
-    if: github.ref == 'refs/heads/release/recovery-227-stability' || github.ref == 'refs/heads/release/athlete-v6-stability' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/rep-run-maplibre' || github.ref == 'refs/heads/design/reference-liquid-glass' || github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles' || github.ref == 'refs/heads/feature/rep-personal-notifications'
+    if: github.ref == 'refs/heads/release/recovery-227-stability' || github.ref == 'refs/heads/release/athlete-v6-stability' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/rep-run-maplibre' || github.ref == 'refs/heads/design/reference-liquid-glass' || github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles' || github.ref == 'refs/heads/feature/rep-personal-notifications' || github.ref == 'refs/heads/release/notification-recovery'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -212,3 +212,39 @@ jobs:
             --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "REP PRISM — Signed Android Test Preview ${GITHUB_RUN_NUMBER}" \
             --notes "Signed test preview for manual Android testing. Unit tests, web build, APK package checks and permanent signature verification passed. Body Lab and exercise visual check result: ${VISUAL_RESULT:-unknown}. Visual approval and exact reference matching are not established; device testing is still required. This is not a stable release or a claim that the UI is fixed. Back up local data before installing; downgrading may require uninstalling. Stable download manifest is unchanged."
+
+  recovery-launch-qa:
+    needs: sign
+    if: github.ref == 'refs/heads/release/notification-recovery'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-release-${{ github.run_number }}
+          path: release
+      - name: Verify baseline APK and signed recovery artifact
+        run: |
+          curl --fail --location --retry 3 'https://raw.githubusercontent.com/gauravdubey1411-ship-it/rep-culture-website/main/public/downloads/REP-CULTURE-5.1.2-311.apk' -o /tmp/REP-CULTURE-5.1.2-311.apk
+          echo '4cc2fd887e5d511449f2d119d3f9f4ec0f871121580286c1fd0bb09599d5d5e9  /tmp/REP-CULTURE-5.1.2-311.apk' | sha256sum -c -
+          (cd release && sha256sum -c *.apk.sha256)
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify signed upgrade and repeated Android launch
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash scripts/android-recovery-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-recovery-launch-evidence-${{ github.run_number }}
+          path: launch-evidence/
+          if-no-files-found: warn
