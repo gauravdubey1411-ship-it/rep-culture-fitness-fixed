@@ -2,7 +2,7 @@ name: Build REP CULTURE APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, release/athlete-v6-stability, feature/rep-run-maplibre, design/reference-liquid-glass, release/recovery-227-stability, design/rep-prism-app-integration, design/prism-five-principles]
+    branches: [main, release/athlete-v6-stability, feature/rep-run-maplibre, design/reference-liquid-glass, release/recovery-227-stability, design/rep-prism-app-integration, design/prism-five-principles, feature/rep-personal-notifications]
 permissions:
   contents: read
 concurrency:
@@ -18,7 +18,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Verify recovery lineage and preserve media
-        if: github.ref == 'refs/heads/release/recovery-227-stability' || github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles'
+        if: github.ref == 'refs/heads/release/recovery-227-stability' || github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles' || github.ref == 'refs/heads/feature/rep-personal-notifications'
         run: |
           git merge-base --is-ancestor 33b0eb6628bf4e955cd5001564ed40871b404b4f HEAD
           python3 scripts/check-release-assets.py
@@ -28,7 +28,7 @@ jobs:
       - run: npm install
       - run: npm test
       - name: Fast targeted syntax checks for REP PRISM
-        if: github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles'
+        if: github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles' || github.ref == 'refs/heads/feature/rep-personal-notifications'
         run: |
           node --check scripts/visual-check.mjs
           node --check src/prism-budget.js
@@ -83,14 +83,14 @@ jobs:
         run: python3 scripts/verify-apk.py android/app/build/outputs/apk/release/app-release-unsigned.apk
       - name: Required Body Lab and three exercise visual evidence (report for test preview)
         id: prism_visual
-        if: github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles'
+        if: github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles' || github.ref == 'refs/heads/feature/rep-personal-notifications'
         continue-on-error: true
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
           npx playwright install --with-deps chromium
           node scripts/visual-body-exercises.mjs
       - name: Report visual approval status
-        if: (github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles') && always()
+        if: (github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles' || github.ref == 'refs/heads/feature/rep-personal-notifications') && always()
         env:
           VISUAL_RESULT: ${{ steps.prism_visual.outcome }}
         run: |
@@ -99,7 +99,7 @@ jobs:
             echo '::warning::Visual approval is not granted. Signed APK is a test preview only.'
           fi
       - name: Targeted smoke checks followed by full packaged regression
-        if: github.ref != 'refs/heads/design/rep-prism-app-integration' && github.ref != 'refs/heads/design/prism-five-principles'
+        if: github.ref != 'refs/heads/design/rep-prism-app-integration' && github.ref != 'refs/heads/design/prism-five-principles' && github.ref != 'refs/heads/feature/rep-personal-notifications'
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
           npx playwright install --with-deps chromium
@@ -125,7 +125,7 @@ jobs:
 
   sign:
     needs: build
-    if: github.ref == 'refs/heads/release/recovery-227-stability' || github.ref == 'refs/heads/release/athlete-v6-stability' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/rep-run-maplibre' || github.ref == 'refs/heads/design/reference-liquid-glass' || github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles'
+    if: github.ref == 'refs/heads/release/recovery-227-stability' || github.ref == 'refs/heads/release/athlete-v6-stability' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/rep-run-maplibre' || github.ref == 'refs/heads/design/reference-liquid-glass' || github.ref == 'refs/heads/design/rep-prism-app-integration' || github.ref == 'refs/heads/design/prism-five-principles' || github.ref == 'refs/heads/feature/rep-personal-notifications'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
