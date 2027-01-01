@@ -1936,7 +1936,7 @@ function AthleteApp({account,storageKey}) {
   };
 
   const [notificationOpen,setNotificationOpen]=useState(false);
-  const personalNotifications=usePersonalNotifications({uid:account.session.user.id,enabled:state.onboardingCompleted&&!state.storageReadError,history:state.history,calendar:state.calendarPlan,protein:macroTotals.protein,proteinTarget:state.profile.proteinTarget,mealCount:todayMeals.length,active:sessionActive,onRoute:id=>{setNotificationOpen(false);if(id==='workout'){setCalendarOpen(true)}else setTab(id)}});
+  const personalNotifications=usePersonalNotifications({uid:account.session.user.id,enabled:state.onboardingCompleted&&!state.storageReadError,history:state.history,calendar:state.calendarPlan,protein:macroTotals.protein,proteinTarget:state.profile.proteinTarget,calories:macroTotals.calories,calorieTarget:state.profile.calorieTarget,water:state.hydration?.[localDay]||0,waterGoal:state.waterGoal||2000,profile:state.profile,bodyLogs:state.bodyLogs,mealCount:todayMeals.length,active:sessionActive,onRoute:id=>{setNotificationOpen(false);if(id==='workout'){setCalendarOpen(true)}else if(id==='coach'){setAiSubTab('coach');setTab('ai')}else if(id==='update'){setTab('home');window.open('https://rep-culture-website.pages.dev/#download','_blank','noopener,noreferrer')}else if(id==='body'){setBodyStart('recovery');setTab('body')}else setTab(id)}});
   const liveOptions=state.liveOptions||{};
   const currentRow=sessionRows.find(r=>r.sets.some(s=>!s.done));
   const completedSetCount=sessionRows.reduce((n,r)=>n+r.sets.filter(s=>s.done).length,0);
