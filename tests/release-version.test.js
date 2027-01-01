@@ -12,3 +12,5 @@ test('Only official APK links with matching build numbers are accepted',()=>{
  assert.equal(officialApkUrl(base+'v5.1.0-build233/REP-CULTURE-5.1.0-227.apk'),null);
  assert.equal(officialApkUrl('https://example.com/app.apk'),null);
 });
+
+test('new version APK URL requires matching tag and filename versions',()=>{const base='https://github.com/gauravdubey1411-ship-it/rep-culture-fitness-fixed/releases/download/';assert.equal(officialApkUrl(base+'v5.1.2-build312/REP-CULTURE-5.1.2-312.apk'),base+'v5.1.2-build312/REP-CULTURE-5.1.2-312.apk');assert.equal(officialApkUrl(base+'v5.1.2-build312/REP-CULTURE-5.1.0-312.apk'),null)});
