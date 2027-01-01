@@ -23,7 +23,8 @@ final class RepApkStore {
  static volatile long downloaded=0;
  static SharedPreferences prefs(Context c){return c.getSharedPreferences("rep_apk_update_v1",0);}
  static File folder(Context c){File f=new File(c.getFilesDir(),"rep-update");f.mkdirs();return f;}
- static File apk(Context c){return new File(folder(c),"verified.apk");}
+ static File apk(Context c){SharedPreferences p=prefs(c);return named(c,p.getInt("build",0),p.getString("sha",""));}
+ static File named(Context c,int build,String sha){return new File(folder(c),"verified-"+build+"-"+(sha.matches("[a-f0-9]{64}")?sha:"invalid")+".apk");}
  static int build(String value)throws Exception{URI u=new URI(value);if(!"https".equals(u.getScheme())||!"github.com".equals(u.getHost())||u.getPort()!=-1||u.getRawUserInfo()!=null||u.getRawQuery()!=null||u.getRawFragment()!=null)return 0;Matcher m=URL_PATTERN.matcher(u.getRawPath());if(!m.matches()||!m.group(1).equals(m.group(3))||!m.group(2).equals(m.group(4)))return 0;return Integer.parseInt(m.group(2));}
  static long code(PackageInfo p){return Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode;}
  static long installed(Context c)throws Exception{return code(c.getPackageManager().getPackageInfo(c.getPackageName(),0));}
@@ -39,7 +40,7 @@ final class RepApkStore {
  }
  static String small(String url,String key,boolean config,int max)throws Exception{HttpURLConnection h=connection(url,key,config);try(InputStream in=h.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[2048];int n;while((n=in.read(b))!=-1){if(out.size()+n>max)throw new IOException("Response too large");out.write(b,0,n);}return out.toString("UTF-8");}finally{h.disconnect();}}
  static String approved(Context c)throws Exception{SharedPreferences p=prefs(c);String key=p.getString("key","");if(key.isEmpty())throw new IOException("Update configuration missing");String raw=small("https://nzwmktvdvvrtznrxjsvy.supabase.co/rest/v1/product_config?product=eq.rep-web&select=release_url",key,true,32768);JSONArray rows=new JSONArray(raw);String url=rows.length()==1?rows.getJSONObject(0).optString("release_url",""):"";return !url.isEmpty()&&build(url)>0&&10000L+build(url)>installed(c)?url:"";}
- static boolean unmetered(Context c){ConnectivityManager m=(ConnectivityManager)c.getSystemService(Context.CONNECTIVITY_SERVICE);return m!=null&&m.getActiveNetwork()!=null&&!m.isActiveNetworkMetered();}
+ static boolean unmetered(Context c){ConnectivityManager m=(ConnectivityManager)c.getSystemService(Context.CONNECTIVITY_SERVICE);return m!=null&&(Build.VERSION.SDK_INT>=23?m.getActiveNetwork()!=null:m.getActiveNetworkInfo()!=null)&&!m.isActiveNetworkMetered();}
  static boolean verify(Context c,File f,int build,String sha)throws Exception{
   if(!f.isFile()||f.length()<=0||f.length()>MAX)return false;
   MessageDigest d=MessageDigest.getInstance("SHA-256");try(InputStream in=new FileInputStream(f)){byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)d.update(b,0,n);}
@@ -50,14 +51,15 @@ final class RepApkStore {
   return signatures!=null&&signatures.length==1&&hex(MessageDigest.getInstance("SHA-256").digest(signatures[0].toByteArray())).equals(PIN);
  }
  static String checksum(String url)throws Exception{String s=small(url+".sha256","",false,4096).trim();String name=url.substring(url.lastIndexOf('/')+1);Matcher m=Pattern.compile("^([a-fA-F0-9]{64})\\s+\\*?"+Pattern.quote(name)+"$").matcher(s);if(!m.matches())throw new IOException("Missing matching release checksum");return m.group(1).toLowerCase(java.util.Locale.ROOT);}
- static synchronized void prepare(Context c,boolean automatic,java.util.function.BooleanSupplier cancelled)throws Exception{
+ interface Cancelled {boolean get();}
+ static synchronized void prepare(Context c,boolean automatic,Cancelled cancelled)throws Exception{
   SharedPreferences p=prefs(c);if(automatic&&(!p.getBoolean("auto",false)||!unmetered(c)))return;
-  String url=approved(c);if(url.isEmpty()){status="idle";return;}int build=build(url);File dst=apk(c),tmp=new File(folder(c),"partial.apk");String sha=checksum(url);
+  String url=approved(c);if(url.isEmpty()){status="idle";return;}int build=build(url);String sha=checksum(url);File dst=named(c,build,sha),tmp=new File(folder(c),"partial.apk");
   if(url.equals(p.getString("url",""))&&verify(c,dst,build,sha)){status="ready";return;}
   status="downloading";downloaded=0;
-  try{HttpURLConnection h=connection(url,"",false);try(InputStream in=h.getInputStream();FileOutputStream out=new FileOutputStream(tmp)){byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1){if(cancelled.getAsBoolean()||(automatic&&(!p.getBoolean("auto",false)||!unmetered(c))))throw new IOException("Automatic download paused");downloaded+=n;if(downloaded>MAX)throw new IOException("APK exceeds limit");out.write(b,0,n);}out.getFD().sync();}finally{h.disconnect();}
-   if(cancelled.getAsBoolean()||!verify(c,tmp,build,sha)||!url.equals(approved(c)))throw new IOException("APK verification or approval changed");
-   if(dst.exists()&&!dst.delete())throw new IOException("Unable to replace cached update");if(!tmp.renameTo(dst))throw new IOException("Unable to stage update");
+  try{HttpURLConnection h=connection(url,"",false);try(InputStream in=h.getInputStream();FileOutputStream out=new FileOutputStream(tmp)){byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1){if(cancelled.get()||(automatic&&(!p.getBoolean("auto",false)||!unmetered(c))))throw new IOException("Automatic download paused");downloaded+=n;if(downloaded>MAX)throw new IOException("APK exceeds limit");out.write(b,0,n);}out.getFD().sync();}finally{h.disconnect();}
+   if(cancelled.get()||!verify(c,tmp,build,sha)||!url.equals(approved(c)))throw new IOException("APK verification or approval changed");
+   if(dst.exists()){if(!verify(c,dst,build,sha))throw new IOException("Existing staged APK is invalid");}else if(!tmp.renameTo(dst))throw new IOException("Unable to stage update");
    p.edit().putString("url",url).putString("sha",sha).putInt("build",build).commit();status="ready";
   }finally{tmp.delete();}
  }
