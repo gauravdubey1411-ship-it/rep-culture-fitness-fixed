@@ -67,7 +67,7 @@ public class RepUpdatePlugin extends Plugin {
   p.edit().putBoolean("enabled",true).putString("endpoint",call.getString("endpoint","")).putString("key",call.getString("key","")).putBoolean("quiet",call.getBoolean("quiet",true)).putString("start",call.getString("start","22:00")).putString("end",call.getString("end","08:00")).apply();
   JobScheduler js=RepUpdateJob.scheduler(c);if(js==null){call.reject("Android scheduler unavailable");return;}ComponentName service=new ComponentName(c,RepUpdateJob.class);
   if(js.getPendingJob(RepUpdateJob.PERIODIC)==null&&js.schedule(new JobInfo.Builder(RepUpdateJob.PERIODIC,service).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).setPeriodic(6*60*60*1000L).build())!=JobScheduler.RESULT_SUCCESS){call.reject("Could not schedule background update checks");return;}
-  if(js.getPendingJob(RepUpdateJob.ONCE)==null)js.schedule(new JobInfo.Builder(RepUpdateJob.ONCE,service).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(30000).build());
+  long now=System.currentTimeMillis();if(now-p.getLong("lastOneShot",0L)>=15*60*1000L&&js.getPendingJob(RepUpdateJob.ONCE)==null){if(js.schedule(new JobInfo.Builder(RepUpdateJob.ONCE,service).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(30000).build())==JobScheduler.RESULT_SUCCESS)p.edit().putLong("lastOneShot",now).apply();}
   call.resolve();
  }
 }
